@@ -193,8 +193,22 @@ final class LogisticsModule extends ModuleDefinition
   perusahaan dan per proyek.
 - Menu dibentuk dari modul aktif dikalikan izin pengguna.
 - Rute modul nonaktif menjawab 404. Datanya tetap tersimpan.
+- Selain izin dan menu, modul dapat mendeklarasikan `settings()` (aturan yang bisa
+  diubah dari halaman Pengaturan) dan `approvalTypes()` (dokumen yang perlu
+  disetujui, dengan peran awalnya).
 - Yang bisa diaktifkan atau dimatikan hanya modul bisnis. Modul pendukung aktif
   dengan sendirinya selama ada modul aktif yang membutuhkannya.
+
+### Memakai layanan Core dari modul
+
+| Kebutuhan | Cara |
+|---|---|
+| Aturan yang bisa diubah (`Settings`) | `$settings->get('workforce.cash_advance.deduction_cap', $project, $tanggal)`. Selalu kirim tanggal transaksi, supaya catatan lama memakai aturan pada masanya |
+| Nomor dokumen (`DocumentNumberer`) | `$numberer->next('PO', $project, $tanggal)` di dalam transaksi database |
+| Margin (`PricingRules`) | `$rules->resolve($project, 'material', $item, $tanggal)`. Hasil kosong berarti harga klien belum bisa dihitung |
+| Riwayat perubahan | Trait `RecordsChanges` pada model. Isi `auditVisibleWith()` bila memuat harga atau data pribadi. Ubah model satu per satu, karena perubahan massal lewat query tidak tercatat |
+| Persetujuan | Model mengimplementasikan `Approvable`, didaftarkan di morph map, lalu `SubmitForApproval`. Status dokumen diubah modul sendiri saat menerima event `ApprovalCompleted`. Panelnya: `<livewire:approvals::approval-panel :subject="$model" />` |
+| Kabar ke karyawan | `UserNotice`, dikirim setelah transaksi berhasil. Jangan memuat nominal atau data pribadi |
 
 ## 8. Penyesuaian untuk shared hosting Rumahweb
 
@@ -207,7 +221,8 @@ final class LogisticsModule extends ModuleDefinition
 | Excel | `maatwebsite/excel`, dengan rentang tanggal wajib supaya memori terkendali |
 | Session dan cache | Database. Tidak bergantung pada Redis |
 | Aset tampilan | Dibangun sebelum deploy. Server tidak membutuhkan Node.js |
-| Lampiran | Disimpan di luar `public_html`. Foto dikompresi saat diunggah untuk menghemat ruang |
+| Lampiran | Disimpan di `storage/app/private`, di luar `public_html`, dan hanya dikirim lewat pemeriksaan izin. Foto diperkecil di browser sebelum diunggah |
+| Batas unggah | Mengikuti yang terkecil antara pengaturan perusahaan dan `upload_max_filesize` server. Naikkan nilai PHP itu lewat cPanel |
 | Batas proses PHP | Tanpa polling. Pencarian memakai jeda. Grid absensi dikirim sekali, bukan per sel |
 | Backup | Setiap malam: dump database dan lampiran baru dikirim ke penyimpanan di luar hosting. Pemulihan diuji sebelum aplikasi dipakai |
 
@@ -308,6 +323,8 @@ Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
 - **Ponsel.** Absensi, penerimaan barang, dan unggah foto dirancang untuk layar
   ponsel karena dikerjakan di lapangan. Isian absensi disimpan sementara di
   ponsel, sehingga tidak hilang bila sinyal putus saat mengirim.
+- **Angka di menu.** Kuning berarti menunggu keputusan pengguna. Abu-abu berarti
+  kabar yang belum dibaca. Angka diperbarui saat halaman dibuka, tanpa polling.
 - **Bahasa** mengikuti istilah lapangan: bon, surat jalan, kasbon, rit.
 - **Tanggal dan jam** selalu tampil dalam format Indonesia (23 Des 2026, 17.00),
   tidak bergantung pada bahasa browser.

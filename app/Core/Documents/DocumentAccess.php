@@ -51,6 +51,16 @@ final class DocumentAccess
     }
 
     /**
+     * An approved document is evidence, so only those who manage the project may void it.
+     */
+    public function canVoid(User $user, Document $document): bool
+    {
+        return $this->canChange($user, $document)
+            && $document->status->acceptsNewVersion()
+            && ($document->status !== DocumentStatus::Approved || $this->access->allows($user, 'projects.manage', $document->project));
+    }
+
+    /**
      * Protection levels whose documents the user may open in this project.
      *
      * @return list<DocumentConfidentiality>

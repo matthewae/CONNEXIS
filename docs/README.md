@@ -44,7 +44,7 @@ composer check
 | 0. Project Discovery | Selesai | Repositori masih skeleton Laravel 13 |
 | 1. Architectural Design | Disetujui | Khusus internal, PDF dua versi, jam kerja, kasbon 30%, margin, tanpa verifikasi dua langkah |
 | 2a. Login, peran, proyek, registry modul, tampilan | Selesai | Admin dapat membuat proyek dan mengatur siapa yang boleh mengaksesnya. Diuji di SQLite dan MariaDB 10.11 |
-| 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Belum mulai | Jejak audit untuk perubahan akun, peran, dan proyek dibuat di tahap ini |
+| 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Selesai | Dokumen contoh dapat diajukan, ditolak, diperbaiki, dan disetujui. Diuji di SQLite, MariaDB 10.11, dan Chromium. Email dan batas unggah di hosting diuji di tahap 2c |
 | 2c. Uji pasang di Rumahweb | Belum mulai | Membutuhkan paket hosting dan domain |
 | 3. Core Modules | Belum mulai | Material, Workforce, Equipment, Logistics |
 | 4. Integration | Belum mulai | |

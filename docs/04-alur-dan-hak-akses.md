@@ -14,7 +14,7 @@ Seorang pengguna boleh melakukan sesuatu bila salah satu ini terpenuhi:
 
 Aturan yang tidak bisa dilanggar lewat pengaturan:
 
-- Pembuat dokumen tidak bisa menyetujui dokumennya sendiri.
+- Pengaju tidak bisa menyetujui pengajuannya sendiri, termasuk Super Administrator.
 - Membuka KTP membutuhkan izin khusus, dan setiap akses tercatat.
 
 - Akun Super Administrator hanya bisa diubah oleh Super Administrator lain.
@@ -61,10 +61,59 @@ Tabel di bawah adalah nilai awal.
 Peran tanpa izin harga internal tetap bisa bekerja dengan dokumen terkait, tetapi
 kolom harga tidak dikirim ke layarnya. Contohnya, Petugas Gudang melihat barang dan
 jumlah pada PO saat menerima barang, tanpa harganya. Foto bon dan faktur yang sudah
-tersimpan hanya bisa dibuka oleh peran dengan izin harga internal.
+tersimpan hanya bisa dibuka oleh peran dengan izin harga internal, dan oleh pengunggahnya
+sendiri.
 
 PDF eksternal hanya bisa diterbitkan oleh peran yang boleh melihat harga klien.
 Setiap penerbitan tercatat di arsip.
+
+| Peran | Dokumen proyek | Katalog dan vendor | Pemberi kerja | Pengguna | Riwayat perubahan |
+|---|---|---|---|---|---|
+| Super Administrator | LKS | LK | LK | LK | L |
+| Administrator Perusahaan | LK | LK | LK | LK | L |
+| Manajer Proyek | LKS | L | L | - | L, proyeknya |
+| Petugas Keuangan | LK | L | L | - | - |
+| Petugas Pengadaan | LK | LK | - | - | - |
+| Peran lainnya | LK | L | - | - | - |
+
+Katalog dan vendor dipakai semua proyek, jadi hanya bisa dikelola dari peran tingkat
+perusahaan. Entri riwayat tentang harga, margin, dan data pribadi hanya tampil untuk
+orang yang memiliki izin melihat data itu.
+
+### Dokumen proyek
+
+Setiap dokumen memiliki tingkat akses yang terisi otomatis dari kategorinya.
+
+| Tingkat akses | Kategori yang memakainya sebagai nilai awal | Yang bisa membuka |
+|---|---|---|
+| Semua anggota proyek | Gambar, surat, berita acara, laporan, foto, lainnya | Semua anggota proyek |
+| Harga internal | Bon atau faktur | Peran dengan izin harga internal |
+| Harga klien | Kontrak, RAB | Peran dengan izin harga klien |
+| Data pribadi | KTP dan data pekerja, tidak bisa diturunkan | Peran dengan izin data pribadi |
+
+Pengunggah selalu bisa membuka berkas yang ia unggah sendiri, tetapi bukan versi baru
+yang ditambahkan orang lain. Setiap kali berkas data pribadi dibuka, namanya tercatat.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draf: diunggah
+    Draf --> Menunggu: diajukan
+    Menunggu --> Draf: ditarik pengaju
+    Menunggu --> Disetujui: semua tahap menyetujui
+    Menunggu --> Ditolak: ditolak dengan alasan
+    Ditolak --> Menunggu: diperbaiki dan diajukan lagi
+    Disetujui --> Draf: berkas diganti versi baru
+    Draf --> Dibatalkan
+    Ditolak --> Dibatalkan
+    Disetujui --> Dibatalkan: hanya pengelola proyek
+```
+
+- Selama menunggu, berkas dan keterangannya tidak bisa diubah.
+- Yang boleh mengubah dokumen adalah pengunggahnya dan pengelola proyek.
+- Penyetuju harus memegang peran pada tahap itu dan boleh membuka dokumennya. Bila
+  tidak ada orang lain yang memenuhi syarat, pengajuan diarahkan ke Super
+  Administrator.
+- Dokumen tidak pernah dihapus. Dokumen yang batal tetap bisa dibaca beserta alasannya.
 
 ## 3. Material: dari permintaan sampai Buku Material
 
@@ -203,6 +252,10 @@ Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
 | Batas akhir lembur | 18.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Hari pembayaran kasbon | Rabu | Perusahaan | Admin |
 | Batas potongan kasbon | 30% dari pendapatan periode itu | Perusahaan | Admin |
+| Penyetuju dokumen proyek | Manajer Proyek, satu tahap. Bisa sampai lima tahap | Perusahaan | Admin |
+| Format nomor dokumen | `{URUT}/{JENIS}/{PROYEK}/{BULAN}/{TAHUN}`, misalnya 001/DOK/RUKO-TS/XII/2026 | Perusahaan | Admin |
+| Ukuran berkas terbesar | 10 MB, tetapi tidak melebihi batas server | Perusahaan | Admin |
+| Notifikasi lewat email | Mati, sampai pengiriman email di hosting dicoba | Perusahaan | Admin |
 | Margin keuntungan | Diisi admin saat pertama kali | Perusahaan, proyek, modul, kategori, atau barang | Admin, Petugas Keuangan |
 
 - Setiap perubahan memiliki **tanggal mulai berlaku** dan tercatat siapa yang

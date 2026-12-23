@@ -50,7 +50,7 @@
                                 <x-icon name="file" class="mt-0.5 text-petrol-600" />
                                 <div class="min-w-0">
                                     <p style="font-weight: 600">Versi {{ $version->version }}@if ($loop->first && $versions->count() > 1) <span class="text-sm text-muted" style="font-weight: 400">(terbaru)</span>@endif</p>
-                                    <p class="text-sm break-words text-muted">{{ $version->original_name }}, {{ Number::fileSize($version->size, maxPrecision: 1) }}</p>
+                                    <p class="text-sm break-words text-muted">{{ $version->original_name }}, {{ App\Core\Support\IndonesianNumber::fileSize($version->size) }}</p>
                                     <p class="text-sm text-muted">{{ $version->uploader->name }}, {{ $version->created_at->translatedFormat('j M Y H.i') }}</p>
                                     @if ($version->note)
                                         <p class="mt-1 text-sm break-words">{{ $version->note }}</p>
@@ -72,7 +72,7 @@
                 </ul>
             </x-panel>
 
-            @if ($canChange && $document->status->acceptsNewVersion())
+            @if ($canVoid)
                 <p><button type="button" class="link" x-on:click="$dispatch('open-dialog', { name: 'void' })">Batalkan dokumen ini</button></p>
             @endif
         </div>
@@ -96,7 +96,9 @@
                 </footer>
             </form>
         </x-dialog>
+    @endif
 
+    @if ($canVoid)
         <x-dialog name="void" title="Batalkan dokumen ini?">
             <form novalidate wire:submit="void">
                 <div class="grid gap-4 p-[18px]">

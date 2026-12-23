@@ -147,6 +147,16 @@ class AuditTrailTest extends TestCase
             ->assertDontSee('KTP Contoh');
     }
 
+    public function test_numbers_are_written_the_indonesian_way(): void
+    {
+        $log = new AuditLog(['before' => ['price' => '68000.00', 'value' => '8.0000'], 'after' => ['price' => '71500.50', 'value' => '8.5000']]);
+
+        $changes = array_column((new AuditEntry($log))->changes(), null, 'field');
+
+        $this->assertSame(['Rp68.000', 'Rp71.500,5'], [$changes['Harga']['before'], $changes['Harga']['after']]);
+        $this->assertSame(['8', '8,5'], [$changes['Nilai']['before'], $changes['Nilai']['after']]);
+    }
+
     public function test_the_history_can_be_filtered(): void
     {
         $this->travelTo('2026-12-01 09:00');

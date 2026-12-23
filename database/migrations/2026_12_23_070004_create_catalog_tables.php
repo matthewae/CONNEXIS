@@ -14,6 +14,7 @@ return new class extends Migration
         'kg' => 'Kilogram', 'ton' => 'Ton', 'm' => 'Meter', 'm²' => 'Meter persegi', 'm³' => 'Meter kubik',
         'liter' => 'Liter', 'sak' => 'Sak', 'batang' => 'Batang', 'lembar' => 'Lembar', 'buah' => 'Buah',
         'unit' => 'Unit', 'set' => 'Set', 'dus' => 'Dus', 'rol' => 'Rol', 'rit' => 'Rit',
+        'jam' => 'Jam', 'hari' => 'Hari',
     ];
 
     /**

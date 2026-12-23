@@ -39,7 +39,7 @@ final class SettingCatalog
                 label: 'Ukuran berkas terbesar',
                 type: SettingType::WholeNumber,
                 default: 10,
-                hint: 'Foto diperkecil dengan sendirinya sebelum diunggah. Server ini menerima paling besar '.IndonesianNumber::format(round(UploadLimit::serverBytes() / 1024 / 1024, 1), 1).' MB.',
+                hint: 'Foto diperkecil dengan sendirinya sebelum diunggah. Server ini menerima paling besar '.IndonesianNumber::fileSize(UploadLimit::serverBytes()).'.',
                 min: 1,
                 max: 50,
                 unit: 'MB',

@@ -10,7 +10,7 @@ const SMALL_ENOUGH = 700 * 1024;
 export default (property, maxBytes) => ({
     state: 'idle',
     progress: 0,
-    label: '',
+    label: 'Belum ada berkas',
     problem: '',
 
     get isBusy() {

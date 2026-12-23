@@ -45,4 +45,14 @@ final class IndonesianNumber
     {
         return 'Rp'.self::format($value, 2);
     }
+
+    /**
+     * The size of a file in KB or MB. Even the smallest file counts as 1 KB.
+     */
+    public static function fileSize(int $bytes): string
+    {
+        return $bytes < 1024 * 1024
+            ? self::format(max(1, round($bytes / 1024)), 0).' KB'
+            : self::format($bytes / 1024 / 1024, 1).' MB';
+    }
 }

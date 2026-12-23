@@ -107,6 +107,10 @@ final class ChangeDocument
                     : 'Dokumen ini sudah dibatalkan.');
             }
 
+            if (! $this->access->canVoid($actor, $document)) {
+                throw new BusinessRuleViolation('Dokumen yang sudah disetujui hanya bisa dibatalkan oleh pengelola proyek.');
+            }
+
             $document->update(['status' => DocumentStatus::Voided]);
             $document->recordAudit('voided', note: $reason);
 

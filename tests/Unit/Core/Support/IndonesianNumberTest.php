@@ -42,4 +42,12 @@ class IndonesianNumberTest extends TestCase
         $this->assertSame('100', IndonesianNumber::format('100'));
         $this->assertSame('-1.500', IndonesianNumber::format('-1500'));
     }
+
+    public function test_it_writes_file_sizes(): void
+    {
+        $this->assertSame('1 KB', IndonesianNumber::fileSize(12));
+        $this->assertSame('680 KB', IndonesianNumber::fileSize(680 * 1024));
+        $this->assertSame('2 MB', IndonesianNumber::fileSize(2 * 1024 * 1024));
+        $this->assertSame('1,5 MB', IndonesianNumber::fileSize(1536 * 1024));
+    }
 }

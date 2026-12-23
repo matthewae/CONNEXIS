@@ -72,6 +72,7 @@ class DocumentShow extends Component
 
         return view('documents.show', [
             'canChange' => $access->canChange($user, $this->document),
+            'canVoid' => $access->canVoid($user, $this->document),
             'versions' => $versions,
             'readable' => $versions->filter(fn (DocumentVersion $version): bool => $access->canOpenFile($user, $this->document, $version))->modelKeys(),
             'latest' => $latest,

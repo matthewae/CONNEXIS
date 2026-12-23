@@ -35,11 +35,13 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 9 | Lembur dihitung dengan rumus peraturan atau tarif tetap? | Rumus peraturan, termasuk tarif hari libur |
 | 10 | Hari kerja 5 atau 6 hari seminggu? Ini menentukan upah per jam untuk lembur | 6 hari |
 | 11 | Periode upah dan hari bayarnya? | Minggu sampai Sabtu, dibayar Sabtu |
-| 12 | Berapa tingkat persetujuan, dan adakah batas nilai? | Satu tingkat oleh Manajer Proyek. PO juga disetujui Keuangan |
+| 12 | Berapa tingkat persetujuan, dan adakah batas nilai? | Satu tingkat oleh Manajer Proyek. PO juga disetujui Keuangan. Jumlah tahap sudah bisa diatur, batas nilai belum |
 | 13 | Bagaimana biaya alat dibebankan ke proyek? | Milik sendiri: tarif internal per hari pakai. Sewa: seluruh masa sewa, termasuk hari menganggur |
 | 14 | Metode nilai stok? | Rata-rata bergerak |
 | 15 | Apakah PPh 21 dan BPJS perlu dihitung? | Belum. Tersedia tempat untuk potongan tambahan |
 | 16 | Paket Rumahweb dan domain yang dipakai? | Medium, dengan subdomain khusus |
+| 17 | Apakah format nomor dokumen perusahaan sudah ada? | `001/DOK/RUKO-TS/XII/2026`, urut per jenis, proyek, dan tahun |
+| 18 | Siapa yang boleh membuka KTP? | Administrator Perusahaan dan Admin Tenaga Kerja, selain pengunggahnya |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
@@ -80,5 +82,6 @@ Yang belum dipastikan:
 - PP 36/2021 sudah diubah oleh PP 51/2023 dan PP 49/2025. Belum dicek apakah
   batas potongan 50% ikut berubah.
 - Belum ada sumber 2026 yang menegaskan tarif PPN dan PPh 21 di atas tetap sama.
-- Kewajiban perlindungan data KTP menurut UU 27/2022 belum dikaji rinci. Rancangan
-  sudah memakai enkripsi, akses terbatas, dan pencatatan akses.
+- Kewajiban perlindungan data KTP menurut UU 27/2022 belum dikaji rinci. Berkas KTP
+  sudah disimpan privat dengan akses terbatas dan setiap pembukaan tercatat, tetapi
+  belum dienkripsi di server. Enkripsi NIK dan berkasnya direncanakan di tahap 3b.

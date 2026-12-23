@@ -272,6 +272,25 @@ class DocumentTest extends TestCase
         app(ChangeDocument::class)->void($colleague, $document, 'Coba-coba');
     }
 
+    public function test_the_uploader_cannot_void_an_approved_document(): void
+    {
+        $author = $this->memberOf($this->project, DefaultRole::SiteSupervisor);
+        $document = $this->document(status: DocumentStatus::Approved, author: $author);
+
+        $this->actingAs($author)->get("/proyek/{$this->project->code}/dokumen/{$document->id}")->assertOk()->assertDontSee('Batalkan dokumen ini');
+
+        $this->expectException(BusinessRuleViolation::class);
+        app(ChangeDocument::class)->void($author, $document, 'Tidak jadi');
+    }
+
+    public function test_an_error_disappears_once_its_field_is_corrected(): void
+    {
+        $this->form($this->memberOf($this->project, DefaultRole::SiteSupervisor))
+            ->call('save')->assertHasErrors(['file', 'title', 'category'])
+            ->set('file', $this->pdf())->assertHasNoErrors('file')
+            ->set('title', 'Surat')->assertHasNoErrors('title')->assertHasErrors('category');
+    }
+
     public function test_a_voided_document_stays_readable_but_leaves_the_default_list(): void
     {
         $manager = $this->memberOf($this->project, DefaultRole::ProjectManager);

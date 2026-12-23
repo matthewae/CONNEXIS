@@ -3,6 +3,7 @@
 namespace App\Core\Audit;
 
 use App\Core\Audit\Models\AuditLog;
+use App\Core\Support\IndonesianNumber;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
 
@@ -37,8 +38,8 @@ final readonly class AuditEntry
 
         return array_map(fn (string $field): array => [
             'field' => $this->word('fields', $field),
-            'before' => array_key_exists($field, $before) ? $this->text($before[$field]) : null,
-            'after' => array_key_exists($field, $after) ? $this->text($after[$field]) : null,
+            'before' => array_key_exists($field, $before) ? $this->text($field, $before[$field]) : null,
+            'after' => array_key_exists($field, $after) ? $this->text($field, $after[$field]) : null,
         ], array_keys($before + $after));
     }
 
@@ -47,13 +48,14 @@ final readonly class AuditEntry
         return Lang::has("audit.{$group}.{$key}") ? __("audit.{$group}.{$key}") : $key;
     }
 
-    private function text(mixed $value): string
+    private function text(string $field, mixed $value): string
     {
         return match (true) {
             $value === null, $value === '', $value === [] => __('audit.empty'),
             is_bool($value) => $value ? __('audit.yes') : __('audit.no'),
             is_array($value) => implode(', ', array_map(strval(...), $value)),
             is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => Carbon::parse($value)->translatedFormat('j M Y'),
+            is_string($value) && preg_match('/^-?\d+\.\d+$/', $value) === 1 => $field === 'price' ? IndonesianNumber::rupiah($value) : IndonesianNumber::format($value),
             default => (string) $value,
         };
     }

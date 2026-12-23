@@ -23,7 +23,7 @@
             <div class="flex-[1_1_150px]">
                 <label for="status" class="mb-1 block text-sm text-muted" style="font-weight: 560">Status</label>
                 <select id="status" wire:model="status" class="control">
-                    <option value="">Semua, kecuali yang dibatalkan</option>
+                    <option value="">Selain yang batal</option>
                     @foreach ($statuses as $option)
                         <option value="{{ $option->value }}">{{ $option->label() }}</option>
                     @endforeach

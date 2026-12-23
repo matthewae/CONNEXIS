@@ -29,11 +29,11 @@ erDiagram
     documents ||--o| issued_reports : "berkas PDF"
     modules ||--o{ project_modules : "diaktifkan"
     projects |o--o{ settings : "menimpa"
-    approval_flows ||--|{ approval_steps : "terdiri dari"
     roles ||--o{ approval_steps : "menyetujui"
-    approval_flows ||--o{ approval_requests : "dipakai"
+    projects ||--o{ approval_requests : "diajukan di"
     approval_requests ||--o{ approval_actions : "riwayat"
-    projects |o--o{ documents : "menyimpan"
+    documents |o--o{ approval_requests : "diajukan"
+    projects ||--o{ documents : "menyimpan"
     documents ||--|{ document_versions : "versi"
     users ||--o{ audit_logs : "melakukan"
 
@@ -87,31 +87,51 @@ erDiagram
     settings {
         string key
         bigint project_id FK "kosong berarti berlaku untuk perusahaan"
-        json value
+        json value "kosong berarti kembali mengikuti perusahaan"
         date effective_from
-        date effective_to
+        bigint created_by FK
     }
-    approval_flows {
+    number_sequences {
+        string code "jenis dokumen"
+        string scope "proyek atau perusahaan"
+        int year
+        int last_number
+    }
+    approval_steps {
         string document_type
-        bigint project_id FK
-        decimal minimum_amount
-        boolean is_active
+        int position
+        bigint role_id FK
     }
     approval_requests {
+        string document_type
         string approvable_type
         bigint approvable_id
+        string subject_label
         bigint project_id FK
         bigint submitted_by FK
-        json flow_snapshot
+        json steps "salinan urutan peran saat diajukan"
         int current_step
-        string status
+        bigint current_role_id FK
+        string status "pending, approved, rejected, withdrawn"
+        datetime completed_at
+    }
+    approval_actions {
+        bigint approval_request_id FK
+        int step
+        string decision
+        bigint user_id FK
+        string note
     }
     documents {
         bigint project_id FK
-        string documentable_type
-        bigint documentable_id
+        string number UK "nomor register"
+        string title
         string category
-        boolean is_sensitive
+        string confidentiality "project_team, internal_prices, client_prices, personal_data"
+        string reference_number "nomor pada dokumennya"
+        date document_date
+        string status "draft, pending, approved, rejected, voided"
+        bigint created_by FK
     }
     issued_reports {
         string number UK
@@ -129,7 +149,11 @@ erDiagram
         bigint document_id FK
         int version
         string path
+        string original_name
+        string mime_type
+        bigint size
         string checksum
+        string note
         bigint uploaded_by FK
     }
     audit_logs {
@@ -138,8 +162,11 @@ erDiagram
         string action
         string subject_type
         bigint subject_id
+        string subject_label
         json before
         json after
+        string note
+        string visible_with "izin tambahan untuk membacanya"
         string ip_address
     }
 ```
@@ -149,11 +176,20 @@ kolom di atas pada `roles`. Peran tingkat perusahaan disimpan di `model_has_role
 sedangkan peran di satu proyek disimpan di `project_members`. Seorang karyawan boleh
 memegang beberapa peran di proyek yang sama.
 
-Pada tahap 2a, tabel yang sudah dibuat adalah `users`, `roles` dan `permissions`,
-`clients`, `projects`, `project_members`, `modules`, dan `project_modules`. Tabel
-lain dibuat pada tahapnya masing-masing.
+Semua tabel di bagian ini sudah dibuat, kecuali `issued_reports` yang dibuat bersama
+modul laporan di tahap 3a. Tabel `notifications` memakai bentuk bawaan Laravel.
 
-Tabel lain di Core: `number_sequences` (kunci unik per jenis dokumen, proyek, dan tahun).
+Catatan rancangan:
+
+- **Tanggal berlaku.** `settings`, `item_prices`, dan `pricing_rules` hanya menyimpan
+  tanggal mulai. Nilai yang dipakai adalah yang terakhir mulai pada atau sebelum
+  tanggal transaksi, jadi masa berlaku tidak mungkin bertumpuk atau berlubang.
+- **Urutan penyetuju** berlaku untuk seluruh perusahaan per jenis dokumen. Tanpa baris
+  di `approval_steps`, urutan awal dari kode yang dipakai. Batas nilai dan urutan
+  khusus proyek ditambahkan bila dibutuhkan (pertanyaan 12).
+- **Dokumen milik modul**, misalnya bon dari sebuah PO, akan dihubungkan dengan tabel
+  penghubung di modulnya, sehingga Core tidak perlu mengenal modul.
+- **`audit_logs` tidak bisa diubah atau dihapus** lewat aplikasi. Model menolaknya.
 
 ## 3. Catalog dan Pricing
 
@@ -174,11 +210,26 @@ erDiagram
     items {
         string code UK
         string name
-        string kind "material, equipment"
         string tracking "quantity, unit"
         bigint item_category_id FK
         bigint unit_id FK
         text specification
+        boolean is_active
+    }
+    item_categories {
+        string name UK
+        string kind "main_material, supporting_material, equipment"
+    }
+    units {
+        string symbol UK
+        string name
+    }
+    vendors {
+        string name UK
+        string type "supplier, equipment_rental, transport, other"
+        string contact_name
+        string phone
+        string tax_number
         boolean is_active
     }
     item_unit_conversions {
@@ -192,17 +243,17 @@ erDiagram
         bigint vendor_id FK
         decimal price
         date effective_from
-        date effective_to
+        bigint created_by FK
     }
     pricing_rules {
         bigint project_id FK
         string module
-        string subject_type "kategori, barang, jabatan, jenis angkutan"
-        bigint subject_id
+        bigint item_category_id FK
+        bigint item_id FK
         string method "percentage, fixed_markup, fixed_price"
-        decimal value
+        decimal value "kosong berarti kembali ke aturan yang lebih umum"
         date effective_from
-        date effective_to
+        bigint created_by FK
     }
     cost_entries {
         bigint project_id FK
@@ -240,9 +291,11 @@ margin dicegah oleh struktur data, bukan hanya disembunyikan di templat.
 
 Aturan harga yang paling spesifik menang, dengan urutan tetap: proyek + barang,
 proyek + kategori, proyek + modul, perusahaan + barang, perusahaan + kategori,
-perusahaan + modul. Dua aturan dengan cakupan sama tidak boleh memiliki masa
-berlaku yang bertumpuk. Pemeriksaan ini dilakukan saat menyimpan, di dalam
-transaksi yang mengunci aturan terkait.
+perusahaan + modul. Setiap aturan hanya mengisi satu dari `module`,
+`item_category_id`, atau `item_id`. Aturan untuk jabatan dan jenis angkutan
+ditambahkan bersama modulnya.
+
+Tabel `cost_entries`, `charge_entries`, dan `charge_calculations` dibuat di tahap 3a.
 
 ## 4. Procurement dan Inventory
 
@@ -611,6 +664,7 @@ dan satuan baru dapat ditambah tanpa mengubah kode.
 | `stock_movements`, `cost_entries` | (`source_type`, `source_id`) |
 | `attendances` | unik (`worker_id`, `project_id`, `work_date`), dan (`project_id`, `work_date`) |
 | `cost_entries`, `charge_entries` | (`project_id`, `occurred_on`) |
-| `documents` | (`documentable_type`, `documentable_id`) |
+| `documents` | (`project_id`, `status`) |
+| `approval_requests` | (`status`, `current_role_id`), (`approvable_type`, `approvable_id`) |
 | `audit_logs` | (`subject_type`, `subject_id`), (`project_id`, `created_at`) |
 | `settings` | (`key`, `project_id`, `effective_from`) |
