@@ -46,6 +46,15 @@ final class ReportPrinter
         };
     }
 
+    public function ensurePossible(Report $report, ReportVersion $version, Project $project, ReportFilter $filter): void
+    {
+        $obstacle = $this->obstacle($report, $version, $project, $filter);
+
+        if ($obstacle !== null) {
+            throw new BusinessRuleViolation($obstacle);
+        }
+    }
+
     public function fitsInSheet(Report $report, Project $project, ReportFilter $filter): bool
     {
         $rows = $report->countRows(ReportVersion::Internal, $project, $filter);
@@ -63,15 +72,13 @@ final class ReportPrinter
      */
     public function print(User $reader, Report $report, ReportVersion $version, Project $project, ReportFilter $filter, ?string $number = null, ?string $replaces = null): string
     {
-        $obstacle = $this->obstacle($report, $version, $project, $filter);
-
-        if ($obstacle !== null) {
-            throw new BusinessRuleViolation($obstacle);
-        }
-
+        $this->ensurePossible($report, $version, $project, $filter);
         $content = $version === ReportVersion::Internal
             ? $report->internal($reader, $project, $filter)
             : $report->external($project, $filter);
+        // Once more, because someone may have recorded a cost without a price while the rows were being read.
+        $this->ensurePossible($report, $version, $project, $filter);
+
         $mark = match (true) {
             $version === ReportVersion::Internal => self::INTERNAL_MARK,
             $number === null => self::PREVIEW_MARK,

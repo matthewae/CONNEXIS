@@ -17,6 +17,8 @@ use App\Core\Reporting\Actions\IssueReport;
 use App\Core\Reporting\Livewire\ReportIndex;
 use App\Core\Reporting\Models\IssuedReport;
 use App\Core\Reporting\ReportFilter;
+use App\Core\Reporting\ReportPrinter;
+use App\Core\Reporting\ReportVersion;
 use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
 use App\Modules\Inventory\Actions\RecordStockDocument;
@@ -216,6 +218,28 @@ class ReportTest extends TestCase
         $page->call('calculateMissing')->assertDispatched('toast', message: 'Belum ada margin yang berlaku pada tanggal pemakaiannya. Atur margin dengan tanggal mulai yang lebih awal.', type: 'success');
         $this->margin('10');
         $page->call('calculateMissing')->assertSee('Terbitkan PDF')->assertDontSee('belum punya harga klien');
+    }
+
+    public function test_goods_that_leave_without_a_price_while_the_pdf_is_being_made_stop_it(): void
+    {
+        $this->margin('10', from: '2026-06-05');
+        Livewire::actingAs($this->finance)->withQueryParams(['laporan' => 'pemakaian-material', ...self::JUNE])
+            ->test(ReportIndex::class, ['project' => $this->project])->call('calculateMissing');
+        $hasLeft = false;
+        DB::listen(function ($query) use (&$hasLeft): void {
+            if (! $hasLeft && str_contains($query->sql, 'SUM(charge_entries.total_price)')) {
+                $hasLeft = true;
+                $this->record(StockDocumentType::Issue, '5', '2026-06-02');
+            }
+        });
+
+        try {
+            app(ReportPrinter::class)->print($this->finance, app(MaterialUsageReport::class), ReportVersion::External, $this->project, $this->filter());
+            $this->fail('A client would miss five bags without knowing it.');
+        } catch (BusinessRuleViolation $exception) {
+            $this->assertTrue($hasLeft);
+            $this->assertSame('Masih ada pemakaian tanpa harga klien. Hitung harganya dulu.', $exception->getMessage());
+        }
     }
 
     public function test_an_issued_pdf_gets_a_number_and_is_kept_exactly_as_it_was(): void

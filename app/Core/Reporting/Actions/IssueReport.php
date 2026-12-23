@@ -41,6 +41,8 @@ final class IssueReport
             throw new AuthorizationException;
         }
 
+        // Before a number is taken, so that a refused report does not keep others waiting.
+        $this->printer->ensurePossible($report, ReportVersion::External, $project, $filter);
         $path = storage_path('framework/cache/pdf/'.Str::lower((string) Str::ulid()).'.pdf');
 
         try {
