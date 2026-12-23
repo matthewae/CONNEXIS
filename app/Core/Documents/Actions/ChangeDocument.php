@@ -63,9 +63,11 @@ final class ChangeDocument
             $document = $this->lock($actor, $document);
 
             if (! $document->status->acceptsNewVersion()) {
-                throw new BusinessRuleViolation($document->status === DocumentStatus::Pending
-                    ? 'Dokumen ini sedang diperiksa. Tarik pengajuannya dulu sebelum mengganti berkas.'
-                    : 'Dokumen yang dibatalkan tidak menerima versi baru.');
+                throw new BusinessRuleViolation(match ($document->status) {
+                    DocumentStatus::Pending => 'Dokumen ini sedang diperiksa. Tarik pengajuannya dulu sebelum mengganti berkas.',
+                    DocumentStatus::Issued => 'PDF yang sudah diterbitkan tidak bisa diganti. Buat revisinya di halaman Laporan.',
+                    default => 'Dokumen yang dibatalkan tidak menerima versi baru.',
+                });
             }
 
             $number = (int) $document->versions()->max('version') + 1;
@@ -102,9 +104,11 @@ final class ChangeDocument
             $document = $this->lock($actor, $document);
 
             if (! $document->status->acceptsNewVersion()) {
-                throw new BusinessRuleViolation($document->status === DocumentStatus::Pending
-                    ? 'Tarik pengajuannya dulu sebelum membatalkan dokumen.'
-                    : 'Dokumen ini sudah dibatalkan.');
+                throw new BusinessRuleViolation(match ($document->status) {
+                    DocumentStatus::Pending => 'Tarik pengajuannya dulu sebelum membatalkan dokumen.',
+                    DocumentStatus::Issued => 'PDF yang sudah diterbitkan tidak bisa dibatalkan. Buat revisinya di halaman Laporan.',
+                    default => 'Dokumen ini sudah dibatalkan.',
+                });
             }
 
             if (! $this->access->canVoid($actor, $document)) {

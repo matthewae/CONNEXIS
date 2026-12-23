@@ -7,6 +7,9 @@ namespace App\Core\Costing;
  */
 final readonly class CostLine
 {
+    /**
+     * @param  string  $description  what it is, such as the name of the item. Clients read it too, so it never names a vendor or a price.
+     */
     public function __construct(
         public string $description,
         public string $quantity,

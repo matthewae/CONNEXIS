@@ -3,6 +3,8 @@
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ReportPdfController;
+use App\Http\Controllers\ReportSheetController;
 use App\Http\Controllers\ServerReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +49,12 @@ Route::middleware('auth')->group(function (): void {
         Route::livewire('pengaturan/margin', 'pricing::margin-page')->middleware('can:client-prices.view,project')->name('margins');
         Route::livewire('riwayat', 'audit::audit-index')->middleware('can:audit.view,project')->name('audit');
         Route::livewire('ubah', 'projects::project-form')->middleware('can:projects.manage,project')->name('edit');
+
+        Route::prefix('laporan')->name('reports.')->group(function (): void {
+            Route::livewire('/', 'reports::report-index')->name('index');
+            Route::get('{report}/{version}', ReportPdfController::class)->name('pdf');
+            Route::get('{report}/internal/excel', ReportSheetController::class)->name('sheet');
+        });
 
         Route::livewire('dokumen', 'documents::document-index')->middleware('can:documents.view,project')->name('documents.index');
         Route::livewire('dokumen/unggah', 'documents::document-form')->middleware('can:documents.manage,project')->name('documents.create');

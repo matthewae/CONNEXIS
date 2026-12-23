@@ -4,6 +4,7 @@ namespace App\Core\ModuleRegistry;
 
 use App\Core\Access\PermissionGroup;
 use App\Core\Approval\ApprovalType;
+use App\Core\Reporting\Report;
 use App\Core\Settings\SettingDefinition;
 use App\Core\System\NightlyCheck;
 use Illuminate\Database\Eloquent\Model;
@@ -119,6 +120,16 @@ abstract class ModuleDefinition
      * @return list<class-string<NightlyCheck>>
      */
     public function nightlyChecks(): array
+    {
+        return [];
+    }
+
+    /**
+     * Reports of one project that can be printed.
+     *
+     * @return list<class-string<Report>>
+     */
+    public function reports(): array
     {
         return [];
     }

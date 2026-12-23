@@ -14,11 +14,16 @@ final class PdfRenderer
 {
     private const FOOTER_SIZE = 8;
 
+    private const GREY = [0.33, 0.39, 0.38];
+
+    private const RED = [0.7, 0.15, 0.12];
+
     /**
      * @param  view-string  $view
      * @param  array<string, mixed>  $data
+     * @param  string  $footer  text at the bottom left of every page
      */
-    public function render(string $view, array $data, bool $isLandscape = false): string
+    public function render(string $view, array $data, bool $isLandscape = false, string $footer = '', bool $isWarning = false): string
     {
         File::ensureDirectoryExists(config('dompdf.options.font_cache'));
 
@@ -27,16 +32,29 @@ final class PdfRenderer
 
         $canvas = $pdf->getDomPDF()->getCanvas();
         $font = $pdf->getDomPDF()->getFontMetrics()->getFont('helvetica');
-        $canvas->page_text($canvas->get_width() - 110, $canvas->get_height() - 34, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, self::FOOTER_SIZE, [0.33, 0.39, 0.38]);
+        $height = $canvas->get_height() - 34;
+        $canvas->page_text($canvas->get_width() - 110, $height, 'Halaman {PAGE_NUM} dari {PAGE_COUNT}', $font, self::FOOTER_SIZE, self::GREY);
+
+        if ($footer !== '') {
+            $canvas->page_text(42, $height, $footer, $font, self::FOOTER_SIZE, $isWarning ? self::RED : self::GREY);
+        }
 
         return $pdf->output();
     }
 
     public static function response(string $content, string $name): Response
     {
+        return self::file($content, Str::slug($name).'.pdf');
+    }
+
+    /**
+     * @param  string  $fileName  letters, digits, dashes, and underscores, with the extension
+     */
+    public static function file(string $content, string $fileName): Response
+    {
         return response($content, headers: [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="'.Str::slug($name).'.pdf"',
+            'Content-Disposition' => "inline; filename=\"{$fileName}\"",
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',
         ]);

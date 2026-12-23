@@ -17,7 +17,11 @@ use Illuminate\Database\Eloquent\Model;
  */
 final class CostRecorder
 {
+    public function __construct(private readonly ChargeWriter $charges) {}
+
     /**
+     * The client price follows at once when a margin applies.
+     *
      * @param  list<CostLine>  $lines
      */
     public function record(User $actor, Project $project, string $module, Model $source, DateTimeInterface $on, array $lines): void
@@ -29,7 +33,7 @@ final class CostRecorder
                 continue;
             }
 
-            CostEntry::query()->create([
+            $entry = CostEntry::query()->create([
                 'project_id' => $project->id,
                 'module' => $module,
                 'source_type' => $source->getMorphClass(),
@@ -44,6 +48,7 @@ final class CostRecorder
                 'reverses_id' => $line->reversesId,
                 'created_by' => $actor->id,
             ]);
+            $this->charges->price($actor, $entry->setRelation('project', $project));
         }
     }
 

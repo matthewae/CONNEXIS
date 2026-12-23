@@ -7,6 +7,7 @@ use App\Core\Approval\ApprovalAuthority;
 use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\Projects\CurrentProject;
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\ReportCatalog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ final class Navigation
         private readonly ModuleActivation $modules,
         private readonly CurrentProject $currentProject,
         private readonly ApprovalAuthority $approvals,
+        private readonly ReportCatalog $reports,
         private readonly Request $request,
     ) {}
 
@@ -52,6 +54,10 @@ final class Navigation
                     $links[] = $this->link($item->label, $item->icon, $item->route, [$item->route, ...$item->currentWhen], $project);
                 }
             }
+        }
+
+        if ($this->reports->for($user, $project) !== []) {
+            $links[] = $this->link('Laporan', 'print', 'projects.reports.index', ['projects.reports.*'], $project);
         }
 
         if ($this->access->allows($user, 'documents.view', $project)) {

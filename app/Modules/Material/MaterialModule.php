@@ -4,6 +4,8 @@ namespace App\Modules\Material;
 
 use App\Core\ModuleRegistry\ModuleDefinition;
 use App\Core\ModuleRegistry\NavItem;
+use App\Modules\Material\Reports\MaterialUsageReport;
+use App\Modules\Material\Reports\StockBookReport;
 
 final class MaterialModule extends ModuleDefinition
 {
@@ -37,5 +39,10 @@ final class MaterialModule extends ModuleDefinition
         return [
             new NavItem('Buku Material', 'material.ledger', 'inventory.view', 'package'),
         ];
+    }
+
+    public function reports(): array
+    {
+        return [StockBookReport::class, MaterialUsageReport::class];
     }
 }

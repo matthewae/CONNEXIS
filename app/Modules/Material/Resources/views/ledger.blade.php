@@ -1,6 +1,7 @@
 @php
     use App\Core\Support\IndonesianNumber;
     use App\Modules\Inventory\Contracts\MovementType;
+    use App\Modules\Material\Reports\StockBookReport;
     use Illuminate\Support\Carbon;
 
     $quantity = fn ($value, string $unit): string => (float) $value == 0 ? '' : IndonesianNumber::format(round((float) $value, 4)).' '.$unit;
@@ -9,10 +10,15 @@
 <div>
     <x-page-head title="Buku Material" :back="route('projects.show', $project)" :back-label="$project->name">
         <x-slot:intro>Semua barang yang masuk dan keluar. Sisa stok dihitung dari catatannya, jadi tidak bisa diketik.</x-slot:intro>
+        @if ($canPrint)
+            <x-slot:actions>
+                <a href="{{ route('projects.reports.index', [$project, ...array_filter(['laporan' => StockBookReport::KEY, 'dari' => $from, 'sampai' => $until, 'kategori' => $category, 'barang' => trim($search)])]) }}" class="btn"><x-icon name="print" /> Cetak atau Excel</a>
+            </x-slot:actions>
+        @endif
     </x-page-head>
 
     <x-panel>
-        <form novalidate wire:submit="filter" class="grid gap-3 border-b border-line-soft px-[18px] py-3.5 grid-cols-2 items-start desk:grid-cols-3 wide:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.25fr)_148px_148px_auto]" role="search">
+        <form novalidate wire:submit="filter" class="grid gap-3 border-b border-line-soft px-[18px] py-3.5 grid-cols-2 items-start desk:grid-cols-3 wide:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.25fr)_162px_162px_auto]" role="search">
             <x-input label="Cari nama atau kode barang" name="search" type="search" wire:model="search" field-class="max-desk:col-span-2" />
             <x-select label="Kategori" name="category" wire:model="category">
                 <option value="">Semua</option>
@@ -28,7 +34,7 @@
             </x-select>
             <x-date-input label="Dari tanggal" name="from" wire:model="from" />
             <x-date-input label="Sampai tanggal" name="until" wire:model="until" />
-            <button type="submit" class="btn max-desk:col-span-2 desk:mt-[25px]"><x-icon name="search" /> Tampilkan</button>
+            <button type="submit" class="btn max-desk:col-span-2 desk:mt-[23px]"><x-icon name="search" /> Tampilkan</button>
         </form>
 
         @if ($rows->isEmpty())

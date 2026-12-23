@@ -151,6 +151,7 @@ class CoreServiceProvider extends ServiceProvider
         Livewire::addNamespace('documents', classNamespace: 'App\\Core\\Documents\\Livewire');
         Livewire::addNamespace('notifications', classNamespace: 'App\\Core\\Notifications\\Livewire');
         Livewire::addNamespace('pricing', classNamespace: 'App\\Core\\Pricing\\Livewire');
+        Livewire::addNamespace('reports', classNamespace: 'App\\Core\\Reporting\\Livewire');
         Livewire::addNamespace('settings', classNamespace: 'App\\Core\\Settings\\Livewire');
         Livewire::addNamespace('system', classNamespace: 'App\\Core\\System\\Livewire');
         Livewire::addNamespace('projects', classNamespace: 'App\\Core\\Projects\\Livewire');

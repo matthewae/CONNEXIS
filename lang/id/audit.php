@@ -30,6 +30,8 @@ return [
         'goods_receipt' => 'penerimaan barang',
         'warehouse' => 'gudang',
         'stock_document' => 'transaksi stok',
+        'issued_report' => 'PDF untuk klien',
+        'client_price' => 'harga klien',
     ],
 
     'actions' => [
@@ -62,6 +64,8 @@ return [
         'line_closed' => 'Menutup sisa barang di :subject',
         'closed' => 'Menutup :subject',
         'finalized' => 'Memasukkan ke stok :subject',
+        'issued' => 'Menerbitkan :subject',
+        'calculated' => 'Menghitung :subject',
         'minimum_changed' => 'Mengatur batas stok di :subject',
     ],
 
@@ -135,6 +139,9 @@ return [
         'issue_id' => 'Barang keluar',
         'item' => 'Barang',
         'minimum_quantity' => 'Batas paling sedikit',
+        'period' => 'Periode',
+        'replaces_id' => 'Pengganti',
+        'charge_total' => 'Jumlah harga klien',
         'steps' => 'Urutan penyetuju',
         'step' => 'Tahap',
     ],

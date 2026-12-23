@@ -26,6 +26,13 @@
         p { margin: 0 0 8pt; }
         .number { text-align: right; white-space: nowrap; }
         th:last-child, td:last-child { padding-right: 0; }
+        .mark { color: #b3261e; font-weight: bold; margin: 0 0 6pt; }
+        .before td { color: #556462; }
+        .sum td { border-top: 1pt solid #0e3a39; border-bottom: 0; font-weight: bold; }
+        .dense th, .dense td { padding-top: 4pt; padding-bottom: 4pt; font-size: 8.5pt; }
+        .nowrap { white-space: nowrap; }
+        .fixed { table-layout: fixed; }
+        .item { margin-top: 14pt; page-break-after: avoid; }
         .label { color: #556462; font-size: 8.5pt; }
         .facts { margin-bottom: 14pt; }
         .facts td { width: 50%; border: 0; padding: 0 12pt 0 0; }

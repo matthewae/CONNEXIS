@@ -13,6 +13,9 @@ enum DocumentStatus: string
     /** Belongs to a transaction, which has an approval of its own. */
     case Attached = 'attached';
 
+    /** Made by the application for a client. It is replaced by a revision, never changed. */
+    case Issued = 'issued';
+
     public function label(): string
     {
         return match ($this) {
@@ -22,6 +25,7 @@ enum DocumentStatus: string
             self::Rejected => 'Ditolak',
             self::Voided => 'Dibatalkan',
             self::Attached => 'Lampiran transaksi',
+            self::Issued => 'Diterbitkan',
         };
     }
 
@@ -29,7 +33,7 @@ enum DocumentStatus: string
     {
         return match ($this) {
             self::Pending => 'wait',
-            self::Approved => 'good',
+            self::Approved, self::Issued => 'good',
             self::Rejected => 'bad',
             self::Draft, self::Voided, self::Attached => 'flat',
         };
@@ -41,6 +45,14 @@ enum DocumentStatus: string
     public function isOpen(): bool
     {
         return $this === self::Draft || $this === self::Rejected;
+    }
+
+    /**
+     * Whether the document has an approval of its own to show.
+     */
+    public function needsApproval(): bool
+    {
+        return $this !== self::Attached && $this !== self::Issued;
     }
 
     public function acceptsNewVersion(): bool

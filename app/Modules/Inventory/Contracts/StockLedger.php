@@ -17,7 +17,8 @@ interface StockLedger
 
     /**
      * The same rows with, in addition: warehouse_id, type, vendor_name, reference_number, source_type,
-     * source_id, description, value, reverses_id. The type is a MovementType. Check internal-prices.view before showing the value.
+     * source_id, description, value, remaining_value, reverses_id. The type is a MovementType. Check
+     * internal-prices.view before showing a value.
      */
     public function details(LedgerFilter $filter): Builder;
 }

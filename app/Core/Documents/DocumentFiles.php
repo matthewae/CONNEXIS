@@ -106,10 +106,15 @@ final class DocumentFiles
     }
 
     /**
-     * "Kontrak induk v2.pdf" says more in a download folder than the name of the original file.
+     * "Kontrak induk v2.pdf" says more in a download folder than the name of the original file. A report
+     * keeps its own name, which tells for whom it is.
      */
     private function downloadName(DocumentVersion $version): string
     {
+        if ($version->document->status === DocumentStatus::Issued) {
+            return $version->original_name;
+        }
+
         $title = trim(preg_replace('/[^\pL\pN\-. ]+/u', ' ', $version->document->title) ?? '');
 
         return ($title === '' ? 'dokumen' : $title)." v{$version->version}.{$version->fileType()->value}";

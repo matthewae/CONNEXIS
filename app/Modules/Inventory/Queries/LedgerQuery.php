@@ -15,28 +15,32 @@ final class LedgerQuery implements StockLedger
 {
     public function volumes(LedgerFilter $filter): Builder
     {
-        return $this->rows($filter);
+        return $this->rows($filter, []);
     }
 
     public function details(LedgerFilter $filter): Builder
     {
-        return $this->rows($filter)
+        return $this->rows($filter, ['warehouse_id', 'type', 'vendor_id', 'reference_number', 'source_type', 'source_id', 'description', 'value', 'reverses_id'])
             ->leftJoin('vendors', 'vendors.id', '=', 'book.vendor_id')
             ->addSelect(
                 'book.warehouse_id', 'book.type', 'book.reference_number', 'book.source_type', 'book.source_id', 'book.description', 'book.value', 'book.reverses_id',
-                'vendors.name as vendor_name',
+                'book.remaining_value', 'vendors.name as vendor_name',
             );
     }
 
-    private function rows(LedgerFilter $filter): Builder
+    /**
+     * @param  list<string>  $details  columns of the movement that only the company may read
+     */
+    private function rows(LedgerFilter $filter, array $details): Builder
     {
         $words = array_filter(explode(' ', trim($filter->search)), fn (string $word): bool => $word !== '');
 
         $book = DB::table('stock_movements')
             ->whereIn('warehouse_id', $filter->warehouseIds)
             ->when($filter->itemId, fn (Builder $query, int $itemId) => $query->where('item_id', $itemId))
-            ->select('stock_movements.*')
-            ->selectRaw('SUM(quantity_in - quantity_out) OVER (PARTITION BY item_id ORDER BY occurred_on, id) as remaining');
+            ->select('id', 'item_id', 'occurred_on', 'quantity_in', 'quantity_out', ...$details)
+            ->selectRaw('SUM(quantity_in - quantity_out) OVER (PARTITION BY item_id ORDER BY occurred_on, id) as remaining')
+            ->when($details !== [], fn (Builder $query) => $query->selectRaw('SUM(CASE WHEN quantity_in > 0 THEN value ELSE -value END) OVER (PARTITION BY item_id ORDER BY occurred_on, id) as remaining_value'));
 
         return DB::query()
             ->fromSub($book, 'book')

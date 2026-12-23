@@ -18,9 +18,10 @@ use Illuminate\Support\Facades\Storage;
  */
 final class ServerChecks
 {
-    private const EXTENSIONS = ['curl', 'dom', 'fileinfo', 'gd', 'mbstring', 'openssl', 'pdo_mysql', 'zip'];
+    private const EXTENSIONS = ['curl', 'dom', 'fileinfo', 'gd', 'iconv', 'mbstring', 'openssl', 'pdo_mysql', 'simplexml', 'xmlreader', 'xmlwriter', 'zip', 'zlib'];
 
-    private const SMALLEST_MEMORY = 128 * 1024 * 1024;
+    /** What a report of the largest allowed size needs, with some room to spare. */
+    private const SMALLEST_MEMORY = 256 * 1024 * 1024;
 
     /** The slowest cron on offer runs every hour. */
     private const SCHEDULER_MINUTES = 130;

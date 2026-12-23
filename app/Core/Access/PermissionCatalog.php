@@ -73,6 +73,9 @@ final class PermissionCatalog
                 view: [DefaultRole::CompanyAdministrator, DefaultRole::ProjectManager, DefaultRole::FinanceOfficer],
                 manage: [DefaultRole::CompanyAdministrator, DefaultRole::FinanceOfficer],
             ),
+            new PermissionGroup('client-reports', 'PDF versi eksternal untuk klien',
+                export: [DefaultRole::CompanyAdministrator, DefaultRole::ProjectManager, DefaultRole::FinanceOfficer],
+            ),
         ];
     }
 

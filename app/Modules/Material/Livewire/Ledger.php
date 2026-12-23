@@ -4,10 +4,12 @@ namespace App\Modules\Material\Livewire;
 
 use App\Core\Catalog\Models\ItemCategory;
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\ReportCatalog;
 use App\Modules\Inventory\Contracts\LedgerFilter;
 use App\Modules\Inventory\Contracts\StockLedger;
 use App\Modules\Inventory\Contracts\WarehouseDirectory;
 use App\Modules\Material\Queries\LedgerSources;
+use App\Modules\Material\Reports\StockBookReport;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
@@ -57,7 +59,7 @@ class Ledger extends Component
         $this->resetPage();
     }
 
-    public function render(StockLedger $ledger, WarehouseDirectory $directory, LedgerSources $sources): View
+    public function render(StockLedger $ledger, WarehouseDirectory $directory, LedgerSources $sources, ReportCatalog $reports): View
     {
         $this->authorize('inventory.view', $this->project);
 
@@ -75,6 +77,7 @@ class Ledger extends Component
             'categories' => ItemCategory::query()->orderBy('name')->get(['id', 'name']),
             'isFiltered' => trim($this->search).$this->category.$this->warehouse.$this->from.$this->until !== '',
             'rows' => $rows,
+            'canPrint' => isset($reports->for(auth()->user(), $this->project)[StockBookReport::KEY]),
             'links' => $sources->links($rows->items(), auth()->user()),
         ])->title('Buku Material');
     }

@@ -15,7 +15,9 @@ dengan milik Anda.
    current. Setelan ini berlaku untuk semua situs di akun yang sama. Bila ada situs lain
    yang membutuhkan PHP lama, tanyakan dulu ke Rumahweb cara memisahkannya.
 2. **Ekstensi PHP.** Di halaman yang sama, centang `curl`, `dom`, `fileinfo`, `gd`,
-   `mbstring`, `openssl`, `pdo_mysql` (kadang bernama `nd_pdo_mysql`), dan `zip`.
+   `iconv`, `mbstring`, `openssl`, `pdo_mysql` (kadang bernama `nd_pdo_mysql`),
+   `simplexml`, `xmlreader`, `xmlwriter`, `zip`, dan `zlib`. Yang tidak ada di daftar
+   biasanya sudah menyatu dengan PHP. Halaman **Server** di aplikasi memeriksanya lagi.
 3. **Batas unggah.** Di tab **Options**, isi `upload_max_filesize` 20M, `post_max_size`
    25M, dan `memory_limit` 256M.
 4. **Database.** Buka **MySQL Databases**. Buat database `connexis`, pengguna

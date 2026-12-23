@@ -88,7 +88,7 @@
                     @endif
                 </div>
             </x-panel>
-        @elseif ($document->status !== App\Core\Documents\DocumentStatus::Attached)
+        @elseif ($document->status->needsApproval())
             <livewire:approvals::approval-panel :subject="$document" />
         @endif
     </div>
