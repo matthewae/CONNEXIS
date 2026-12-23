@@ -27,6 +27,7 @@ erDiagram
     projects ||--o{ project_modules : "mengaktifkan"
     projects ||--o{ issued_reports : "menerbitkan"
     documents ||--o| issued_reports : "berkas PDF"
+    documents ||--o| attachments : "menjadi lampiran"
     modules ||--o{ project_modules : "diaktifkan"
     projects |o--o{ settings : "menimpa"
     roles ||--o{ approval_steps : "menyetujui"
@@ -130,18 +131,25 @@ erDiagram
         string confidentiality "project_team, internal_prices, client_prices, personal_data"
         string reference_number "nomor pada dokumennya"
         date document_date
-        string status "draft, pending, approved, rejected, voided"
+        string status "draft, pending, approved, rejected, voided, attached, issued"
         bigint created_by FK
+    }
+    attachments {
+        bigint document_id FK, UK
+        string attachable_type "misalnya purchase_order"
+        bigint attachable_id
+        string kind "bon, faktur pajak, surat jalan, foto, dan lainnya"
     }
     issued_reports {
         string number UK
         bigint project_id FK
-        bigint document_id FK
-        string report_type
-        string audience "internal, external"
-        bigint replaces_id FK "revisi dari"
+        string report "buku-material, pemakaian-material"
+        bigint document_id FK, UK
         date period_start
         date period_end
+        bigint item_category_id FK "saringan yang dipakai"
+        string search "saringan yang dipakai"
+        bigint replaces_id FK, UK "revisi dari"
         bigint issued_by FK
         datetime issued_at
     }
@@ -183,8 +191,7 @@ kolom di atas pada `roles`. Peran tingkat perusahaan disimpan di `model_has_role
 sedangkan peran di satu proyek disimpan di `project_members`. Seorang karyawan boleh
 memegang beberapa peran di proyek yang sama.
 
-Semua tabel di bagian ini sudah dibuat, kecuali `issued_reports` yang dibuat bersama
-modul laporan di tahap 3a. Tabel `notifications` memakai bentuk bawaan Laravel.
+Semua tabel di bagian ini sudah dibuat. Tabel `notifications` memakai bentuk bawaan Laravel.
 
 Catatan rancangan:
 
@@ -194,8 +201,11 @@ Catatan rancangan:
 - **Urutan penyetuju** berlaku untuk seluruh perusahaan per jenis dokumen. Tanpa baris
   di `approval_steps`, urutan awal dari kode yang dipakai. Batas nilai dan urutan
   khusus proyek ditambahkan bila dibutuhkan (pertanyaan 12).
-- **Dokumen milik modul**, misalnya bon dari sebuah PO, akan dihubungkan dengan tabel
-  penghubung di modulnya, sehingga Core tidak perlu mengenal modul.
+- **Lampiran milik modul**, misalnya bon dari sebuah PO, disimpan sebagai dokumen biasa
+  dan dihubungkan lewat `attachments`. Kolom `attachable_type` berisi nama singkat dari
+  modulnya, sehingga Core tidak perlu mengenal modul.
+- **`issued_reports` hanya berisi versi eksternal.** Satu PDF hanya bisa direvisi satu
+  kali. Koreksi berikutnya merevisi revisinya, jadi urutannya selalu satu garis.
 - **`audit_logs` tidak bisa diubah atau dihapus** lewat aplikasi. Model menolaknya.
 - **`system_tasks`** hanya menyimpan hasil terakhir cron, cadangan, dan email uji, satu baris
   per tugas. Halaman Server memakainya untuk mengetahui apa yang berhenti.
@@ -212,6 +222,8 @@ erDiagram
     projects |o--o{ pricing_rules : "khusus proyek"
     projects ||--o{ cost_entries : "biaya internal"
     projects ||--o{ charge_entries : "harga klien"
+    items |o--o{ cost_entries : "barang"
+    cost_entries |o--o{ cost_entries : "mengurangi"
     cost_entries ||--o{ charge_calculations : "dasar hitung"
     charge_entries ||--|| charge_calculations : "hasil hitung"
     pricing_rules |o--o{ charge_calculations : "dipakai"
@@ -269,26 +281,34 @@ erDiagram
         string module
         string source_type
         bigint source_id
+        bigint item_id FK
+        string description
         date occurred_on
         decimal quantity
         decimal unit_cost
         decimal total_cost
+        boolean is_chargeable "ditagihkan ke klien atau tidak"
         bigint reverses_id FK
+        bigint created_by FK
     }
     charge_entries {
         bigint project_id FK
+        string module
+        bigint item_id FK
         string description
         date occurred_on
         decimal quantity
         decimal unit_price
         decimal total_price
+        timestamp replaced_at "diganti hasil hitung ulang"
     }
     charge_calculations {
         bigint cost_entry_id FK
-        bigint charge_entry_id FK
+        bigint charge_entry_id FK, UK
         bigint pricing_rule_id FK
         string applied_method
         decimal applied_value
+        bigint created_by FK
     }
 ```
 
@@ -304,7 +324,17 @@ perusahaan + modul. Setiap aturan hanya mengisi satu dari `module`,
 `item_category_id`, atau `item_id`. Aturan untuk jabatan dan jenis angkutan
 ditambahkan bersama modulnya.
 
-Tabel `cost_entries`, `charge_entries`, dan `charge_calculations` dibuat di tahap 3a.
+Ketiga tabel ini hanya bisa ditambah:
+
+- Barang yang kembali dan pembatalan ditulis sebagai baris negatif. Kolom `reverses_id` tidak
+  unik, karena satu pengeluaran bisa kembali beberapa kali. Harga kliennya mengikuti harga
+  saat barang itu keluar, bukan margin hari ini.
+- Susut, kelebihan hitung, dan sejenisnya adalah biaya dengan `is_chargeable = false`,
+  sehingga tidak pernah mendapat harga klien.
+- Bila margin diubah dan harga dihitung ulang, baris lama diberi `replaced_at` dan baris
+  baru ditambahkan. Laporan hanya membaca baris tanpa `replaced_at`.
+- Biaya tanpa margin tidak mendapat baris di `charge_entries`. Harga nol atau harga sama
+  dengan biaya akan terlihat seperti sudah selesai.
 
 ## 4. Procurement dan Inventory
 
@@ -332,11 +362,14 @@ erDiagram
         string number UK
         bigint project_id FK
         bigint requested_by FK
+        string purpose "untuk pekerjaan apa"
         date needed_on
         string status
     }
     requisition_items {
         bigint item_id FK
+        bigint unit_id FK
+        decimal unit_factor "isi satuan beli saat itu"
         decimal quantity
         decimal approved_quantity
         string status "open, fulfilled, closed"
@@ -348,60 +381,97 @@ erDiagram
         bigint project_id FK
         bigint vendor_id FK
         date ordered_on
+        date delivery_on
         decimal subtotal
         decimal discount_total
-        decimal tax_base
+        string tax_mode "tanpa PPN, belum termasuk, sudah termasuk"
         decimal tax_rate
+        string tax_portion "11/12 atau 1/1"
+        decimal tax_base
         decimal tax_total
         decimal grand_total
         string status
     }
+    purchase_order_items {
+        bigint requisition_item_id FK "kosong pada beli tunai"
+        bigint item_id FK
+        bigint unit_id FK
+        decimal unit_factor
+        decimal quantity
+        decimal base_quantity
+        decimal received_quantity
+        decimal unit_price
+        decimal discount_rate
+        decimal line_total
+    }
     goods_receipts {
         string number UK
+        bigint purchase_order_id FK
+        bigint project_id FK
         bigint warehouse_id FK
         date received_on
         string delivery_note_number
-        string status
+        string status "draft, final, cancelled"
     }
     goods_receipt_items {
-        decimal quantity_received
-        decimal quantity_rejected
+        bigint purchase_order_item_id FK
+        bigint item_id FK
+        decimal quantity
+        decimal base_quantity
+        decimal rejected_quantity
         string rejection_reason
-        decimal unit_cost
+        decimal total_cost "terisi saat difinalkan"
     }
     warehouses {
         bigint project_id FK "kosong berarti gudang pusat"
         string name
+        boolean is_active
     }
     stock_documents {
         string number UK
         string type "opening, issue, return, adjustment, transfer"
-        bigint project_id FK "wajib untuk issue dan return"
-        bigint destination_warehouse_id FK
+        bigint project_id FK "proyek tempat dokumen dicatat"
+        bigint warehouse_id FK
+        bigint destination_warehouse_id FK "untuk transfer"
+        bigint issue_id FK "untuk return, pengeluaran asalnya"
         string work_area
+        string received_by
         date occurred_on
         string reason
         string status
     }
+    stock_document_items {
+        bigint item_id FK
+        bigint unit_id FK
+        decimal unit_factor
+        decimal quantity
+        decimal base_quantity
+        decimal expected_quantity "stok saat dihitung fisik"
+        decimal unit_cost "untuk saldo awal"
+    }
     stock_movements {
         bigint warehouse_id FK
         bigint item_id FK
+        bigint project_id FK
         string type
         decimal quantity_in
         decimal quantity_out
         decimal unit_cost
+        decimal value
         date occurred_on
         string source_type
         bigint source_id
         string reference_number
-        bigint reverses_id FK
+        bigint vendor_id FK
+        string description
+        bigint reverses_id FK, UK
         bigint created_by FK
     }
     stock_balances {
         bigint warehouse_id FK
         bigint item_id FK
         decimal quantity
-        decimal average_cost
+        decimal value
         decimal minimum_quantity
     }
 ```
@@ -411,7 +481,14 @@ Pembelian tunai di toko dengan bon memakai tabel yang sama dengan
 bon, lalu sistem mencatat pembelian dan penerimaannya sekaligus.
 
 Harga dan jumlah pada PO memakai satuan beli. Buku stok selalu memakai satuan
-dasar, dikonversi saat penerimaan.
+dasar, dikonversi saat penerimaan. Isi satuan (`unit_factor`) disalin ke setiap baris,
+jadi mengubah katalog tidak mengubah dokumen lama.
+
+Tidak ada tabel untuk utang atau pembayaran ke vendor. Itu memang tidak dicatat.
+
+**Nilai stok** disimpan sebagai jumlah rupiah, bukan sebagai harga rata-rata, supaya
+pembulatan tidak menumpuk. Harga rata-rata adalah `value` dibagi `quantity`. Barang terakhir
+yang keluar membawa seluruh sisa nilainya, sehingga stok nol selalu bernilai nol.
 
 Cara kerja Buku Material:
 
@@ -421,8 +498,9 @@ Cara kerja Buku Material:
    (`SUM(...) OVER (PARTITION BY ... ORDER BY occurred_on, id)`), sehingga tetap
    benar ketika ada transaksi bertanggal mundur.
 3. `stock_balances` adalah saldo siap pakai. Barisnya dikunci
-   (`SELECT ... FOR UPDATE`) saat barang keluar, sehingga dua petugas tidak bisa
-   mengeluarkan stok yang sama.
+   (`SELECT ... FOR UPDATE`) setiap kali barang bergerak, sehingga dua petugas tidak bisa
+   mengeluarkan stok yang sama. Aturan menguncinya ada di
+   [arsitektur bagian 8](02-arsitektur.md#banyak-orang-menyimpan-bersamaan).
 4. Pengeluaran ditolak bila membuat saldo negatif, termasuk saldo pada tanggal
    setelah transaksi bertanggal mundur.
 5. Setiap malam sistem membandingkan `stock_balances` dengan jumlah pergerakan

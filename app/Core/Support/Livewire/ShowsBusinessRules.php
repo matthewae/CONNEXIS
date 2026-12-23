@@ -3,11 +3,12 @@
 namespace App\Core\Support\Livewire;
 
 use App\Core\Support\BusinessRuleViolation;
+use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Throwable;
 
 /**
- * Shows a broken business rule as a message instead of an error page, and takes an error away as soon
- * as its field has changed.
+ * Shows a broken business rule, or a collision with someone who saves the same data, as a message
+ * instead of an error page. Takes an error away as soon as its field has changed.
  */
 trait ShowsBusinessRules
 {
@@ -15,6 +16,10 @@ trait ShowsBusinessRules
     {
         if ($e instanceof BusinessRuleViolation) {
             $this->dispatch('toast', message: $e->getMessage(), type: 'error');
+            $stopPropagation();
+        } elseif (app(ConcurrencyErrorDetector::class)->causedByConcurrencyError($e)) {
+            report($e);
+            $this->dispatch('toast', message: 'Orang lain sedang menyimpan data yang sama, jadi perubahan ini belum tersimpan. Coba lagi.', type: 'error');
             $stopPropagation();
         }
     }

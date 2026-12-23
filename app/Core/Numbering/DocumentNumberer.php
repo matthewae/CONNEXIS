@@ -49,12 +49,14 @@ final class DocumentNumberer
         return DB::transaction(function () use ($code, $scope, $year): int {
             $key = ['code' => $code, 'scope' => $scope, 'year' => $year];
 
-            NumberSequence::query()->insertOrIgnore([...$key, 'last_number' => 0, 'created_at' => now(), 'updated_at' => now()]);
+            // Inserting over an existing row takes a weaker lock first, and then two people block each other.
+            if (NumberSequence::query()->where($key)->doesntExist()) {
+                NumberSequence::query()->upsert([[...$key, 'last_number' => 0]], array_keys($key), ['updated_at']);
+            }
 
-            $sequence = NumberSequence::query()->where($key)->lockForUpdate()->firstOrFail();
-            $sequence->increment('last_number');
+            NumberSequence::query()->where($key)->increment('last_number');
 
-            return $sequence->last_number;
+            return (int) NumberSequence::query()->where($key)->value('last_number');
         });
     }
 }

@@ -103,7 +103,7 @@ final class RecordDirectPurchase
             }
 
             return $order;
-        });
+        }, attempts: 3);
     }
 
     private function ensureWithinLimit(PurchaseOrder $order, Project $project, Carbon $on): void

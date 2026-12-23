@@ -56,6 +56,6 @@ final class CancelGoodsReceipt
             } else {
                 $this->post->updateOrder($order);
             }
-        });
+        }, attempts: 3);
     }
 }

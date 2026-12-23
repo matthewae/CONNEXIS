@@ -78,7 +78,7 @@ final class SaveGoodsReceipt
             }
 
             return $receipt;
-        });
+        }, attempts: 3);
     }
 
     public function finalize(User $actor, GoodsReceipt $receipt): void
@@ -87,7 +87,7 @@ final class SaveGoodsReceipt
             $order = $this->lock($actor, $receipt->order);
 
             $this->post($actor, $order, $this->lockDraft($order, $receipt), false);
-        });
+        }, attempts: 3);
     }
 
     /**
@@ -100,7 +100,7 @@ final class SaveGoodsReceipt
             $receipt = $this->lockDraft($order, $receipt);
             $receipt->update(['status' => GoodsReceiptStatus::Cancelled]);
             $receipt->recordAudit('voided');
-        });
+        }, attempts: 3);
     }
 
     private function post(User $actor, PurchaseOrder $order, GoodsReceipt $receipt, bool $hasNewReceipt): void

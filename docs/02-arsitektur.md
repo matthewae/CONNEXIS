@@ -81,7 +81,8 @@ rumit, misalnya saldo berjalan Buku Material.
 | | Documents | Unggah, versi, akses, dan riwayat dokumen |
 | | Numbering | Nomor dokumen (PO, bon, slip) |
 | | Audit | Jejak perubahan yang tidak bisa diubah |
-| | Pricing | Biaya internal, harga klien, aturan markup |
+| | Pricing | Harga acuan internal dan aturan margin |
+| | Costing | Biaya internal proyek dan harga klien yang dihitung darinya |
 | | Catalog | Barang, kategori, satuan, vendor |
 | | Reporting | PDF versi internal dan eksternal, Excel, cetak, arsip terbitan |
 | | Notifications | Notifikasi dalam aplikasi dan email |
@@ -129,7 +130,7 @@ Aturan, diperiksa otomatis dengan Deptrac:
 ```text
 app/
   Core/
-    Access/  Approval/  Audit/  Backup/  Catalog/  Documents/  ModuleRegistry/
+    Access/  Approval/  Audit/  Backup/  Catalog/  Costing/  Documents/  ModuleRegistry/
     Notifications/  Numbering/  Pricing/  Projects/  Reporting/  Settings/  System/
   Modules/
     Procurement/  Inventory/
@@ -196,9 +197,18 @@ final class LogisticsModule extends ModuleDefinition
   perusahaan dan per proyek.
 - Menu dibentuk dari modul aktif dikalikan izin pengguna.
 - Rute modul nonaktif menjawab 404. Datanya tetap tersimpan.
-- Selain izin dan menu, modul dapat mendeklarasikan `settings()` (aturan yang bisa
-  diubah dari halaman Pengaturan) dan `approvalTypes()` (dokumen yang perlu
-  disetujui, dengan peran awalnya).
+- Selain izin dan menu, modul dapat mendeklarasikan:
+
+  | Metode | Isinya |
+  |---|---|
+  | `settings()` | Aturan yang bisa diubah dari halaman Pengaturan |
+  | `approvalTypes()` | Dokumen yang perlu disetujui, dengan peran awalnya |
+  | `reports()` | Laporan proyek yang bisa dicetak dalam dua versi |
+  | `morphMap()` | Nama singkat model di database, supaya kelas bisa dipindah |
+  | `listeners()` | Reaksi terhadap event dari Core atau modul yang dibutuhkannya |
+  | `bindings()` | Kelas yang memenuhi contract milik modul ini |
+  | `nightlyChecks()` | Pemeriksaan setiap malam, misalnya saldo stok |
+
 - Yang bisa diaktifkan atau dimatikan hanya modul bisnis. Modul pendukung aktif
   dengan sendirinya selama ada modul aktif yang membutuhkannya.
 
@@ -212,6 +222,9 @@ final class LogisticsModule extends ModuleDefinition
 | Riwayat perubahan | Trait `RecordsChanges` pada model. Isi `auditVisibleWith()` bila memuat harga atau data pribadi. Ubah model satu per satu, karena perubahan massal lewat query tidak tercatat |
 | Persetujuan | Model mengimplementasikan `Approvable`, didaftarkan di morph map, lalu `SubmitForApproval`. Status dokumen diubah modul sendiri saat menerima event `ApprovalCompleted`. Panelnya: `<livewire:approvals::approval-panel :subject="$model" />` |
 | Kabar ke karyawan | `UserNotice`, dikirim setelah transaksi berhasil. Jangan memuat nominal atau data pribadi |
+| Biaya proyek (`CostRecorder`) | `$costs->record($user, $project, 'material', $dokumen, $tanggal, $baris)` di dalam transaksi yang menimbulkan biaya. Harga klien langsung dihitung bila marginnya ada. Pembatalan memakai `reverse()`, bukan menghapus |
+| Lampiran, misalnya bon | Model mengimplementasikan `Attachable`, lalu `ManageAttachments`. Berkasnya menjadi dokumen proyek, jadi aturan aksesnya sama |
+| Laporan dua versi | Turunan `Report` dengan dua query terpisah: `internal()` dan `external()`. Yang kedua hanya boleh membaca volume dan `charge_entries` |
 
 ## 8. Penyesuaian untuk shared hosting Rumahweb
 
@@ -224,6 +237,7 @@ final class LogisticsModule extends ModuleDefinition
 | Fungsi PHP yang diblokir | Tidak dipakai sama sekali, dijaga oleh tes. Berkas dikirim dengan `BinaryFileResponse`, bukan `Storage::download()` |
 | Email | SMTP dari akun email cPanel, port 465 |
 | Excel | `maatwebsite/excel`, dengan rentang tanggal wajib supaya memori terkendali |
+| Ukuran laporan | PDF paling banyak 750 baris, Excel 10.000 baris, supaya tetap di bawah memori 256 MB. Bila lebih, pengguna diminta memperpendek periode atau memilih satu kategori |
 | Session dan cache | Database. Tidak bergantung pada Redis |
 | Aset tampilan | Dibangun sebelum deploy. Server tidak membutuhkan Node.js |
 | Lampiran | Disimpan di `storage/app/private`, di luar `public_html`, dan hanya dikirim lewat pemeriksaan izin. Foto diperkecil di browser sebelum diunggah |
@@ -245,6 +259,18 @@ Langkahnya ada di [panduan pemasangan](06-pemasangan-rumahweb.md).
 process, atau laporan rutin melewati batas waktu PHP. Kode tidak perlu diubah,
 cukup konfigurasi antrean dan cache.
 
+### Banyak orang menyimpan bersamaan
+
+- Koneksi database memakai tingkat isolasi `READ COMMITTED`. Dengan bawaan MySQL dan
+  MariaDB, petugas yang baru selesai menunggu kunci masih membaca stok lama.
+- Dokumen gudang mengunci semua saldo barangnya sekaligus, urut `id`, **sebelum** mengambil
+  nomor. Dengan begitu dua petugas saling menunggu, bukan saling mengunci.
+- Aksi yang mengubah stok, nomor, atau persetujuan memakai `DB::transaction(..., attempts: n)`,
+  jadi tabrakan yang tersisa diulang otomatis. Karena bisa berulang, isi transaksi harus
+  membaca ulang datanya, dan kabar hanya dikirim setelah transaksi berhasil.
+- Bila tetap gagal, pengguna melihat pesan untuk mencoba lagi dan tidak ada data yang tersimpan
+  setengah.
+
 ## 9. Dokumen dua versi
 
 Isi volume, tanggal, dan hari kerja **selalu sama** di kedua versi. Yang berbeda
@@ -254,6 +280,7 @@ hanya harga dan kolom yang bersifat rahasia.
 |---|---|---|
 | Rekap biaya proyek | Biaya, harga klien, selisih | Harga klien |
 | Buku Material | Volume, vendor, nilai stok | Volume saja |
+| Rekap pemakaian material | Biaya, harga klien, selisih, susut | Volume dan harga klien |
 | Rekap kehadiran | Hari kerja, tarif, upah | Hari kerja dan jabatan |
 | Rekap lembur | Jam aktual dan upah lembur | Jam aktual |
 | Rekap alat | Kepemilikan, tarif internal, sewa | Pemakaian dan harga klien |
@@ -274,8 +301,15 @@ Pengaman supaya versi internal tidak terkirim ke klien:
 5. **Arsip terbitan.** Setiap PDF eksternal disimpan persis seperti saat
    diterbitkan, lengkap dengan nomor, penerbit, dan waktunya.
 
+Yang diarsipkan hanya versi eksternal. Versi internal dibuat ulang dari data terbaru setiap
+kali dibuka. PDF eksternal yang memuat harga tidak bisa dibuat selama masih ada biaya tanpa
+margin.
+
 Excel hanya tersedia untuk versi internal, karena isinya mudah diubah setelah
 dikirim.
+
+Yang sudah ada: Buku Material dan rekap pemakaian material. Laporan lain dibuat bersama
+modulnya.
 
 ## 10. Titik integrasi
 
@@ -345,7 +379,7 @@ Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
 | `larastan/larastan` 3, `deptrac/deptrac` 4 (dev) | Analisis statis dan batas modul | Terpasang |
 | `barryvdh/laravel-dompdf` 3 | PDF | Terpasang |
 | Adaptor penyimpanan luar, misalnya `league/flysystem-aws-s3-v3` | Salinan cadangan di luar hosting | Menunggu pilihan tempat penyimpanan (pertanyaan 19) |
-| `maatwebsite/excel` 4 | Excel | Dipasang di tahap 3a |
+| `maatwebsite/excel` 4 | Excel | Terpasang |
 
 Verifikasi dua langkah tidak dipakai, sesuai arahan. Fortify mendukungnya bila
 nanti dibutuhkan. Pengamannya saat ini: kata sandi minimal 10 karakter dengan huruf
@@ -361,7 +395,8 @@ berjalan di hosting.
 |---|---|
 | Unit | Rumus upah, lembur, markup, rata-rata bergerak, pembulatan |
 | Feature | Setiap Action, alur persetujuan, dan izin per peran |
-| Integritas (MariaDB) | Dua pengeluaran stok bersamaan, potongan kasbon ganda, pembatalan |
+| Integritas | Pembatalan, potongan ganda, saldo dibanding pergerakan. Seluruh tes dijalankan di SQLite, MySQL, dan MariaDB |
+| Banyak orang bersamaan | Belasan proses mencatat stok, permintaan, dan laporan pada saat yang sama di MySQL dan MariaDB. Dijalankan terpisah sebelum tahap dikirim, karena tes otomatis hanya memakai satu koneksi |
 | Kebocoran harga | Setiap PDF eksternal dibuat dari data contoh, lalu teksnya diperiksa tidak memuat biaya, upah, vendor, atau margin |
 | Kesamaan volume | Volume pada versi internal dan eksternal harus sama persis |
 | Akses | Semua rute kecuali login menolak pengunjung yang belum masuk |

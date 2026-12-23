@@ -54,7 +54,10 @@ composer check
 | 2a. Login, peran, proyek, registry modul, tampilan | Selesai | Admin dapat membuat proyek dan mengatur siapa yang boleh mengaksesnya. Diuji di SQLite dan MariaDB 10.11 |
 | 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Selesai | Dokumen contoh dapat diajukan, ditolak, diperbaiki, dan disetujui. Diuji di SQLite, MariaDB 10.11, dan Chromium. Email dan batas unggah di hosting diuji di tahap 2c |
 | 2c. Uji pasang di Rumahweb | Siap dipasang | Paket rilis, pemasangan, pembaruan, cron, email, PDF, unggah, dan pemulihan cadangan berjalan di tiruan hosting: Apache, MariaDB 10.11, dan PHP 8.3 dengan fungsi yang diblokir Rumahweb. Seluruh tes juga lulus di MySQL 8.0, bawaan komputer pengembangan. Belum dipasang di Rumahweb. Selesai setelah [langkah periksa](06-pemasangan-rumahweb.md#4-periksa) berhasil di sana |
-| 3. Core Modules | Belum mulai | Material, Workforce, Equipment, Logistics |
+| 3a. Material: permintaan, PO, penerimaan, gudang, Buku Material, harga klien, laporan dua versi | Selesai | Satu permintaan dapat diikuti sampai Buku Material dan kedua versi PDF. Seluruh tes lulus di SQLite, MySQL 8.0, dan MariaDB 10.11. Belasan proses yang mencatat bersamaan tidak membuat saldo salah, nomor ganda, atau galat. Belum dicoba di Rumahweb |
+| 3b. Workforce | Belum mulai | Pekerja, absensi, lembur, kasbon, upah |
+| 3c. Equipment | Belum mulai | Unit alat, sewa, peminjaman, kondisi |
+| 3d. Logistics dan rekap biaya | Belum mulai | Angkutan, dan rekap biaya gabungan dua versi |
 | 4. Integration | Belum mulai | |
 | 5. Quality Assurance | Belum mulai | |
 

@@ -67,6 +67,6 @@ final class SavePurchaseOrder
             }
 
             return $order;
-        });
+        }, attempts: 3);
     }
 }

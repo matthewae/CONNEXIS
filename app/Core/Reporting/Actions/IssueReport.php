@@ -79,7 +79,7 @@ final class IssueReport
                 ]), projectId: $project->id, visibleWith: $report->confidentiality()->permission());
 
                 return $issued;
-            });
+            }, attempts: 3);
         } finally {
             File::delete($path);
         }

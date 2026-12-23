@@ -68,7 +68,7 @@ final class DecideApproval
             $this->notifier->tellSubmitter($request, $actor, $note);
 
             return $request;
-        });
+        }, attempts: 3);
     }
 
     /**

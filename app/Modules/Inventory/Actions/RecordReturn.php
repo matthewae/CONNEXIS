@@ -72,7 +72,7 @@ final class RecordReturn
             $this->post->handle($document);
 
             return $document;
-        });
+        }, attempts: 5);
     }
 
     /**

@@ -44,6 +44,6 @@ final class CancelStockDocument
             $this->costs->reverse($actor, $document, today());
             $document->update(['status' => StockDocumentStatus::Cancelled]);
             $document->recordAudit('voided', note: $reason);
-        });
+        }, attempts: 5);
     }
 }

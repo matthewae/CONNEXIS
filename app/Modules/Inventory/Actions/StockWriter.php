@@ -69,29 +69,47 @@ final class StockWriter implements StockRecorder
 
     /**
      * Lock the balances of warehouses and items, always in the same order, so that two people who
-     * move the same goods wait for each other instead of blocking each other.
+     * move the same goods wait for each other instead of blocking each other. Lock everything a
+     * transaction is going to move at once, before it takes a document number.
      *
      * @param  list<array{int, int}>  $pairs  warehouse and item
      * @return Collection<string, StockBalance> keyed by "warehouse-item"
      */
     public function lock(array $pairs): Collection
     {
-        $pairs = array_values(array_unique($pairs, SORT_REGULAR));
-        sort($pairs);
+        $ids = $this->balanceIds($pairs);
+        $missing = array_values(array_filter($pairs, fn (array $pair): bool => ! isset($ids["{$pair[0]}-{$pair[1]}"])));
 
-        StockBalance::query()->insertOrIgnore(array_map(fn (array $pair): array => [
-            'warehouse_id' => $pair[0], 'item_id' => $pair[1], 'created_at' => now(), 'updated_at' => now(),
-        ], $pairs));
+        if ($missing !== []) {
+            sort($missing);
 
+            foreach ($missing as [$warehouseId, $itemId]) {
+                StockBalance::query()->upsert(['warehouse_id' => $warehouseId, 'item_id' => $itemId], ['warehouse_id', 'item_id'], ['updated_at']);
+            }
+
+            $ids = $this->balanceIds($pairs);
+        }
+
+        asort($ids);
+        // One row at a time. For several rows the database chooses the order, and may wait for rows of others on its way.
+        $balances = new Collection(array_map(fn (int $id): StockBalance => StockBalance::query()->lockForUpdate()->findOrFail($id), $ids));
+
+        return $balances->load('item.unit', 'warehouse');
+    }
+
+    /**
+     * @param  list<array{int, int}>  $pairs  warehouse and item
+     * @return array<string, int> keyed by "warehouse-item", without the balances that do not exist yet
+     */
+    private function balanceIds(array $pairs): array
+    {
         return StockBalance::query()
             ->whereIn('warehouse_id', array_unique(array_column($pairs, 0)))
             ->whereIn('item_id', array_unique(array_column($pairs, 1)))
-            ->orderBy('warehouse_id')
-            ->orderBy('item_id')
-            ->lockForUpdate()
-            ->with('item.unit', 'warehouse')
-            ->get()
-            ->keyBy(fn (StockBalance $balance): string => "{$balance->warehouse_id}-{$balance->item_id}");
+            ->get(['id', 'warehouse_id', 'item_id'])
+            ->mapWithKeys(fn (StockBalance $balance): array => ["{$balance->warehouse_id}-{$balance->item_id}" => $balance->id])
+            ->intersectByKeys(array_flip(array_map(fn (array $pair): string => "{$pair[0]}-{$pair[1]}", $pairs)))
+            ->all();
     }
 
     /**

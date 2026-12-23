@@ -70,7 +70,7 @@ final class SaveRequisition
             }
 
             return $requisition;
-        });
+        }, attempts: 3);
     }
 
     /**

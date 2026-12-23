@@ -64,8 +64,9 @@ jumlah pada PO saat menerima barang, tanpa harganya. Foto bon dan faktur yang su
 tersimpan hanya bisa dibuka oleh peran dengan izin harga internal, dan oleh pengunggahnya
 sendiri.
 
-PDF eksternal hanya bisa diterbitkan oleh peran yang boleh melihat harga klien.
-Setiap penerbitan tercatat di arsip.
+PDF eksternal hanya bisa diterbitkan oleh peran dengan izin *PDF versi eksternal untuk
+klien*. Bila laporannya memuat harga, peran itu juga harus boleh melihat harga klien. Setiap
+penerbitan tercatat di arsip.
 
 | Peran | Dokumen proyek | Katalog dan vendor | Pemberi kerja | Pengguna | Riwayat perubahan |
 |---|---|---|---|---|---|
@@ -136,13 +137,34 @@ flowchart TD
     H --> J
 ```
 
+**Permintaan dan pembelian**
+
+- Barang dipilih dari katalog. Barang yang belum ada didaftarkan dulu oleh Petugas
+  Pengadaan, supaya stoknya tidak terpecah menjadi beberapa nama.
 - Permintaan berstatus *Selesai* bila semua barisnya sudah diterima atau ditutup.
 - Jumlah pada seluruh PO tidak boleh melebihi jumlah yang disetujui.
-- Pembelian tunai di toko dapat dicatat langsung dengan bon, tanpa membuat PO
-  terpisah. Batas nilainya dapat diatur.
+- Pembelian tunai di toko dicatat dengan satu formulir berisi barang, harga, dan foto bon.
+  Barangnya langsung masuk stok, tanpa PO terpisah. Batas nilainya dapat diatur.
 - Barang rusak atau ditolak dicatat saat penerimaan dan tidak menambah stok.
 - Bon wajib dilampirkan sebelum penerimaan difinalkan. Faktur pajak, surat jalan,
   foto, dan perhitungan bersifat opsional. Kewajiban ini dapat diatur.
+- Utang dan pembayaran ke vendor tidak dicatat.
+
+**Gudang dan stok**
+
+- Barang keluar menjadi biaya proyek saat dipakai, dengan harga rata-rata pada saat
+  dicatat. Pengeluaran bertanggal mundur juga memakai rata-rata saat dicatat, supaya
+  transaksi yang sudah ada tidak berubah nilainya.
+- Barang sisa dikembalikan dari pengeluaran asalnya, dengan harga saat barang itu keluar.
+- Stok tidak bisa diketik langsung. Hasil hitung fisik yang berbeda diajukan sebagai
+  selisih dan baru mengubah stok setelah disetujui. Kekurangannya menjadi biaya proyek yang
+  tidak ditagihkan ke klien.
+- Transaksi yang salah dibatalkan dengan transaksi pembalik. Hanya peran dengan izin
+  menyetujui stok yang bisa membatalkan, dan alasannya tercatat.
+- Gudang pusat dipakai beberapa proyek. Nomor dan persetujuan dokumennya mengikuti proyek
+  tempat transaksi dicatat.
+- Setelah proyek selesai, sisa barang hanya bisa dipindahkan atau dicocokkan.
+- Petugas Gudang mendapat kabar saat stok turun ke batas minimum.
 
 ## 4. Lembur
 
@@ -236,7 +258,17 @@ flowchart TD
 ```
 
 Bila data berubah setelah PDF eksternal terbit, dokumen lama tidak ikut berubah.
-Petugas menerbitkan revisi dengan nomor baru yang merujuk ke dokumen sebelumnya.
+Petugas menerbitkan revisi dengan nomor baru yang merujuk ke dokumen sebelumnya. Satu PDF
+hanya direvisi satu kali. Koreksi berikutnya dibuat dari revisi terbarunya.
+
+**Harga klien** dihitung otomatis saat barang keluar, memakai margin yang berlaku pada
+tanggal itu.
+
+- Bila marginnya belum diatur, halaman Laporan menyebutkan barangnya, dan PDF berharga
+  belum bisa dibuat. Setelah margin diatur, pilih **Hitung harga**.
+- Bila margin diubah setelah barang keluar, harga lama tetap berlaku sampai petugas
+  memilih **Hitung ulang harga klien** untuk periode itu. PDF yang sudah terbit tidak berubah.
+- Barang yang kembali memakai harga saat keluar.
 
 ## 8. Logistik
 
@@ -257,6 +289,13 @@ Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
 | Hari pembayaran kasbon | Rabu | Perusahaan | Admin |
 | Batas potongan kasbon | 30% dari pendapatan periode itu | Perusahaan | Admin |
 | Penyetuju dokumen proyek | Manajer Proyek, satu tahap. Bisa sampai lima tahap | Perusahaan | Admin |
+| Penyetuju permintaan barang | Manajer Proyek | Perusahaan | Admin |
+| Penyetuju PO | Manajer Proyek, lalu Petugas Keuangan | Perusahaan | Admin |
+| Penyetuju selisih stok | Manajer Proyek | Perusahaan | Admin |
+| Tarif PPN dan dasar pengenaannya | 12% dari 11/12 harga, sama dengan 11% | Perusahaan | Admin |
+| PPN pembelian dihitung sebagai biaya | Ya | Perusahaan | Admin |
+| Batas beli tunai sekali belanja | Rp5.000.000. Isi 0 untuk melarang | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Bon wajib sebelum barang masuk stok | Ya | Perusahaan | Admin |
 | Format nomor dokumen | `{URUT}/{JENIS}/{PROYEK}/{BULAN}/{TAHUN}`, misalnya 001/DOK/RUKO-TS/XII/2026 | Perusahaan | Admin |
 | Ukuran berkas terbesar | 10 MB, tetapi tidak melebihi batas server | Perusahaan | Admin |
 | Notifikasi lewat email | Mati, sampai pengiriman email di hosting dicoba | Perusahaan | Admin |

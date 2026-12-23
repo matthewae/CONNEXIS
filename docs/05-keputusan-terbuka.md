@@ -11,11 +11,12 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | Jam kerja Internal 07.00 sampai 17.00, Eksternal 08.00 sampai 16.00, lembur sampai 18.00 | Dipakai apa adanya sebagai jam normal. Lembur dihitung setelah jam selesai |
 | Batas potongan kasbon 30%, bisa diubah dari sistem | Nilai awal pengaturan, lihat [alur bagian 9](04-alur-dan-hak-akses.md#9-pengaturan-yang-bisa-diubah-dari-sistem) |
 | Margin keuntungan bisa diubah dari sistem | Aturan margin per perusahaan, proyek, modul, kategori, atau barang |
+| Utang ke vendor tidak dicatat | Tidak ada tagihan vendor, jatuh tempo, atau pembayaran. PO dan bon hanya dipakai untuk barang, stok, dan biaya |
 | Hosting memakai shared hosting Rumahweb | Lihat [arsitektur bagian 8](02-arsitektur.md#8-penyesuaian-untuk-shared-hosting-rumahweb) |
 
 ## 1. Pertanyaan bisnis
 
-### Mengubah struktur, perlu dijawab sebelum Phase 3
+### Mengubah struktur
 
 | No. | Pertanyaan | Asumsi sementara | Yang berubah bila jawabannya berbeda |
 |---|---|---|---|
@@ -23,7 +24,6 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 2 | PDF eksternal berfungsi sebagai rekap atau tagihan? Kontraknya biaya plus margin, atau harga per item pekerjaan (RAB)? | Rekap, dengan pola biaya plus margin | Bila menjadi tagihan, perlu termin, retensi, dan PPN keluaran. Bila berbasis RAB, harga klien tidak boleh dihitung dari pemakaian |
 | 3 | Siapa kliennya: instansi pemerintah, swasta, atau keduanya? | Keduanya, ditentukan per proyek | Boleh tidaknya markup, format laporan, dokumen wajib |
 | 4 | Apakah sinyal di lokasi proyek dapat diandalkan? | Ya. Aplikasi membutuhkan koneksi | Bila tidak, absensi dan penerimaan perlu mode offline dengan sinkronisasi |
-| 5 | Perlukah melacak utang dan pembayaran ke toko atau vendor? | Tidak. Hanya pembayaran angkutan yang dicatat | Tambahan tagihan vendor, jatuh tempo, dan pembayaran bertahap |
 | 6 | Apakah ada proyek berjalan yang datanya harus dipindahkan? | Hanya saldo awal stok dan sisa kasbon | Perlu alat impor dari Excel |
 
 ### Cukup diatur, bisa dijawab sambil berjalan

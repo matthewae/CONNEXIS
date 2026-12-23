@@ -24,6 +24,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -67,7 +68,8 @@ final class RecordStockDocument
             $destination = $type === StockDocumentType::Transfer ? $this->destination($actor, $warehouse, $data['destination_warehouse_id']) : null;
             $rows = $this->rows($lines);
             $itemIds = array_column($rows, 'item_id');
-            $balances = $this->stock->lock(array_map(fn (int $itemId): array => [$warehouse->id, $itemId], $itemIds));
+            $warehouseIds = array_filter([$warehouse->id, $destination?->id]);
+            $balances = $this->stock->lock(Arr::crossJoin($warehouseIds, $itemIds));
 
             if ($type === StockDocumentType::Opening) {
                 $this->ensureUntouched($warehouse, $itemIds);
@@ -101,7 +103,7 @@ final class RecordStockDocument
             }
 
             return $document;
-        });
+        }, attempts: 5);
     }
 
     private function warehouse(User $actor, Project $project, ?int $warehouseId): Warehouse
