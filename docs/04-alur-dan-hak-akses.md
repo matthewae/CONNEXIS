@@ -56,7 +56,7 @@ Tabel di bawah adalah nilai awal.
 | Admin Tenaga Kerja | Upah saja | - | - | Bidangnya | - | Ya | - |
 | Petugas Logistik | Tarif angkutan saja | - | - | Bidangnya | - | - | - |
 | Petugas Gudang, Petugas Alat | - | - | - | Bidangnya, tanpa harga | - | - | - |
-| Pengawas Lapangan | - | - | - | - | - | - | - |
+| Pengawas Lapangan | Upah di proyeknya saja | - | - | - | - | - | - |
 
 Peran tanpa izin harga internal tetap bisa bekerja dengan dokumen terkait, tetapi
 kolom harga tidak dikirim ke layarnya. Contohnya, Petugas Gudang melihat barang dan
