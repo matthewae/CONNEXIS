@@ -3,6 +3,7 @@
 namespace App\Core\ModuleRegistry;
 
 use App\Core\Access\PermissionGroup;
+use App\Core\Settings\SettingDefinition;
 use ReflectionClass;
 
 /**
@@ -46,6 +47,16 @@ abstract class ModuleDefinition
      * @return list<PermissionGroup>
      */
     public function permissionGroups(): array
+    {
+        return [];
+    }
+
+    /**
+     * Business rules of this module that the company can change.
+     *
+     * @return list<SettingDefinition>
+     */
+    public function settings(): array
     {
         return [];
     }

@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Core\Audit;
+
+use App\Core\Audit\Models\AuditLog;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Lang;
+
+/**
+ * Turns a stored entry into words for the history page.
+ */
+final readonly class AuditEntry
+{
+    public function __construct(public AuditLog $log) {}
+
+    public function who(): string
+    {
+        return $this->log->user->name ?? __('audit.system');
+    }
+
+    public function sentence(): string
+    {
+        $subject = $this->word('subjects', $this->log->subject_type);
+
+        return Lang::has("audit.actions.{$this->log->action}")
+            ? __("audit.actions.{$this->log->action}", ['subject' => $subject])
+            : "{$this->log->action} {$subject}";
+    }
+
+    /**
+     * @return list<array{field: string, before: ?string, after: ?string}>
+     */
+    public function changes(): array
+    {
+        $before = $this->log->before ?? [];
+        $after = $this->log->after ?? [];
+
+        return array_map(fn (string $field): array => [
+            'field' => $this->word('fields', $field),
+            'before' => array_key_exists($field, $before) ? $this->text($before[$field]) : null,
+            'after' => array_key_exists($field, $after) ? $this->text($after[$field]) : null,
+        ], array_keys($before + $after));
+    }
+
+    private function word(string $group, string $key): string
+    {
+        return Lang::has("audit.{$group}.{$key}") ? __("audit.{$group}.{$key}") : $key;
+    }
+
+    private function text(mixed $value): string
+    {
+        return match (true) {
+            $value === null, $value === '', $value === [] => __('audit.empty'),
+            is_bool($value) => $value ? __('audit.yes') : __('audit.no'),
+            is_array($value) => implode(', ', array_map(strval(...), $value)),
+            is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => Carbon::parse($value)->translatedFormat('j M Y'),
+            default => (string) $value,
+        };
+    }
+}

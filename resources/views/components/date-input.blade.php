@@ -1,6 +1,6 @@
-@props(['label', 'name', 'hint' => null, 'optional' => false, 'fieldClass' => ''])
+@props(['label', 'name', 'hint' => null, 'optional' => false, 'fieldClass' => '', 'bare' => false])
 
-<x-field :$label :$name :$hint :$optional :class="$fieldClass">
+<x-field :$label :$name :$hint :$optional :$bare :class="$fieldClass">
     <div x-data="dateField()" x-modelable="value" {{ $attributes->whereStartsWith('wire:model') }} class="relative">
         <input
             id="{{ $name }}"

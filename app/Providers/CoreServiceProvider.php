@@ -14,6 +14,8 @@ use App\Core\Navigation\NavigationComposer;
 use App\Core\Projects\CurrentProject;
 use App\Core\Projects\Middleware\EnsureProjectIsVisible;
 use App\Core\Projects\Models\Project;
+use App\Core\Settings\SettingCatalog;
+use App\Core\Settings\Settings;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Gate;
@@ -31,7 +33,9 @@ class CoreServiceProvider extends ServiceProvider
         ));
         $this->app->singleton(PermissionCatalog::class);
 
+        $this->app->singleton(SettingCatalog::class);
         $this->app->scoped(AccessControl::class);
+        $this->app->scoped(Settings::class);
         $this->app->scoped(ModuleActivation::class);
         $this->app->scoped(CurrentProject::class);
     }
@@ -64,6 +68,9 @@ class CoreServiceProvider extends ServiceProvider
             return $this->app->make(AccessControl::class)
                 ->allows($user, $ability, $project instanceof Project ? $project : null);
         });
+
+        // The catalog belongs to all projects, so a role in any project is enough to read it.
+        Gate::define('open-catalog', fn (User $user): bool => $this->app->make(AccessControl::class)->allowsAnywhere($user, 'catalog.view'));
     }
 
     /**
@@ -100,7 +107,11 @@ class CoreServiceProvider extends ServiceProvider
         ]);
 
         Livewire::addNamespace('access', classNamespace: 'App\\Core\\Access\\Livewire');
+        Livewire::addNamespace('audit', classNamespace: 'App\\Core\\Audit\\Livewire');
         Livewire::addNamespace('modules', classNamespace: 'App\\Core\\ModuleRegistry\\Livewire');
+        Livewire::addNamespace('catalog', classNamespace: 'App\\Core\\Catalog\\Livewire');
+        Livewire::addNamespace('pricing', classNamespace: 'App\\Core\\Pricing\\Livewire');
+        Livewire::addNamespace('settings', classNamespace: 'App\\Core\\Settings\\Livewire');
         Livewire::addNamespace('projects', classNamespace: 'App\\Core\\Projects\\Livewire');
     }
 }

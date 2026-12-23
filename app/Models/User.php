@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Core\Access\DefaultRole;
 use App\Core\Access\Notifications\ResetPasswordNotification;
+use App\Core\Audit\Concerns\RecordsChanges;
 use App\Core\Projects\Models\ProjectMember;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,7 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, Notifiable, RecordsChanges;
 
     /**
      * @var array<string, mixed>
@@ -90,5 +91,23 @@ class User extends Authenticatable
     public function projectMemberships(): HasMany
     {
         return $this->hasMany(ProjectMember::class);
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->name;
+    }
+
+    public function auditVisibleWith(): string
+    {
+        return 'users.view';
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function auditIgnores(): array
+    {
+        return ['email_verified_at', 'must_change_password', 'last_login_at'];
     }
 }

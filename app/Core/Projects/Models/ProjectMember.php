@@ -4,6 +4,7 @@ namespace App\Core\Projects\Models;
 
 use App\Core\Access\AccessControl;
 use App\Core\Access\Models\Role;
+use App\Core\Audit\Concerns\RecordsChanges;
 use App\Models\User;
 use Database\Factories\ProjectMemberFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProjectMember extends Model
 {
     /** @use HasFactory<ProjectMemberFactory> */
-    use HasFactory;
+    use HasFactory, RecordsChanges;
 
     protected static function booted(): void
     {
@@ -60,5 +61,31 @@ class ProjectMember extends Model
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    public function auditLabel(): string
+    {
+        return User::query()->whereKey($this->user_id)->value('name');
+    }
+
+    public function auditProjectId(): int
+    {
+        return $this->project_id;
+    }
+
+    /**
+     * @return array<string, array{class-string<Model>, string}>
+     */
+    protected function auditReferences(): array
+    {
+        return ['role_id' => [Role::class, 'label']];
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected function auditIgnores(): array
+    {
+        return ['project_id', 'user_id'];
     }
 }

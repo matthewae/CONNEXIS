@@ -1,7 +1,9 @@
-<div class="max-w-[860px]">
-    <x-page-head title="Modul">
+<div class="max-w-[960px]">
+    <x-page-head title="Pengaturan">
         <x-slot:intro>Modul yang dimatikan di sini hilang dari semua proyek. Datanya tetap tersimpan dan kembali tampil saat diaktifkan lagi.</x-slot:intro>
     </x-page-head>
+
+    <x-nav.tabs />
 
     <x-panel>
         <ul class="rows">

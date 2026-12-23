@@ -5,6 +5,7 @@ namespace App\Core\Access\Actions;
 use App\Core\Access\AccountSafeguards;
 use App\Core\Access\TemporaryPassword;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -21,11 +22,14 @@ final class IssueTemporaryPassword
 
         $password = TemporaryPassword::generate();
 
-        $user->forceFill([
-            'password' => $password,
-            'must_change_password' => true,
-            'remember_token' => Str::random(60),
-        ])->save();
+        DB::transaction(function () use ($user, $password): void {
+            $user->forceFill([
+                'password' => $password,
+                'must_change_password' => true,
+                'remember_token' => Str::random(60),
+            ])->save();
+            $user->recordAudit('temporary_password_issued');
+        });
 
         return $password;
     }

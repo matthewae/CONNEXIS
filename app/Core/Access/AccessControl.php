@@ -34,16 +34,36 @@ final class AccessControl
     }
 
     /**
+     * Whether the user holds a permission for the company or in at least one project. Use this only
+     * to read data that all projects share, such as the item catalog.
+     */
+    public function allowsAnywhere(User $user, string $permission): bool
+    {
+        return $this->allows($user, $permission) || ($user->is_active && $this->membershipsOf($user)
+            ->contains(fn (ProjectMember $member): bool => $member->role->checkPermissionTo($permission)));
+    }
+
+    /**
      * @return Builder<Project>
      */
     public function visibleProjects(User $user): Builder
     {
-        if ($this->allows($user, 'projects.view')) {
+        return $this->projectsAllowing($user, 'projects.view');
+    }
+
+    /**
+     * Projects in which the user holds a permission.
+     *
+     * @return Builder<Project>
+     */
+    public function projectsAllowing(User $user, string $permission): Builder
+    {
+        if ($this->allows($user, $permission)) {
             return Project::query();
         }
 
         $projectIds = ! $user->is_active ? [] : $this->membershipsOf($user)
-            ->filter(fn (ProjectMember $member): bool => $member->role->checkPermissionTo('projects.view'))
+            ->filter(fn (ProjectMember $member): bool => $member->role->checkPermissionTo($permission))
             ->pluck('project_id')
             ->unique()
             ->all();

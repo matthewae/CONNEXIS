@@ -38,6 +38,37 @@ final class PermissionCatalog
             new PermissionGroup('modules', 'Modul perusahaan',
                 manage: [DefaultRole::CompanyAdministrator],
             ),
+            new PermissionGroup('settings', 'Pengaturan perusahaan',
+                manage: [DefaultRole::CompanyAdministrator],
+            ),
+            new PermissionGroup('audit', 'Riwayat perubahan',
+                view: [DefaultRole::CompanyAdministrator, DefaultRole::ProjectManager],
+            ),
+            new PermissionGroup('documents', 'Dokumen proyek',
+                view: DefaultRole::cases(),
+                manage: DefaultRole::cases(),
+                approve: [DefaultRole::ProjectManager],
+            ),
+            new PermissionGroup('personal-data', 'Data pribadi pekerja',
+                view: [DefaultRole::CompanyAdministrator, DefaultRole::WorkforceAdministrator],
+            ),
+            new PermissionGroup('catalog', 'Katalog barang dan vendor',
+                view: DefaultRole::cases(),
+                manage: [DefaultRole::CompanyAdministrator, DefaultRole::ProcurementOfficer],
+            ),
+            new PermissionGroup('internal-prices', 'Harga internal',
+                view: [
+                    DefaultRole::CompanyAdministrator,
+                    DefaultRole::ProjectManager,
+                    DefaultRole::FinanceOfficer,
+                    DefaultRole::ProcurementOfficer,
+                ],
+                manage: [DefaultRole::CompanyAdministrator, DefaultRole::FinanceOfficer],
+            ),
+            new PermissionGroup('client-prices', 'Harga klien dan margin',
+                view: [DefaultRole::CompanyAdministrator, DefaultRole::ProjectManager, DefaultRole::FinanceOfficer],
+                manage: [DefaultRole::CompanyAdministrator, DefaultRole::FinanceOfficer],
+            ),
         ];
     }
 
@@ -88,6 +119,22 @@ final class PermissionCatalog
     public function has(string $permission): bool
     {
         return array_key_exists($permission, $this->defaultGrants());
+    }
+
+    /**
+     * The permission in words, for example "Pengguna: Kelola".
+     */
+    public function label(string $permission): string
+    {
+        foreach ($this->groups() as $group) {
+            foreach (Ability::cases() as $ability) {
+                if ($group->has($ability) && $group->permission($ability) === $permission) {
+                    return "{$group->label}: {$ability->label()}";
+                }
+            }
+        }
+
+        return $permission;
     }
 
     /**

@@ -44,6 +44,16 @@ final class Navigation
     {
         $links = [$this->link('Ringkasan proyek', 'crane', 'projects.show', ['projects.show', 'projects.edit'], $project)];
 
+        $tabs = $this->settingsTabs($user, $project);
+
+        if ($tabs !== []) {
+            $links[] = new NavLink('Pengaturan proyek', $tabs[0]->url, 'sliders', $this->isAnyCurrent($tabs));
+        }
+
+        if ($this->access->allows($user, 'audit.view', $project)) {
+            $links[] = $this->link('Riwayat proyek', 'history', 'projects.audit', ['projects.audit'], $project);
+        }
+
         foreach ($this->modules->activeModules($project) as $module) {
             foreach ($module->navigation() as $item) {
                 if ($this->access->allows($user, $item->permission, $project)) {
@@ -65,32 +75,84 @@ final class Navigation
             $this->link('Semua proyek', 'cube', 'projects.index', ['projects.index', 'projects.create']),
         ];
 
+        if ($this->access->allowsAnywhere($user, 'catalog.view')) {
+            $links[] = $this->link('Katalog barang', 'boxes', 'catalog.index', ['catalog.*'], section: 'Data induk');
+            $links[] = $this->link('Vendor', 'store', 'vendors.index', ['vendors.*'], section: 'Data induk');
+        }
+
         $restricted = [
-            ['clients.view', 'Pemberi kerja', 'building', 'clients.index', ['clients.*']],
-            ['users.view', 'Pengguna', 'people', 'users.index', ['users.*']],
-            ['roles.view', 'Peran dan izin', 'key', 'roles.index', ['roles.*']],
-            ['modules.manage', 'Modul', 'sliders', 'modules.index', ['modules.*']],
+            ['clients.view', 'Pemberi kerja', 'building', 'clients.index', ['clients.*'], 'Data induk'],
+            ['users.view', 'Pengguna', 'people', 'users.index', ['users.*'], 'Administrasi'],
+            ['roles.view', 'Peran dan izin', 'key', 'roles.index', ['roles.*'], 'Administrasi'],
         ];
 
-        foreach ($restricted as [$permission, $label, $icon, $route, $currentWhen]) {
+        foreach ($restricted as [$permission, $label, $icon, $route, $currentWhen, $section]) {
             if ($this->access->allows($user, $permission)) {
-                $links[] = $this->link($label, $icon, $route, $currentWhen);
+                $links[] = $this->link($label, $icon, $route, $currentWhen, section: $section);
             }
+        }
+
+        $tabs = $this->settingsTabs($user);
+
+        if ($tabs !== []) {
+            $links[] = new NavLink('Pengaturan', $tabs[0]->url, 'sliders', $this->isAnyCurrent($tabs), 'Administrasi');
+        }
+
+        if ($this->access->allows($user, 'audit.view')) {
+            $links[] = $this->link('Riwayat perubahan', 'history', 'audit.index', ['audit.index'], section: 'Administrasi');
         }
 
         return $links;
     }
 
     /**
+     * Pages behind the settings menu that the user may open, for the company or for one project.
+     *
+     * @return list<NavLink>
+     */
+    public function settingsTabs(User $user, ?Project $project = null): array
+    {
+        $pages = $project === null
+            ? [
+                ['settings.manage', 'Umum', 'settings.index'],
+                ['modules.manage', 'Modul', 'modules.index'],
+                ['client-prices.view', 'Margin', 'margins.index'],
+            ]
+            : [
+                ['projects.manage', 'Umum', 'projects.settings'],
+                ['client-prices.view', 'Margin', 'projects.margins'],
+            ];
+        $tabs = [];
+
+        foreach ($pages as [$permission, $label, $route]) {
+            if ($this->access->allows($user, $permission, $project)) {
+                $tabs[] = $this->link($label, 'sliders', $route, [$route], $project);
+            }
+        }
+
+        return $tabs;
+    }
+
+    /**
+     * @param  list<NavLink>  $links
+     */
+    private function isAnyCurrent(array $links): bool
+    {
+        return array_any($links, fn (NavLink $link): bool => $link->isCurrent);
+    }
+
+    /**
      * @param  list<string>  $currentWhen
      */
-    private function link(string $label, string $icon, string $route, array $currentWhen, ?Project $project = null): NavLink
+    private function link(string $label, string $icon, string $route, array $currentWhen, ?Project $project = null, ?string $section = null, int $waiting = 0): NavLink
     {
         return new NavLink(
             $label,
             route($route, $project === null ? [] : ['project' => $project]),
             $icon,
             $this->request->routeIs(...$currentWhen),
+            $section,
+            $waiting,
         );
     }
 }

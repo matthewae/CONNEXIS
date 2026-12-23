@@ -2,6 +2,7 @@
 
 namespace App\Core\Projects\Models;
 
+use App\Core\Audit\Concerns\RecordsChanges;
 use App\Core\Projects\ClientType;
 use Database\Factories\ClientFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -26,7 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Client extends Model
 {
     /** @use HasFactory<ClientFactory> */
-    use HasFactory;
+    use HasFactory, RecordsChanges;
 
     /**
      * @return array<string, string>
@@ -44,5 +45,15 @@ class Client extends Model
     public function projects(): HasMany
     {
         return $this->hasMany(Project::class);
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->name;
+    }
+
+    public function auditVisibleWith(): string
+    {
+        return 'clients.view';
     }
 }

@@ -27,6 +27,10 @@ final class CreateUser
             $user->forceFill(['password' => $password, 'must_change_password' => true])->save();
             $user->syncRoles($roleIds);
 
+            if ($roleIds !== []) {
+                $user->recordAudit('roles_changed', after: ['roles' => $user->roles()->pluck('label')->all()]);
+            }
+
             return $user;
         });
 

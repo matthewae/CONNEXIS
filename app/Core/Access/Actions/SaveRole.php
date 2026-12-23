@@ -32,7 +32,16 @@ final class SaveRole
             $role ??= new Role(['name' => $this->uniqueName($data['label']), 'guard_name' => 'web']);
             $role->fill(['label' => $data['label'], 'description' => $data['description'] ?? null])->save();
 
-            $role->syncPermissions($this->catalog->normalize($permissions));
+            $before = $role->permissions()->pluck('name')->sort()->values()->all();
+            $after = collect($this->catalog->normalize($permissions))->sort()->values()->all();
+
+            if ($before !== $after) {
+                $role->syncPermissions($after);
+                $role->recordAudit('permissions_changed', after: array_filter([
+                    'permissions_added' => array_map($this->catalog->label(...), array_values(array_diff($after, $before))),
+                    'permissions_removed' => array_map($this->catalog->label(...), array_values(array_diff($before, $after))),
+                ]));
+            }
 
             return $role;
         });

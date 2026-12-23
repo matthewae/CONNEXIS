@@ -26,9 +26,16 @@ final class UpdateUser
             $this->safeguards->ensureCanAssign($actor, $wanted);
         }
 
-        DB::transaction(function () use ($user, $data, $wanted): void {
+        DB::transaction(function () use ($user, $data, $current, $wanted): void {
             $user->update($data);
+
+            if ($current === $wanted) {
+                return;
+            }
+
+            $before = $user->roles()->pluck('label')->all();
             $user->syncRoles($wanted);
+            $user->recordAudit('roles_changed', ['roles' => $before], ['roles' => $user->roles()->pluck('label')->all()]);
         });
     }
 }

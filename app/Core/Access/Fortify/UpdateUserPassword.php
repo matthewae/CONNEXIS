@@ -28,5 +28,6 @@ final class UpdateUserPassword implements UpdatesUserPasswords
         })->validate();
 
         $user->forceFill(['password' => $input['password'], 'must_change_password' => false])->save();
+        $user->recordAudit('password_changed');
     }
 }

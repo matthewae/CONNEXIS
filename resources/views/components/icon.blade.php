@@ -26,6 +26,14 @@
         'exit' => '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
         'copy' => '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>',
         'check' => '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+        'history' => '<path d="M4 12a8 8 0 108-8 8 8 0 00-6.500 3.300M4 4v4h4M12 8v4.500l3 1.800"/>',
+        'bell' => '<path d="M6 16V11a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4"/>',
+        'file' => '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
+        'stamp' => '<path d="M9 13V9.500a3.500 3.500 0 116 0V13M5 17v-1.500A2.500 2.500 0 017.500 13h9a2.500 2.500 0 012.500 2.500V17zM5 20.500h14"/>',
+        'store' => '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',
+        'boxes' => '<path d="M4 13h7v7H4zM13 13h7v7h-7zM8.500 4h7v7h-7z"/>',
+        'percent' => '<path d="M18 6L6 18"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>',
+        'upload' => '<path d="M12 16V5M7.500 9L12 4.500 16.500 9M5 15v5h14v-5"/>',
         'lock' => '<path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/>',
     ];
 @endphp

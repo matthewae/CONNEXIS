@@ -1,4 +1,4 @@
-@props(['label', 'name', 'hint' => null, 'optional' => false, 'bag' => 'default'])
+@props(['label', 'name', 'hint' => null, 'optional' => false, 'bag' => 'default', 'bare' => false])
 
 {{-- The control inside the slot uses id="{name}" and aria-describedby="{name}-note". --}}
 <div {{ $attributes->class('grid content-start gap-1') }}>
@@ -11,11 +11,13 @@
 
     {{ $slot }}
 
-    <div id="{{ $name }}-note" class="text-sm">
-        @if ($errors->getBag($bag)->has($name))
-            <p class="text-bad" style="font-weight: 560">{{ $errors->getBag($bag)->first($name) }}</p>
-        @elseif ($hint)
-            <p class="text-muted">{{ $hint }}</p>
-        @endif
-    </div>
+    @unless ($bare)
+        <div id="{{ $name }}-note" class="text-sm">
+            @if ($errors->getBag($bag)->has($name))
+                <p class="text-bad" style="font-weight: 560">{{ $errors->getBag($bag)->first($name) }}</p>
+            @elseif ($hint)
+                <p class="text-muted">{{ $hint }}</p>
+            @endif
+        </div>
+    @endunless
 </div>

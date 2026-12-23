@@ -40,6 +40,9 @@ Route::middleware('auth')->group(function (): void {
 
     Route::middleware('project')->prefix('proyek/{project}')->name('projects.')->group(function (): void {
         Route::livewire('/', 'projects::project-show')->name('show');
+        Route::livewire('pengaturan', 'settings::settings-page')->middleware('can:projects.manage,project')->name('settings');
+        Route::livewire('pengaturan/margin', 'pricing::margin-page')->middleware('can:client-prices.view,project')->name('margins');
+        Route::livewire('riwayat', 'audit::audit-index')->middleware('can:audit.view,project')->name('audit');
         Route::livewire('ubah', 'projects::project-form')->middleware('can:projects.manage,project')->name('edit');
     });
 
@@ -53,5 +56,15 @@ Route::middleware('auth')->group(function (): void {
     Route::livewire('peran/baru', 'access::role-form')->middleware('can:roles.view')->name('roles.create');
     Route::livewire('peran/{role}', 'access::role-form')->middleware('can:roles.view')->whereNumber('role')->name('roles.edit');
 
+    Route::livewire('katalog', 'catalog::item-index')->middleware('can:open-catalog')->name('catalog.index');
+    Route::livewire('katalog/kategori-satuan', 'catalog::catalog-lists')->middleware('can:open-catalog')->name('catalog.lists');
+    Route::livewire('katalog/barang/baru', 'catalog::item-form')->middleware('can:catalog.manage')->name('catalog.create');
+    Route::livewire('katalog/barang/{item}', 'catalog::item-show')->middleware('can:open-catalog')->name('catalog.show');
+    Route::livewire('katalog/barang/{item}/ubah', 'catalog::item-form')->middleware('can:catalog.manage')->name('catalog.edit');
+    Route::livewire('vendor', 'catalog::vendor-index')->middleware('can:open-catalog')->name('vendors.index');
+
+    Route::livewire('riwayat', 'audit::audit-index')->middleware('can:audit.view')->name('audit.index');
+    Route::livewire('pengaturan/margin', 'pricing::margin-page')->middleware('can:client-prices.view')->name('margins.index');
+    Route::livewire('pengaturan', 'settings::settings-page')->middleware('can:settings.manage')->name('settings.index');
     Route::livewire('pengaturan/modul', 'modules::company-modules')->middleware('can:modules.manage')->name('modules.index');
 });

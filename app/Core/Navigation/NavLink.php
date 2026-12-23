@@ -9,5 +9,7 @@ final readonly class NavLink
         public string $url,
         public string $icon,
         public bool $isCurrent,
+        public ?string $section = null,
+        public int $waiting = 0,
     ) {}
 }

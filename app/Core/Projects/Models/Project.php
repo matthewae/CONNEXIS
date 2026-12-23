@@ -2,6 +2,7 @@
 
 namespace App\Core\Projects\Models;
 
+use App\Core\Audit\Concerns\RecordsChanges;
 use App\Core\Projects\ContractContext;
 use App\Core\Projects\ProjectStatus;
 use Database\Factories\ProjectFactory;
@@ -35,7 +36,7 @@ use Illuminate\Support\Str;
 class Project extends Model
 {
     /** @use HasFactory<ProjectFactory> */
-    use HasFactory;
+    use HasFactory, RecordsChanges;
 
     /**
      * @return array<string, string>
@@ -103,5 +104,23 @@ class Project extends Model
     protected function search(Builder $query, string $term): void
     {
         $query->whereAny(['code', 'name', 'location'], 'like', '%'.addcslashes($term, '%_\\').'%');
+    }
+
+    public function auditLabel(): string
+    {
+        return $this->name;
+    }
+
+    public function auditProjectId(): int
+    {
+        return $this->id;
+    }
+
+    /**
+     * @return array<string, array{class-string<Model>, string}>
+     */
+    protected function auditReferences(): array
+    {
+        return ['client_id' => [Client::class, 'name']];
     }
 }

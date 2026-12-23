@@ -24,7 +24,7 @@ final class SynchronizeAccess
     public function handle(): void
     {
         DB::transaction(function (): void {
-            $roles = $this->ensureRoles();
+            $roles = Role::withoutEvents($this->ensureRoles(...));
             $existing = Permission::query()->pluck('id', 'name');
 
             foreach ($this->catalog->defaultGrants() as $name => $defaultRoles) {
