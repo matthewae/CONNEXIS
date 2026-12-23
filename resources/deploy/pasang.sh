@@ -73,7 +73,7 @@ siapkan() {
     grep -q '^DB_DATABASE=.' "$TUJUAN/.env" || gagal "DB_DATABASE di $TUJUAN/.env masih kosong."
 
     chmod 600 "$TUJUAN/.env"
-    artisan optimize:clear > /dev/null 2>&1
+    artisan config:clear > /dev/null || gagal "Setelan lama tidak bisa dibersihkan. Periksa izin tulis folder $TUJUAN/bootstrap/cache."
     pasang_versi || gagal "Penyiapan belum selesai. Periksa bagian DB_ di $TUJUAN/.env, lalu jalankan lagi."
 
     info ""
