@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property ?string $note
  * @property int $uploaded_by
  * @property Carbon $created_at
+ * @property ?Carbon $backed_up_at when the file was copied outside the hosting
  * @property-read Document $document
  * @property-read User $uploader
  */
@@ -30,6 +31,14 @@ use Illuminate\Support\Carbon;
 class DocumentVersion extends Model
 {
     public const UPDATED_AT = null;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['backed_up_at' => 'datetime'];
+    }
 
     /**
      * @return BelongsTo<Document, $this>

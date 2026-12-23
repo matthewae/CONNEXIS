@@ -74,6 +74,20 @@
         @endif
     </section>
 
+    @if ($serverProblems !== [])
+        <x-panel title="Server perlu diperiksa" class="mb-5">
+            <x-slot:aside><a href="{{ route('system.index') }}" class="btn btn-small">Buka halaman Server</a></x-slot:aside>
+            <ul class="rows">
+                @foreach ($serverProblems as $check)
+                    <li>
+                        <span class="flag" style="font-weight: 600">{{ $check->label }}: {{ Str::lcfirst($check->value) }}</span>
+                        <span class="block text-sm text-muted">{{ $check->advice }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </x-panel>
+    @endif
+
     @if ($waiting->isNotEmpty())
         <x-panel title="Menunggu persetujuan Anda" class="mb-5">
             <x-slot:aside><x-tag tone="wait">{{ $waiting->count() }} dokumen</x-tag></x-slot:aside>

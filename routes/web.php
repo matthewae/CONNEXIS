@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ServerReportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -78,4 +80,10 @@ Route::middleware('auth')->group(function (): void {
     Route::livewire('pengaturan', 'settings::settings-page')->middleware('can:settings.manage')->name('settings.index');
     Route::livewire('pengaturan/persetujuan', 'approvals::approval-flows')->middleware('can:settings.manage')->name('approvals.flows');
     Route::livewire('pengaturan/modul', 'modules::company-modules')->middleware('can:modules.manage')->name('modules.index');
+
+    Route::middleware('can:system.manage')->prefix('pengaturan/server')->name('system.')->group(function (): void {
+        Route::livewire('/', 'system::server-page')->name('index');
+        Route::get('laporan', ServerReportController::class)->name('report');
+        Route::get('cadangan/{name}', BackupDownloadController::class)->name('backup');
+    });
 });

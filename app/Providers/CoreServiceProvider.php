@@ -9,6 +9,8 @@ use App\Core\Access\Middleware\EnsureAccountIsActive;
 use App\Core\Access\PermissionCatalog;
 use App\Core\Approval\ApprovalCatalog;
 use App\Core\Approval\Events\ApprovalCompleted;
+use App\Core\Backup\Console\BackupCommand;
+use App\Core\Backup\Console\RestoreCommand;
 use App\Core\Documents\Listeners\ApplyApprovalToDocument;
 use App\Core\Documents\Models\Document;
 use App\Core\ModuleRegistry\Middleware\EnsureModuleIsActive;
@@ -59,7 +61,12 @@ class CoreServiceProvider extends ServiceProvider
         View::composer('components.layouts.app', NavigationComposer::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SynchronizeAccessCommand::class, CreateAdministratorCommand::class]);
+            $this->commands([
+                SynchronizeAccessCommand::class,
+                CreateAdministratorCommand::class,
+                BackupCommand::class,
+                RestoreCommand::class,
+            ]);
         }
     }
 
@@ -125,6 +132,7 @@ class CoreServiceProvider extends ServiceProvider
         Livewire::addNamespace('notifications', classNamespace: 'App\\Core\\Notifications\\Livewire');
         Livewire::addNamespace('pricing', classNamespace: 'App\\Core\\Pricing\\Livewire');
         Livewire::addNamespace('settings', classNamespace: 'App\\Core\\Settings\\Livewire');
+        Livewire::addNamespace('system', classNamespace: 'App\\Core\\System\\Livewire');
         Livewire::addNamespace('projects', classNamespace: 'App\\Core\\Projects\\Livewire');
     }
 }

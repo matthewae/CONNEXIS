@@ -24,6 +24,7 @@ return [
         'document' => 'dokumen',
         'approval_flow' => 'alur persetujuan',
         'approval_request' => 'pengajuan',
+        'backup' => 'cadangan',
     ],
 
     'actions' => [
@@ -49,6 +50,9 @@ return [
         'approved' => 'Menyetujui :subject',
         'rejected' => 'Menolak :subject',
         'withdrawn' => 'Menarik :subject',
+        'backed_up' => 'Membuat :subject',
+        'downloaded' => 'Mengunduh :subject',
+        'restored' => 'Mengembalikan data dari :subject',
     ],
 
     'fields' => [

@@ -126,6 +126,7 @@ final class Navigation
                 ['settings.manage', 'Persetujuan', 'approvals.flows'],
                 ['modules.manage', 'Modul', 'modules.index'],
                 ['client-prices.view', 'Margin', 'margins.index'],
+                ['system.manage', 'Server', 'system.index'],
             ]
             : [
                 ['projects.manage', 'Umum', 'projects.settings'],

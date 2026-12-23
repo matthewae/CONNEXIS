@@ -96,6 +96,17 @@ class UserManagementTest extends TestCase
         $this->assertFalse($user->must_change_password);
     }
 
+    public function test_without_a_terminal_the_first_administrator_gets_a_temporary_password(): void
+    {
+        $this->artisan('connexis:create-admin', ['--nama' => 'Rama Pratama', '--email' => 'Rama@contoh.id'])
+            ->expectsOutputToContain('Kata sandi sementara')
+            ->assertSuccessful();
+
+        $user = User::firstWhere('email', 'rama@contoh.id');
+        $this->assertTrue($user->isSuperAdministrator());
+        $this->assertTrue($user->must_change_password);
+    }
+
     private function assertRuleViolation(callable $attempt): void
     {
         try {

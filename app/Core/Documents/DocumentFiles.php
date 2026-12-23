@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Throwable;
 
 /**
@@ -22,6 +23,8 @@ use Throwable;
 final class DocumentFiles
 {
     public const DISK = 'local';
+
+    public const FOLDER = 'documents';
 
     /**
      * Store the file, then run the database work in a transaction. The file is removed again when that fails.
@@ -33,7 +36,7 @@ final class DocumentFiles
         $type = DocumentFileType::fromFile($file->getClientOriginalExtension(), $file->getMimeType())
             ?? throw new BusinessRuleViolation('Jenis berkas ini tidak bisa disimpan.');
 
-        $path = $file->storeAs('documents/'.now()->format('Y/m'), Str::lower((string) Str::ulid()).'.'.$type->value, self::DISK);
+        $path = $file->storeAs(self::FOLDER.'/'.now()->format('Y/m'), Str::lower((string) Str::ulid()).'.'.$type->value, self::DISK);
 
         if ($path === false) {
             throw new BusinessRuleViolation('Berkas gagal disimpan di server. Ruang penyimpanan mungkin penuh. Hubungi administrator.');
@@ -67,16 +70,30 @@ final class DocumentFiles
         return $document;
     }
 
-    public function response(DocumentVersion $version, bool $download): StreamedResponse
+    /**
+     * Storage::response() is not used because it needs fpassthru(), which the hosting blocks.
+     */
+    public function response(DocumentVersion $version, bool $download): BinaryFileResponse
     {
         $type = $version->fileType();
+        $disk = Storage::disk(self::DISK);
 
-        return Storage::disk(self::DISK)->response($version->path, $this->downloadName($version), [
+        abort_unless($disk->exists($version->path), 404);
+
+        $response = new BinaryFileResponse($disk->path($version->path), headers: [
             'Content-Type' => $type->mimeType(),
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => $type->isImage() ? "default-src 'none'; sandbox" : "default-src 'none'; style-src 'unsafe-inline'; object-src 'self'",
             'Cache-Control' => 'private, no-store',
-        ], $download || ! $type->opensInBrowser() ? 'attachment' : 'inline');
+        ], public: false, autoLastModified: false);
+
+        $name = $this->downloadName($version);
+
+        return $response->setContentDisposition(
+            $download || ! $type->opensInBrowser() ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE,
+            $name,
+            str_replace('%', '', Str::ascii($name)),
+        );
     }
 
     /**

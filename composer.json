@@ -7,6 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "barryvdh/laravel-dompdf": "^3",
         "laravel/fortify": "^1",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
@@ -62,6 +63,10 @@
             "@php vendor/bin/phpstan analyse --memory-limit=1G --no-progress",
             "@php vendor/bin/deptrac analyse --no-progress",
             "@php artisan test --compact"
+        ],
+        "release": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php resources/deploy/rilis.php"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",

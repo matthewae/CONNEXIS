@@ -41,6 +41,10 @@ final class PermissionCatalog
             new PermissionGroup('settings', 'Pengaturan perusahaan',
                 manage: [DefaultRole::CompanyAdministrator],
             ),
+            // A backup holds everything, so no role receives this until the super administrator decides.
+            new PermissionGroup('system', 'Server dan cadangan seluruh data',
+                manage: [],
+            ),
             new PermissionGroup('audit', 'Riwayat perubahan',
                 view: [DefaultRole::CompanyAdministrator, DefaultRole::ProjectManager],
             ),
