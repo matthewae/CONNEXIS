@@ -155,6 +155,13 @@ erDiagram
         string checksum
         string note
         bigint uploaded_by FK
+        timestamp backed_up_at "sudah disalin ke luar hosting"
+    }
+    system_tasks {
+        string name UK
+        timestamp succeeded_at
+        timestamp failed_at
+        string message
     }
     audit_logs {
         bigint user_id FK
@@ -190,6 +197,8 @@ Catatan rancangan:
 - **Dokumen milik modul**, misalnya bon dari sebuah PO, akan dihubungkan dengan tabel
   penghubung di modulnya, sehingga Core tidak perlu mengenal modul.
 - **`audit_logs` tidak bisa diubah atau dihapus** lewat aplikasi. Model menolaknya.
+- **`system_tasks`** hanya menyimpan hasil terakhir cron, cadangan, dan email uji, satu baris
+  per tugas. Halaman Server memakainya untuk mengetahui apa yang berhenti.
 
 ## 3. Catalog dan Pricing
 

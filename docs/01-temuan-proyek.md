@@ -58,7 +58,11 @@ Fakta lain yang memengaruhi rancangan:
 - **Backup mingguan Rumahweb bersyarat**: hanya berjalan bila akun di bawah 5 GB
   dan/atau di bawah 75.000 file, dan Rumahweb menyatakan tidak bertanggung jawab
   atas kehilangan data. CONNEXIS wajib punya backup sendiri.
-- Aplikasi sendiri memakai sekitar 6.600 file dependensi (47 MB), jauh di bawah
+- **Beberapa fungsi PHP diblokir** ([daftar Rumahweb](https://www.rumahweb.com/journal/php-function-cpanel/),
+  19 Desember 2022), antara lain `exec`, `proc_open`, `readfile`, `fpassthru`, `symlink`, dan
+  `mail`. Akibatnya `mysqldump` tidak bisa dipanggil, `Storage::download()` gagal, dan email
+  harus lewat SMTP. `tests/Unit/HostingCompatibilityTest.php` menjaga kode dari fungsi ini.
+- Aplikasi sendiri memakai sekitar 9.300 file (paket 17 MB), jauh di bawah
   batas inode. Yang akan tumbuh adalah lampiran dokumen.
 
 **Rekomendasi: paket Medium atau lebih tinggi.** SSH membuat pembaruan aplikasi

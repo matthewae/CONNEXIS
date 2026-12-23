@@ -76,6 +76,10 @@ Setiap penerbitan tercatat di arsip.
 | Petugas Pengadaan | LK | LK | - | - | - |
 | Peran lainnya | LK | L | - | - | - |
 
+Halaman Server dan unduhan cadangan hanya untuk Super Administrator, karena cadangan memuat
+seluruh data termasuk upah dan data pribadi. Izinnya bernama `system.manage`, dan tidak
+diberikan ke peran lain secara bawaan.
+
 Katalog dan vendor dipakai semua proyek, jadi hanya bisa dikelola dari peran tingkat
 perusahaan. Entri riwayat tentang harga, margin, dan data pribadi hanya tampil untuk
 orang yang memiliki izin melihat data itu.

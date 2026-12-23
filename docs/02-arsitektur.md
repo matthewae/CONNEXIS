@@ -85,6 +85,8 @@ rumit, misalnya saldo berjalan Buku Material.
 | | Catalog | Barang, kategori, satuan, vendor |
 | | Reporting | PDF versi internal dan eksternal, Excel, cetak, arsip terbitan |
 | | Notifications | Notifikasi dalam aplikasi dan email |
+| | Backup | Cadangan dan pemulihan database serta dokumen |
+| | System | Pemeriksaan server dan pekerjaan terjadwal |
 | **Pendukung** (dipakai beberapa modul) | Procurement | Permintaan, PO, penerimaan barang |
 | | Inventory | Gudang, buku besar stok, saldo |
 | **Bisnis** (bisa diaktifkan per proyek) | Material | Permintaan material, pemakaian, Buku Material, stok minimum |
@@ -127,8 +129,8 @@ Aturan, diperiksa otomatis dengan Deptrac:
 ```text
 app/
   Core/
-    Access/  Approval/  Audit/  Catalog/  Documents/  ModuleRegistry/
-    Notifications/  Numbering/  Pricing/  Projects/  Reporting/  Settings/
+    Access/  Approval/  Audit/  Backup/  Catalog/  Documents/  ModuleRegistry/
+    Notifications/  Numbering/  Pricing/  Projects/  Reporting/  Settings/  System/
   Modules/
     Procurement/  Inventory/
     Material/
@@ -140,6 +142,7 @@ app/
     Workforce/  Equipment/  Logistics/
 config/modules.php                 daftar modul yang terpasang
 resources/views/components/        design system bersama
+resources/deploy/                  pembuat paket rilis dan skrip pemasangan
 tests/Feature/{Core,Material,...}  tes per modul
 ```
 
@@ -216,24 +219,27 @@ final class LogisticsModule extends ModuleDefinition
 |---|---|
 | Database | MariaDB dengan InnoDB. Tidak memakai fitur khusus PostgreSQL |
 | Pekerjaan latar belakang | Koneksi antrean `deferred`: berjalan setelah respons terkirim, tanpa worker |
-| Tugas terjadwal | Satu cron `schedule:run`. Semua jadwal ditempatkan di menit 0, 15, 30, atau 45 supaya tidak terlewat |
-| PDF | Dompdf (murni PHP). Tidak memakai Chromium |
+| Tugas terjadwal | Satu cron `schedule:run` setiap 15 menit, dan satu tugas (`RunMaintenance`) yang menentukan sendiri apa yang sudah waktunya. Pekerjaan yang terlewat dikejar pada cron berikutnya. Hanya `Schedule::call()`, karena `Schedule::command()` membutuhkan `proc_open` |
+| PDF | Dompdf (murni PHP), tanpa akses internet dan tanpa skrip. Tidak memakai Chromium |
+| Fungsi PHP yang diblokir | Tidak dipakai sama sekali, dijaga oleh tes. Berkas dikirim dengan `BinaryFileResponse`, bukan `Storage::download()` |
+| Email | SMTP dari akun email cPanel, port 465 |
 | Excel | `maatwebsite/excel`, dengan rentang tanggal wajib supaya memori terkendali |
 | Session dan cache | Database. Tidak bergantung pada Redis |
 | Aset tampilan | Dibangun sebelum deploy. Server tidak membutuhkan Node.js |
 | Lampiran | Disimpan di `storage/app/private`, di luar `public_html`, dan hanya dikirim lewat pemeriksaan izin. Foto diperkecil di browser sebelum diunggah |
 | Batas unggah | Mengikuti yang terkecil antara pengaturan perusahaan dan `upload_max_filesize` server. Naikkan nilai PHP itu lewat cPanel |
 | Batas proses PHP | Tanpa polling. Pencarian memakai jeda. Grid absensi dikirim sekali, bukan per sel |
-| Backup | Setiap malam: dump database dan lampiran baru dikirim ke penyimpanan di luar hosting. Pemulihan diuji sebelum aplikasi dipakai |
+| Backup | Setiap malam: dump database dibuat dengan PHP, lalu dikunci dengan AES-256. Database dan lampiran baru dikirim ke disk di luar hosting bila `BACKUP_DISK` diisi. Setiap pemulihan memeriksa jumlah baris tiap tabel, dan `--uji` mencobanya di database lain |
+| Pemantauan | Halaman Server di Pengaturan. Admin diberi tahu di beranda bila cron atau cadangan berhenti |
 
 **Penempatan.** Buat subdomain, misalnya `app.namaperusahaan.com`, dengan document
 root `connexis/public`. Kode aplikasi tetap di luar `public_html`, dan tidak ada
 file yang perlu dipindah.
 
-**Pembaruan aplikasi.** Paket rilis dibuat di luar server (`composer install
---no-dev` dan `npm run build`), lalu dikirim lewat SSH port 2223 (Medium ke atas)
-atau File Manager. Urutannya: mode pemeliharaan, backup, kirim file, migrasi, buat
-ulang cache, buka kembali.
+**Pembaruan aplikasi.** Paket rilis dibuat di luar server dengan `composer release`, lalu
+diunggah dan dipasang oleh `pasang.sh`. Urutannya: tutup aplikasi, cadangkan, tukar folder,
+migrasi, buat ulang cache, buka kembali. Bila gagal, versi lama dan datanya dikembalikan.
+Langkahnya ada di [panduan pemasangan](06-pemasangan-rumahweb.md).
 
 **Tanda perlu pindah ke VPS:** pengguna aktif bersamaan mendekati batas entry
 process, atau laporan rutin melewati batas waktu PHP. Kode tidak perlu diubah,
@@ -337,7 +343,8 @@ Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
 | `laravel/fortify` 1 | Login dan reset kata sandi | Terpasang |
 | `spatie/laravel-permission` 8 | Peran dan izin | Terpasang |
 | `larastan/larastan` 3, `deptrac/deptrac` 4 (dev) | Analisis statis dan batas modul | Terpasang |
-| `barryvdh/laravel-dompdf` 3 | PDF | Dipasang di tahap 2c |
+| `barryvdh/laravel-dompdf` 3 | PDF | Terpasang |
+| Adaptor penyimpanan luar, misalnya `league/flysystem-aws-s3-v3` | Salinan cadangan di luar hosting | Menunggu pilihan tempat penyimpanan (pertanyaan 19) |
 | `maatwebsite/excel` 4 | Excel | Dipasang di tahap 3a |
 
 Verifikasi dua langkah tidak dipakai, sesuai arahan. Fortify mendukungnya bila
@@ -359,6 +366,8 @@ berjalan di hosting.
 | Kesamaan volume | Volume pada versi internal dan eksternal harus sama persis |
 | Akses | Semua rute kecuali login menolak pengunjung yang belum masuk |
 | Batas modul | Deptrac pada setiap perubahan |
+| Kecocokan hosting | Tidak ada fungsi PHP yang diblokir Rumahweb di kode aplikasi |
+| Cadangan | Data yang dipulihkan sama persis, dan cadangan rusak ditolak sebelum ada yang dihapus |
 
 ## 15. Rencana pengembangan
 

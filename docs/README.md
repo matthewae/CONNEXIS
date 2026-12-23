@@ -7,6 +7,7 @@
 | [03-basis-data.md](03-basis-data.md) | Phase 1: ERD dan aturan integritas data |
 | [04-alur-dan-hak-akses.md](04-alur-dan-hak-akses.md) | Phase 1: alur bisnis dan matriks peran |
 | [05-keputusan-terbuka.md](05-keputusan-terbuka.md) | Pertanyaan bisnis, asumsi sementara, dan catatan regulasi |
+| [06-pemasangan-rumahweb.md](06-pemasangan-rumahweb.md) | Panduan memasang, memperbarui, dan mencadangkan di Rumahweb |
 | [ui/pratinjau-ui.html](ui/pratinjau-ui.html) | Pratinjau arah tampilan (data contoh, bukan aplikasi) |
 
 ## Menjalankan di komputer
@@ -45,7 +46,7 @@ composer check
 | 1. Architectural Design | Disetujui | Khusus internal, PDF dua versi, jam kerja, kasbon 30%, margin, tanpa verifikasi dua langkah |
 | 2a. Login, peran, proyek, registry modul, tampilan | Selesai | Admin dapat membuat proyek dan mengatur siapa yang boleh mengaksesnya. Diuji di SQLite dan MariaDB 10.11 |
 | 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Selesai | Dokumen contoh dapat diajukan, ditolak, diperbaiki, dan disetujui. Diuji di SQLite, MariaDB 10.11, dan Chromium. Email dan batas unggah di hosting diuji di tahap 2c |
-| 2c. Uji pasang di Rumahweb | Belum mulai | Membutuhkan paket hosting dan domain |
+| 2c. Uji pasang di Rumahweb | Siap dipasang | Paket rilis, pemasangan, pembaruan, cron, email, PDF, unggah, dan pemulihan cadangan berjalan di tiruan hosting: Apache, MariaDB 10.11, dan PHP 8.3 dengan fungsi yang diblokir Rumahweb. Belum dipasang di Rumahweb. Selesai setelah [langkah periksa](06-pemasangan-rumahweb.md#4-periksa) berhasil di sana |
 | 3. Core Modules | Belum mulai | Material, Workforce, Equipment, Logistics |
 | 4. Integration | Belum mulai | |
 | 5. Quality Assurance | Belum mulai | |

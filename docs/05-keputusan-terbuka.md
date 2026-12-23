@@ -42,6 +42,8 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 16 | Paket Rumahweb dan domain yang dipakai? | Medium, dengan subdomain khusus |
 | 17 | Apakah format nomor dokumen perusahaan sudah ada? | `001/DOK/RUKO-TS/XII/2026`, urut per jenis, proyek, dan tahun |
 | 18 | Siapa yang boleh membuka KTP? | Administrator Perusahaan dan Admin Tenaga Kerja, selain pengunggahnya |
+| 19 | Di mana salinan cadangan di luar hosting disimpan? | Belum ada. Cadangan diunduh manual sampai tempatnya dipilih |
+| 20 | Berapa lama cadangan disimpan? | 14 hari di server, 90 hari di luar hosting, dokumen tidak dihapus |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
