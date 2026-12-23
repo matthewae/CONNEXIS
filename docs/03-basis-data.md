@@ -23,8 +23,10 @@ erDiagram
     users ||--o{ project_members : "menjadi anggota"
     projects ||--o{ project_members : "memiliki"
     roles ||--o{ project_members : "sebagai"
-    clients ||--o{ projects : "pemilik"
+    clients ||--o{ projects : "pemberi kerja"
     projects ||--o{ project_modules : "mengaktifkan"
+    projects ||--o{ issued_reports : "menerbitkan"
+    documents ||--o| issued_reports : "berkas PDF"
     modules ||--o{ project_modules : "diaktifkan"
     projects |o--o{ settings : "menimpa"
     approval_flows ||--|{ approval_steps : "terdiri dari"
@@ -78,7 +80,18 @@ erDiagram
         bigint documentable_id
         string category
         boolean is_sensitive
-        boolean is_shared_with_client
+    }
+    issued_reports {
+        string number UK
+        bigint project_id FK
+        bigint document_id FK
+        string report_type
+        string audience "internal, external"
+        bigint replaces_id FK "revisi dari"
+        date period_start
+        date period_end
+        bigint issued_by FK
+        datetime issued_at
     }
     document_versions {
         bigint document_id FK
@@ -180,10 +193,10 @@ erDiagram
 ```
 
 **Biaya internal dan harga klien berada di tabel yang berbeda dengan sengaja.**
-Portal klien hanya membaca `charge_entries`, yang tidak memuat biaya, persentase
-markup, maupun rujukan ke keduanya. Hubungan antara biaya dan harga disimpan di
-`charge_calculations`, yang hanya dibaca tim internal. Kebocoran margin dicegah
-oleh struktur data, bukan hanya disembunyikan di tampilan.
+PDF versi eksternal hanya membaca `charge_entries`, yang tidak memuat biaya,
+persentase markup, maupun rujukan ke keduanya. Hubungan antara biaya dan harga
+disimpan di `charge_calculations`, yang hanya dibaca laporan internal. Kebocoran
+margin dicegah oleh struktur data, bukan hanya disembunyikan di templat.
 
 Aturan harga yang paling spesifik menang, dengan urutan tetap: proyek + barang,
 proyek + kategori, proyek + modul, perusahaan + barang, perusahaan + kategori,

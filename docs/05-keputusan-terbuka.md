@@ -2,14 +2,25 @@
 
 Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 
+## Sudah dikonfirmasi
+
+| Keputusan | Akibat pada rancangan |
+|---|---|
+| CONNEXIS hanya dipakai internal perusahaan | Tidak ada akun, peran, atau portal klien |
+| Hasil PDF tersedia dalam dua versi, internal dan eksternal | Laporan dua versi dari catatan yang sama, lihat [arsitektur bagian 9](02-arsitektur.md#9-dokumen-dua-versi) |
+| Jam kerja Internal 07.00 sampai 17.00, Eksternal 08.00 sampai 16.00, lembur sampai 18.00 | Dipakai apa adanya sebagai jam normal. Lembur dihitung setelah jam selesai |
+| Batas potongan kasbon 30%, bisa diubah dari sistem | Nilai awal pengaturan, lihat [alur bagian 9](04-alur-dan-hak-akses.md#9-pengaturan-yang-bisa-diubah-dari-sistem) |
+| Margin keuntungan bisa diubah dari sistem | Aturan margin per perusahaan, proyek, modul, kategori, atau barang |
+| Hosting memakai shared hosting Rumahweb | Lihat [arsitektur bagian 8](02-arsitektur.md#8-penyesuaian-untuk-shared-hosting-rumahweb) |
+
 ## 1. Pertanyaan bisnis
 
 ### Mengubah struktur, perlu dijawab sebelum Phase 3
 
 | No. | Pertanyaan | Asumsi sementara | Yang berubah bila jawabannya berbeda |
 |---|---|---|---|
-| 1 | Apakah pekerja *Eksternal* orang yang berbeda dari pekerja *Internal*, atau orang yang sama yang dilaporkan ke klien dengan jam berbeda? | Orang yang berbeda. Total kehadiran seseorang tidak lebih dari satu hari per tanggal | Struktur absensi dan laporan klien |
-| 2 | Harga klien dipakai sebagai rekap atau tagihan? Kontraknya biaya plus margin, atau harga per item pekerjaan (RAB)? | Rekap, dengan pola biaya plus margin | Bila menjadi tagihan, perlu termin, retensi, dan PPN keluaran. Bila berbasis RAB, harga klien tidak boleh dihitung dari pemakaian |
+| 1 | Pada PDF eksternal, siapa saja yang muncul di rekap kehadiran: semua pekerja, atau hanya yang bergolongan *Eksternal*? | Hanya golongan *Eksternal*, dan mereka orang yang berbeda dari pekerja *Internal*. Hari dan jam yang tercetak sama dengan catatan absensi | Pengelompokan pekerja dan isi laporan kehadiran |
+| 2 | PDF eksternal berfungsi sebagai rekap atau tagihan? Kontraknya biaya plus margin, atau harga per item pekerjaan (RAB)? | Rekap, dengan pola biaya plus margin | Bila menjadi tagihan, perlu termin, retensi, dan PPN keluaran. Bila berbasis RAB, harga klien tidak boleh dihitung dari pemakaian |
 | 3 | Siapa kliennya: instansi pemerintah, swasta, atau keduanya? | Keduanya, ditentukan per proyek | Boleh tidaknya markup, format laporan, dokumen wajib |
 | 4 | Apakah sinyal di lokasi proyek dapat diandalkan? | Ya. Aplikasi membutuhkan koneksi | Bila tidak, absensi dan penerimaan perlu mode offline dengan sinkronisasi |
 | 5 | Perlukah melacak utang dan pembayaran ke toko atau vendor? | Tidak. Hanya pembayaran angkutan yang dicatat | Tambahan tagihan vendor, jatuh tempo, dan pembayaran bertahap |
@@ -22,7 +33,7 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 7 | Biaya material diakui saat dibeli atau saat dipakai? | Saat dipakai |
 | 8 | Apakah perusahaan PKP, sehingga PPN pembelian dapat dikreditkan? | Tidak. PPN masuk ke biaya material |
 | 9 | Lembur dihitung dengan rumus peraturan atau tarif tetap? | Rumus peraturan, termasuk tarif hari libur |
-| 10 | Hari kerja 5 atau 6 hari? Berapa lama istirahat? | 6 hari, istirahat 1 jam |
+| 10 | Hari kerja 5 atau 6 hari seminggu? Ini menentukan upah per jam untuk lembur | 6 hari |
 | 11 | Periode upah dan hari bayarnya? | Minggu sampai Sabtu, dibayar Sabtu |
 | 12 | Berapa tingkat persetujuan, dan adakah batas nilai? | Satu tingkat oleh Manajer Proyek. PO juga disetujui Keuangan |
 | 13 | Bagaimana biaya alat dibebankan ke proyek? | Milik sendiri: tarif internal per hari pakai. Sewa: seluruh masa sewa, termasuk hari menganggur |
@@ -32,11 +43,9 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
-**Jam kerja internal 07:00 sampai 17:00.** Dengan istirahat 1 jam, ini 9 jam
-kerja. Batas normal adalah 7 jam per hari (6 hari kerja) atau 8 jam per hari
-(5 hari kerja), sehingga kelebihannya berpotensi terhitung lembur sejak sebelum
-pukul 17:00. Perlu keputusan perusahaan. Sistem akan menampilkan peringatan pada
-halaman pengaturan jam kerja, bukan mengubah upah diam-diam.
+**Jam kerja internal.** Perusahaan menetapkan pukul 07.00 sampai 17.00 sebagai
+jam normal. Batas waktu kerja menurut peraturan dicantumkan di bagian 3 sebagai
+catatan.
 
 **Swakelola dengan margin keuntungan.** Perpres 46/2025 mendefinisikan swakelola
 sebagai pekerjaan yang dikerjakan sendiri oleh kementerian, lembaga, perangkat

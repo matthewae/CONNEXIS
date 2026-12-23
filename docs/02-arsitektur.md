@@ -4,9 +4,12 @@
 
 **Satu fakta lapangan, dua harga.** Jumlah semen, hari kerja, dan ritase dicatat
 satu kali. Biaya internal dan harga klien adalah dua nilai yang menempel pada
-fakta yang sama, disimpan di tabel terpisah. Dengan begitu konteks internal dan
-eksternal tidak menggandakan aplikasi, dan volume yang dilihat klien selalu
-bisa ditelusuri ke catatan lapangan yang sama.
+fakta yang sama, disimpan di tabel terpisah.
+
+**Aplikasi internal, dokumen dua versi.** CONNEXIS hanya dipakai karyawan
+perusahaan. Tidak ada akun, portal, atau halaman untuk klien. Yang keluar dari
+perusahaan hanyalah PDF versi eksternal yang diterbitkan petugas berwenang.
+Lihat bagian 9.
 
 ## 2. Pendekatan yang dipertimbangkan
 
@@ -16,7 +19,7 @@ bisa ditelusuri ke catatan lapangan yang sama.
 |---|---|---|
 | **A. Livewire 4 + komponen Blade sendiri (dipilih)** | Satu bahasa (PHP), tampilan sepenuhnya milik CONNEXIS, Node.js hanya untuk build | Setiap interaksi memakai satu proses PHP, sehingga perlu disiplin (lihat bagian 8) |
 | B. Inertia + React | Interaksi paling luwes | Dua bahasa untuk dirawat, lebih banyak kode per layar |
-| C. Filament 5 | Paling cepat untuk CRUD | Pola tampilannya sudah tertentu. Buku Material, grid absensi, dan portal klien akan sering melawan pola itu |
+| C. Filament 5 | Paling cepat untuk CRUD | Pola tampilannya sudah tertentu. Buku Material, grid absensi, dan laporan dua versi akan sering melawan pola itu |
 
 ### Modularisasi
 
@@ -31,12 +34,10 @@ bisa ditelusuri ke catatan lapangan yang sama.
 ```mermaid
 flowchart TB
     subgraph pengguna["Pengguna"]
-        internal["Tim internal"]
-        klien["Klien"]
+        internal["Tim internal, wajib login"]
     end
     subgraph hosting["Shared hosting Rumahweb"]
         web["Livewire dan Blade"]
-        portal["Portal klien"]
         modul["Modul bisnis"]
         pendukung["Modul pendukung"]
         core["Core"]
@@ -46,13 +47,13 @@ flowchart TB
     end
     cadangan[("Backup di luar hosting")]
     internal --> web --> modul
-    klien --> portal --> core
     modul --> pendukung --> core
     modul --> core
     core --> db
     core --> berkas
     cron --> core
     core -.->|"setiap malam"| cadangan
+    core -->|"PDF eksternal"| klien["Klien, menerima dokumen saja"]
 ```
 
 Lapisan di dalam setiap modul:
@@ -73,7 +74,7 @@ rumit, misalnya saldo berjalan Buku Material.
 | Kelompok | Komponen | Tanggung jawab |
 |---|---|---|
 | **Core** (dipakai bersama) | Access | Pengguna, peran, izin, keanggotaan proyek |
-| | Projects | Proyek, klien, proyek aktif |
+| | Projects | Proyek, data pemberi kerja, proyek aktif |
 | | ModuleRegistry | Daftar modul, menu, aktif/nonaktif |
 | | Settings | Pengaturan per perusahaan atau proyek, dengan tanggal berlaku |
 | | Approval | Alur persetujuan bertingkat |
@@ -82,7 +83,7 @@ rumit, misalnya saldo berjalan Buku Material.
 | | Audit | Jejak perubahan yang tidak bisa diubah |
 | | Pricing | Biaya internal, harga klien, aturan markup |
 | | Catalog | Barang, kategori, satuan, vendor |
-| | Reporting | Ekspor Excel, PDF, dan cetak |
+| | Reporting | PDF versi internal dan eksternal, Excel, cetak, arsip terbitan |
 | | Notifications | Notifikasi dalam aplikasi dan email |
 | **Pendukung** (dipakai beberapa modul) | Procurement | Permintaan, PO, penerimaan barang |
 | | Inventory | Gudang, buku besar stok, saldo |
@@ -204,7 +205,39 @@ ulang cache, buka kembali.
 process, atau laporan rutin melewati batas waktu PHP. Kode tidak perlu diubah,
 cukup konfigurasi antrean dan cache.
 
-## 9. Titik integrasi
+## 9. Dokumen dua versi
+
+Isi volume, tanggal, dan hari kerja **selalu sama** di kedua versi. Yang berbeda
+hanya harga dan kolom yang bersifat rahasia.
+
+| Dokumen | Versi internal | Versi eksternal |
+|---|---|---|
+| Rekap biaya proyek | Biaya, harga klien, selisih | Harga klien |
+| Buku Material | Volume, vendor, nilai stok | Volume saja |
+| Rekap kehadiran | Hari kerja, tarif, upah | Hari kerja dan jabatan |
+| Rekap lembur | Jam aktual dan upah lembur | Jam aktual |
+| Rekap alat | Kepemilikan, tarif internal, sewa | Pemakaian dan harga klien |
+| Rekap angkutan | Tarif dan pembayaran | Volume dan harga klien |
+| Slip upah, kasbon, rekap margin | Ada | **Tidak tersedia** |
+| Permintaan barang | Ada | Tidak tersedia |
+| Purchase order | Satu versi, dikirim ke vendor | |
+
+Pengaman supaya versi internal tidak terkirim ke klien:
+
+1. **Sumber data terpisah.** Setiap laporan punya dua kelas query. Kelas eksternal
+   hanya membaca `charge_entries` dan data volume, sehingga biaya, upah, kasbon,
+   vendor, dan margin tidak pernah sampai ke templat.
+2. **Tidak ada versi bawaan.** Pengguna harus memilih versi setiap kali mencetak.
+3. **Penanda jelas.** Versi internal memuat tulisan *Internal, tidak untuk
+   diedarkan* di setiap halaman. Nama berkas diawali `INTERNAL_` atau `EKSTERNAL_`.
+4. **Izin terpisah** untuk mencetak masing-masing versi.
+5. **Arsip terbitan.** Setiap PDF eksternal disimpan persis seperti saat
+   diterbitkan, lengkap dengan nomor, penerbit, dan waktunya.
+
+Excel hanya tersedia untuk versi internal, karena isinya mudah diubah setelah
+dikirim.
+
+## 10. Titik integrasi
 
 Modul terhubung dengan dua cara: memanggil contract milik lapisan di bawahnya,
 atau mengirim event yang didengar lapisan di atasnya.
@@ -224,7 +257,7 @@ Perubahan stok dan uang diproses **langsung di transaksi database yang sama**,
 sehingga semuanya berhasil atau semuanya batal. Notifikasi dan email diproses
 setelah transaksi selesai.
 
-## 10. Strategi pengembangan modul berikutnya
+## 11. Strategi pengembangan modul berikutnya
 
 Modul baru cukup membuat folder di `app/Modules`, mendaftarkan kelasnya, dan
 memakai pintu yang sudah ada:
@@ -242,7 +275,7 @@ memakai pintu yang sudah ada:
 `DailyActivityProvider` belum dibuat sekarang. Contract itu ditambahkan saat
 Laporan Harian dikerjakan, supaya bentuknya mengikuti kebutuhan nyata.
 
-## 11. Antarmuka
+## 12. Antarmuka
 
 Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
 
@@ -257,8 +290,10 @@ Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
   ponsel karena dikerjakan di lapangan. Isian absensi disimpan sementara di
   ponsel, sehingga tidak hilang bila sinyal putus saat mengirim.
 - **Bahasa** mengikuti istilah lapangan: bon, surat jalan, kasbon, rit.
+- **Tanggal dan jam** selalu tampil dalam format Indonesia (23 Des 2026, 17.00),
+  tidak bergantung pada bahasa browser.
 
-## 12. Dependensi yang diusulkan
+## 13. Dependensi yang diusulkan
 
 Semua sudah dicek mendukung Laravel 13 dan PHP 8.3. Pemasangannya menunggu
 persetujuan rancangan ini.
@@ -275,17 +310,19 @@ persetujuan rancangan ini.
 `composer.json` akan mengunci platform ke PHP 8.3 supaya hasil instalasi selalu
 bisa berjalan di hosting.
 
-## 13. Pengujian
+## 14. Pengujian
 
 | Jenis | Cakupan |
 |---|---|
 | Unit | Rumus upah, lembur, markup, rata-rata bergerak, pembulatan |
 | Feature | Setiap Action, alur persetujuan, dan izin per peran |
 | Integritas (MariaDB) | Dua pengeluaran stok bersamaan, potongan kasbon ganda, pembatalan |
-| Kebocoran harga | Semua halaman dan ekspor klien diperiksa tidak memuat biaya internal |
+| Kebocoran harga | Setiap PDF eksternal dibuat dari data contoh, lalu teksnya diperiksa tidak memuat biaya, upah, vendor, atau margin |
+| Kesamaan volume | Volume pada versi internal dan eksternal harus sama persis |
+| Akses | Semua rute kecuali login menolak pengunjung yang belum masuk |
 | Batas modul | Deptrac pada setiap perubahan |
 
-## 14. Rencana pengembangan
+## 15. Rencana pengembangan
 
 Setiap tahap menghasilkan sesuatu yang bisa dicoba.
 
@@ -294,11 +331,11 @@ Setiap tahap menghasilkan sesuatu yang bisa dicoba.
 | 2a | Login, peran, proyek, registry modul, design system | Admin dapat membuat proyek dan mengatur akses |
 | 2b | Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Dokumen contoh dapat diajukan dan disetujui |
 | 2c | Uji pasang di Rumahweb | Aplikasi, cron, PDF, unggah, dan pemulihan backup terbukti jalan di hosting |
-| 3a | Pricing, Procurement, Inventory, Material | Permintaan sampai Buku Material berjalan utuh |
+| 3a | Pricing, Reporting dua versi, Procurement, Inventory, Material | Permintaan sampai Buku Material berjalan utuh, dan PDF kedua versi terbit |
 | 3b | Workforce | Absensi sampai slip upah mingguan berjalan utuh |
 | 3c | Equipment | Siklus hidup alat berjalan utuh |
-| 3d | Logistics dan portal klien | Order angkutan sampai pembayaran, dan klien melihat harga eksternal |
-| 4 dan 5 | Integrasi dan QA | Lihat bagian 13 |
+| 3d | Logistics dan rekap biaya proyek | Order angkutan sampai pembayaran, dan rekap gabungan terbit dalam dua versi |
+| 4 dan 5 | Integrasi dan QA | Lihat bagian 14 |
 
 Uji pasang sengaja ditempatkan di tahap 2c. Masalah hosting lebih murah
 ditemukan sebelum modul besar dibangun.

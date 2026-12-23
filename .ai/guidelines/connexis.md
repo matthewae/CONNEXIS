@@ -4,6 +4,11 @@
 - Business rules marked as assumptions in `docs/05-keputusan-terbuka.md` are not confirmed. Keep them configurable.
 - User-facing text is in Indonesian. Code, table, and column names are in English.
 
+## Internal Application, Two Report Versions
+
+- Only company employees use CONNEXIS. Never add client accounts, a client portal, self-registration, or public pages. Every route except login requires authentication.
+- Reports come in two versions, internal and external. Volumes, dates, and hours are identical in both. External reports must never load cost, wage, cash advance, vendor, or margin data. See `docs/02-arsitektur.md` section 9.
+
 ## Hosting Constraints
 
 Production is Rumahweb **shared hosting** (cPanel, MariaDB, PHP up to 8.4), not Laravel Cloud or a VPS.

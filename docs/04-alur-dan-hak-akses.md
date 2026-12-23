@@ -2,6 +2,11 @@
 
 ## 1. Cara kerja hak akses
 
+CONNEXIS hanya untuk karyawan perusahaan. Akun dibuat oleh admin, tidak ada
+pendaftaran mandiri, dan semua halaman membutuhkan login. Klien, vendor, dan pihak
+luar lain tidak memiliki akun. Akun karyawan yang keluar dinonaktifkan, bukan
+dihapus, supaya riwayatnya tetap utuh.
+
 Seorang pengguna boleh melakukan sesuatu bila salah satu ini terpenuhi:
 
 1. Peran **tingkat perusahaan** miliknya memiliki izin itu. Berlaku di semua proyek.
@@ -9,8 +14,6 @@ Seorang pengguna boleh melakukan sesuatu bila salah satu ini terpenuhi:
 
 Aturan yang tidak bisa dilanggar lewat pengaturan:
 
-- Peran eksternal (Klien) hanya bisa diberikan per proyek, dan tidak bisa diberi
-  izin melihat harga internal, margin, atau data pribadi pekerja.
 - Pembuat dokumen tidak bisa menyetujui dokumennya sendiri.
 - Membuka KTP membutuhkan izin khusus, dan setiap akses tercatat.
 
@@ -33,27 +36,26 @@ Peran dan izinnya dapat diubah admin. Tabel di bawah adalah nilai awal.
 | Petugas Keuangan | L | LE | LSE | LE | LE | LE | LSE | LE | LSE |
 | Petugas Alat | L | LK | L | L | - | - | - | LKE | L |
 | Petugas Logistik | L | L | - | L | - | - | - | L | LKE |
-| Klien | L | - | - | - | - | - | - | - | - |
 
-| Peran | Harga internal | Harga klien | Atur harga | Data pribadi pekerja | Pengaturan |
-|---|---|---|---|---|---|
-| Super Administrator | Ya | Ya | Ya | Ya | Ya |
-| Administrator Perusahaan | Ya | Ya | Ya | Ya | Ya |
-| Manajer Proyek | Ya | Ya | - | - | Proyeknya |
-| Petugas Pengadaan | Ya | - | - | - | - |
-| Admin Tenaga Kerja | Upah saja | - | - | Ya | - |
-| Petugas Logistik | Tarif angkutan saja | - | - | - | - |
-| Petugas Keuangan | Ya | Ya | Ya | - | - |
-| Klien | **Tidak pernah** | Proyeknya | - | **Tidak pernah** | - |
-| Peran lain | - | - | - | - | - |
+| Peran | Harga internal | Harga klien | Atur harga | PDF internal | PDF eksternal | Data pribadi pekerja | Pengaturan |
+|---|---|---|---|---|---|---|---|
+| Super Administrator | Ya | Ya | Ya | Ya | Ya | Ya | Ya |
+| Administrator Perusahaan | Ya | Ya | Ya | Ya | Ya | Ya | Ya |
+| Manajer Proyek | Ya | Ya | - | Ya | Ya | - | Proyeknya |
+| Petugas Keuangan | Ya | Ya | Ya | Ya | Ya | - | - |
+| Petugas Pengadaan | Ya | - | - | Bidangnya | - | - | - |
+| Admin Tenaga Kerja | Upah saja | - | - | Bidangnya | - | Ya | - |
+| Petugas Logistik | Tarif angkutan saja | - | - | Bidangnya | - | - | - |
+| Petugas Gudang, Petugas Alat | - | - | - | Bidangnya, tanpa harga | - | - | - |
+| Pengawas Lapangan | - | - | - | - | - | - | - |
 
 Peran tanpa izin harga internal tetap bisa bekerja dengan dokumen terkait, tetapi
 kolom harga tidak dikirim ke layarnya. Contohnya, Petugas Gudang melihat barang dan
 jumlah pada PO saat menerima barang, tanpa harganya. Foto bon dan faktur yang sudah
 tersimpan hanya bisa dibuka oleh peran dengan izin harga internal.
 
-Klien memiliki portal sendiri yang berisi ringkasan proyek, rekap harga klien,
-dan dokumen yang sengaja dibagikan.
+PDF eksternal hanya bisa diterbitkan oleh peran yang boleh melihat harga klien.
+Setiap penerbitan tercatat di arsip.
 
 ## 3. Material: dari permintaan sampai Buku Material
 
@@ -103,6 +105,8 @@ flowchart TD
 - Daftar calon, peluang, dan angka acak disimpan, sehingga hasil undian dapat
   diperiksa ulang.
 - Pekerja yang tidak bersedia dapat diganti, dan penggantiannya tercatat.
+- Lembur dihitung sejak jam kerja golongannya selesai: pukul 17.00 untuk Internal
+  dan 16.00 untuk Eksternal, sampai paling lambat 18.00.
 - Sistem menolak lembur yang melewati batas per hari dan per minggu.
 
 ## 5. Kasbon dan upah mingguan
@@ -129,9 +133,9 @@ Contoh perhitungan, tarif Rp150.000 per hari, 6 hari kerja seminggu:
 | Lembur | 2 hari x 1 jam x 1,5 x upah per jam | Rp65.029 |
 | **Pendapatan** | | **Rp965.029** |
 | Kasbon yang belum lunas | | Rp600.000 |
-| Batas potongan | 50% x Rp965.029 | Rp482.514 |
-| **Diterima minggu ini** | Rp965.029 - Rp482.514 | **Rp482.515** |
-| Sisa kasbon | Rp600.000 - Rp482.514 | Rp117.486 |
+| Batas potongan | 30% x Rp965.029 | Rp289.508 |
+| **Diterima minggu ini** | Rp965.029 - Rp289.508 | **Rp675.521** |
+| Sisa kasbon | Rp600.000 - Rp289.508 | Rp310.492 |
 
 Slip selalu menampilkan rincian ini. Koreksi setelah slip dikunci dibuat sebagai
 penyesuaian pada periode berikutnya.
@@ -156,9 +160,48 @@ stateDiagram-v2
 Setiap perpindahan mencatat pemegang, kondisi sebelum dan sesudah, serta foto bila
 ada. Sistem mengingatkan sebelum masa sewa berakhir.
 
-## 7. Logistik
+## 7. Penerbitan laporan
+
+```mermaid
+flowchart TD
+    A["Pilih laporan, proyek, dan periode"] --> B{"Pilih versi"}
+    B -->|"internal"| C["Biaya, upah, dan selisih ditampilkan"]
+    B -->|"eksternal"| D["Hanya volume dan harga klien"]
+    C --> E["PDF bertanda Internal, tidak untuk diedarkan"]
+    D --> F["Pratinjau diperiksa petugas"]
+    F --> G["Diterbitkan dengan nomor dan masuk arsip"]
+    G --> H["Dikirim ke klien di luar aplikasi"]
+```
+
+Bila data berubah setelah PDF eksternal terbit, dokumen lama tidak ikut berubah.
+Petugas menerbitkan revisi dengan nomor baru yang merujuk ke dokumen sebelumnya.
+
+## 8. Logistik
 
 Order dibuat, disetujui, dijalankan, lalu volume aktual dicatat dan diselesaikan.
 Biaya tercatat saat order selesai berdasarkan volume aktual. Pembayaran boleh
 bertahap. Bila angkutan membawa barang dari sebuah PO, nomor PO dapat dicantumkan
 sebagai rujukan tanpa membuat kedua modul saling bergantung.
+
+## 9. Pengaturan yang bisa diubah dari sistem
+
+Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
+
+| Pengaturan | Nilai awal | Berlaku per | Diubah oleh |
+|---|---|---|---|
+| Jam kerja Internal | 07.00 sampai 17.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Jam kerja Eksternal | 08.00 sampai 16.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Batas akhir lembur | 18.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Hari pembayaran kasbon | Rabu | Perusahaan | Admin |
+| Batas potongan kasbon | 30% dari pendapatan periode itu | Perusahaan | Admin |
+| Margin keuntungan | Diisi admin saat pertama kali | Perusahaan, proyek, modul, kategori, atau barang | Admin, Petugas Keuangan |
+
+- Setiap perubahan memiliki **tanggal mulai berlaku** dan tercatat siapa yang
+  mengubahnya.
+- Slip upah, harga, dan laporan yang sudah final tidak ikut berubah.
+- Margin dapat berupa persentase atau nominal rupiah. Aturan yang paling spesifik
+  yang dipakai.
+- Selama margin untuk suatu biaya belum diisi, PDF eksternal yang memuatnya tidak
+  bisa diterbitkan. Ini mencegah biaya internal tercetak sebagai harga klien.
+- Batas potongan kasbon di atas 50% meminta konfirmasi tambahan, karena melewati
+  batas pada peraturan pengupahan.

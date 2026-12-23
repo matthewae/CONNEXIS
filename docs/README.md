@@ -14,7 +14,7 @@
 | Phase | Status | Keterangan |
 |---|---|---|
 | 0. Project Discovery | Selesai | Repositori masih skeleton Laravel 13 |
-| 1. Architectural Design | Menunggu persetujuan | Rancangan ditulis, belum ada kode aplikasi |
+| 1. Architectural Design | Menunggu persetujuan | Sudah disesuaikan dengan arahan: khusus internal, PDF dua versi, jam kerja, kasbon 30%, margin. Belum ada kode aplikasi |
 | 2. Foundation | Belum mulai | Menunggu persetujuan Phase 1 |
 | 3. Core Modules | Belum mulai | Material, Workforce, Equipment, Logistics |
 | 4. Integration | Belum mulai | |
