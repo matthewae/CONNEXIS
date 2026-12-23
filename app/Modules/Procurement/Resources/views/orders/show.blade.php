@@ -13,6 +13,9 @@
                 <a href="{{ route('procurement.orders.edit', [$project, $order]) }}" class="btn">Ubah</a>
                 <button type="button" class="btn btn-main" wire:click="submitForApproval" wire:loading.attr="disabled" wire:target="submitForApproval">Ajukan persetujuan</button>
             @endif
+            @if ($canReceive)
+                <a href="{{ route('procurement.orders.receive', [$project, $order]) }}" class="btn btn-main"><x-icon name="warehouse" /> Terima barang</a>
+            @endif
         </x-slot:actions>
     </x-page-head>
 
@@ -109,6 +112,18 @@
         </div>
 
         <div class="grid gap-5">
+            @if ($receipts->isNotEmpty())
+                <x-panel title="Penerimaan barang">
+                    <div class="rows">
+                        @foreach ($receipts as $receipt)
+                            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                                <span><a href="{{ route('procurement.receipts.show', [$project, $receipt]) }}" class="link">{{ $receipt->number }}</a><span class="block text-sm text-muted">{{ $receipt->received_on->translatedFormat('j M Y') }}</span></span>
+                                <x-tag :tone="$receipt->status->tone()">{{ $receipt->status->label() }}</x-tag>
+                            </div>
+                        @endforeach
+                    </div>
+                </x-panel>
+            @endif
             @if ($isOrder)
                 <livewire:approvals::approval-panel :subject="$order" />
             @endif

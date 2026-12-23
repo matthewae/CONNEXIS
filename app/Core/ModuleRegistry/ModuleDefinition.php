@@ -5,6 +5,7 @@ namespace App\Core\ModuleRegistry;
 use App\Core\Access\PermissionGroup;
 use App\Core\Approval\ApprovalType;
 use App\Core\Settings\SettingDefinition;
+use App\Core\System\NightlyCheck;
 use Illuminate\Database\Eloquent\Model;
 use ReflectionClass;
 
@@ -108,6 +109,16 @@ abstract class ModuleDefinition
      * @return array<class-string, class-string>
      */
     public function bindings(): array
+    {
+        return [];
+    }
+
+    /**
+     * What this module verifies once every night.
+     *
+     * @return list<class-string<NightlyCheck>>
+     */
+    public function nightlyChecks(): array
     {
         return [];
     }

@@ -37,6 +37,8 @@ class IndonesianNumberTest extends TestCase
     {
         $this->assertSame('Rp9.999.999.999.999,99', IndonesianNumber::rupiah('9999999999999.99'));
         $this->assertSame('Rp75.000', IndonesianNumber::rupiah('75000.00'));
+        $this->assertSame('-Rp75.000,50', IndonesianNumber::rupiah('-75000.5'));
+        $this->assertSame('Rp0', IndonesianNumber::rupiah('-0.001'));
         $this->assertSame('12,5', IndonesianNumber::format('12.5000'));
         $this->assertSame('0', IndonesianNumber::format(0));
         $this->assertSame('100', IndonesianNumber::format('100'));

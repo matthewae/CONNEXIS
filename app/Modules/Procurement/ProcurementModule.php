@@ -13,6 +13,7 @@ use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingType;
 use App\Modules\Procurement\Listeners\ApplyApproval;
 use App\Modules\Procurement\Listeners\KeepItemCounting;
+use App\Modules\Procurement\Models\GoodsReceipt;
 use App\Modules\Procurement\Models\PurchaseOrder;
 use App\Modules\Procurement\Models\Requisition;
 
@@ -127,6 +128,33 @@ final class ProcurementModule extends ModuleDefinition
                 hint: 'Dengan tarif 12% dan dasar 11/12, PPN yang dibayar sama dengan 11% dari harga.',
                 options: ['11/12' => '11/12 dari harga', '1/1' => 'Seluruh harga'],
             ),
+            new SettingDefinition(
+                key: 'procurement.tax.in_cost',
+                group: 'Pembelian',
+                label: 'PPN pembelian dihitung sebagai biaya',
+                type: SettingType::YesNo,
+                default: true,
+                hint: 'Pilih Tidak bila perusahaan mengkreditkan PPN masukan. Biaya barang lalu dihitung tanpa PPN.',
+            ),
+            new SettingDefinition(
+                key: 'procurement.direct.limit',
+                group: 'Pembelian',
+                label: 'Batas beli tunai sekali belanja',
+                type: SettingType::WholeNumber,
+                default: 5000000,
+                hint: 'Belanja di atas batas ini harus lewat PO. Isi 0 bila beli tunai tidak boleh.',
+                perProject: true,
+                max: 1000000000,
+                unit: 'rupiah',
+            ),
+            new SettingDefinition(
+                key: 'procurement.receipt.required',
+                group: 'Pembelian',
+                label: 'Bon wajib sebelum barang masuk stok',
+                type: SettingType::YesNo,
+                default: true,
+                hint: 'Berlaku untuk penerimaan barang dan beli tunai.',
+            ),
         ];
     }
 
@@ -134,13 +162,13 @@ final class ProcurementModule extends ModuleDefinition
     {
         return [
             new NavItem('Permintaan barang', 'procurement.requisitions.index', 'procurement.requests.view', 'clipboard', ['procurement.requisitions.*']),
-            new NavItem('Pembelian', 'procurement.orders.index', 'procurement.orders.view', 'cart', ['procurement.orders.*']),
+            new NavItem('Pembelian', 'procurement.orders.index', 'procurement.orders.view', 'cart', ['procurement.orders.*', 'procurement.receipts.*']),
         ];
     }
 
     public function morphMap(): array
     {
-        return ['requisition' => Requisition::class, 'purchase_order' => PurchaseOrder::class];
+        return ['requisition' => Requisition::class, 'purchase_order' => PurchaseOrder::class, 'goods_receipt' => GoodsReceipt::class];
     }
 
     public function listeners(): array

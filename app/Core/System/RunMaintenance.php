@@ -5,6 +5,7 @@ namespace App\Core\System;
 use App\Core\Access\DefaultRole;
 use App\Core\Backup\Actions\RunBackup;
 use App\Core\Backup\BackupStore;
+use App\Core\ModuleRegistry\ModuleRegistry;
 use App\Core\Notifications\UserNotice;
 use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
@@ -12,6 +13,7 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Throwable;
 
 /**
  * The only scheduled task. It decides by itself what is due, so work that was missed because cron ran
@@ -29,6 +31,7 @@ final class RunMaintenance
         private readonly SystemTasks $tasks,
         private readonly BackupStore $backups,
         private readonly RunBackup $backup,
+        private readonly ModuleRegistry $modules,
     ) {}
 
     public function __invoke(): void
@@ -40,6 +43,7 @@ final class RunMaintenance
         }
 
         $this->deleteExpiredData();
+        $this->runChecks();
         $hadFailed = $this->hasFailed();
 
         try {
@@ -47,7 +51,7 @@ final class RunMaintenance
         } catch (BusinessRuleViolation $exception) {
             // The first failure is news. Repeating it every few hours is not.
             if (! $hadFailed && $this->hasFailed()) {
-                $this->notify($exception->getMessage());
+                $this->notify(new UserNotice('Cadangan malam gagal', $exception->getMessage(), '/pengaturan/server'));
             }
         }
     }
@@ -78,13 +82,33 @@ final class RunMaintenance
         Artisan::call('auth:clear-resets');
     }
 
-    private function notify(string $message): void
+    /**
+     * A check that breaks must never stop the backup that follows it.
+     */
+    private function runChecks(): void
+    {
+        foreach ($this->modules->all() as $module) {
+            foreach ($module->nightlyChecks() as $check) {
+                try {
+                    $notice = app($check)->run();
+
+                    if ($notice !== null) {
+                        $this->notify($notice);
+                    }
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
+            }
+        }
+    }
+
+    private function notify(UserNotice $notice): void
     {
         $administrators = User::query()
             ->where('is_active', true)
             ->whereHas('roles', fn (Builder $query) => $query->where('name', DefaultRole::SuperAdministrator->value))
             ->get();
 
-        Notification::send($administrators, new UserNotice('Cadangan malam gagal', $message, '/pengaturan/server'));
+        Notification::send($administrators, $notice);
     }
 }

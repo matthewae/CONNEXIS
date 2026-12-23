@@ -153,7 +153,7 @@ class AuditTrailTest extends TestCase
 
         $changes = array_column((new AuditEntry($log))->changes(), null, 'field');
 
-        $this->assertSame(['Rp68.000', 'Rp71.500,5'], [$changes['Harga']['before'], $changes['Harga']['after']]);
+        $this->assertSame(['Rp68.000', 'Rp71.500,50'], [$changes['Harga']['before'], $changes['Harga']['after']]);
         $this->assertSame(['8', '8,5'], [$changes['Nilai']['before'], $changes['Nilai']['after']]);
     }
 

@@ -41,11 +41,15 @@ final class IndonesianNumber
         return ($decimal->isNegative() ? '-' : '').$grouped.($fraction === '' ? '' : ','.$fraction);
     }
 
+    /**
+     * Whole amounts without decimals, and all others with two of them: Rp75.000 and Rp75.000,50.
+     */
     public static function rupiah(string|int|float|BigDecimal $value): string
     {
-        $decimal = BigDecimal::of((string) $value);
+        $decimal = BigDecimal::of((string) $value)->toScale(2, RoundingMode::HalfUp);
+        $amount = preg_replace('/,\d$/', '${0}0', self::format($decimal->abs(), 2));
 
-        return ($decimal->isNegative() ? '-' : '').'Rp'.self::format($decimal->abs(), 2);
+        return ($decimal->isNegative() ? '-' : '')."Rp{$amount}";
     }
 
     /**

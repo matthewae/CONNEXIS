@@ -27,6 +27,9 @@ return [
         'backup' => 'cadangan',
         'requisition' => 'permintaan barang',
         'purchase_order' => 'pembelian',
+        'goods_receipt' => 'penerimaan barang',
+        'warehouse' => 'gudang',
+        'stock_document' => 'transaksi stok',
     ],
 
     'actions' => [
@@ -58,6 +61,8 @@ return [
         'quantities_adjusted' => 'Menyesuaikan jumlah :subject',
         'line_closed' => 'Menutup sisa barang di :subject',
         'closed' => 'Menutup :subject',
+        'finalized' => 'Memasukkan ke stok :subject',
+        'minimum_changed' => 'Mengatur batas stok di :subject',
     ],
 
     'fields' => [
@@ -118,6 +123,18 @@ return [
         'tax_mode' => 'PPN',
         'tax_total' => 'Jumlah PPN',
         'grand_total' => 'Jumlah akhir',
+        'purchase_order_id' => 'Pembelian',
+        'received_on' => 'Tanggal terima',
+        'delivery_note_number' => 'Nomor surat jalan',
+        'warehouse_id' => 'Gudang',
+        'destination_warehouse_id' => 'Gudang tujuan',
+        'occurred_on' => 'Tanggal',
+        'work_area' => 'Dipakai untuk',
+        'received_by' => 'Diambil oleh',
+        'reason' => 'Keterangan',
+        'issue_id' => 'Barang keluar',
+        'item' => 'Barang',
+        'minimum_quantity' => 'Batas paling sedikit',
         'steps' => 'Urutan penyetuju',
         'step' => 'Tahap',
     ],

@@ -1,11 +1,15 @@
 @php
     use App\Core\Support\IndonesianNumber;
+    use App\Modules\Procurement\PurchaseOrderType;
 @endphp
 
 <div>
     <x-page-head title="Pembelian" :back="route('projects.show', $project)" :back-label="$project->name">
         @if ($canManage)
-            <x-slot:actions><a href="{{ route('procurement.orders.create', $project) }}" class="btn btn-main"><x-icon name="plus" /> Buat PO</a></x-slot:actions>
+            <x-slot:actions>
+                <a href="{{ route('procurement.orders.direct', $project) }}" class="btn">Catat beli tunai</a>
+                <a href="{{ route('procurement.orders.create', $project) }}" class="btn btn-main"><x-icon name="plus" /> Buat PO</a>
+            </x-slot:actions>
         @endif
     </x-page-head>
 
@@ -40,7 +44,7 @@
                     Ubah kata pencarian atau statusnya.
                     <x-slot:actions><button type="button" class="btn" wire:click="clearFilters">Tampilkan semua</button></x-slot:actions>
                 @else
-                    PO dibuat dari permintaan barang yang sudah disetujui.
+                    PO dibuat dari permintaan barang yang sudah disetujui. Belanja kecil di toko dicatat sebagai beli tunai.
                 @endif
             </x-empty>
         @else
@@ -51,7 +55,7 @@
                         <tr wire:key="order-{{ $order->id }}">
                             <td>
                                 <a href="{{ route('procurement.orders.show', [$project, $order]) }}" class="link">{{ $order->number }}</a>
-                                <span class="block text-sm text-muted">{{ $order->vendor->name }}</span>
+                                <span class="block text-sm text-muted">{{ $order->vendor->name }}{{ $order->type === PurchaseOrderType::Direct ? ', beli tunai' : '' }}</span>
                             </td>
                             <td data-label="Tanggal"><span>{{ $order->ordered_on->translatedFormat('j M Y') }}@if ($order->isLate())<span class="flag block text-sm">Terlambat dikirim</span>@endif</span></td>
                             <td data-label="Barang">{{ $order->items_count }} jenis</td>

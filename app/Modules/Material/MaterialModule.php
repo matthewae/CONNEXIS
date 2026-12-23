@@ -3,6 +3,7 @@
 namespace App\Modules\Material;
 
 use App\Core\ModuleRegistry\ModuleDefinition;
+use App\Core\ModuleRegistry\NavItem;
 
 final class MaterialModule extends ModuleDefinition
 {
@@ -29,5 +30,12 @@ final class MaterialModule extends ModuleDefinition
     public function dependencies(): array
     {
         return ['procurement', 'inventory'];
+    }
+
+    public function navigation(): array
+    {
+        return [
+            new NavItem('Buku Material', 'material.ledger', 'inventory.view', 'package'),
+        ];
     }
 }

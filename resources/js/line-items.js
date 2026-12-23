@@ -54,8 +54,13 @@ export default ({ source, id = 'item_id', blank = {} }) => ({
         return this.lines.some((line) => String(line[id]) === String(optionId));
     },
 
+    /** A suggested quantity is selected, so that typing replaces it. */
     focusOn(index) {
-        this.$nextTick(() => this.$root.querySelector(`[data-row="${index}"] [data-first]`)?.focus());
+        this.$nextTick(() => {
+            const input = this.$root.querySelector(`[data-row="${index}"] [data-first]`);
+            input?.focus();
+            input?.select();
+        });
     },
 
     unit(line) {

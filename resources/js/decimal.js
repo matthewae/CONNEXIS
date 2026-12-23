@@ -28,7 +28,8 @@ export function format(value, maxDecimals = 4) {
     return `${rounded < 0n ? '-' : ''}${whole}${fraction ? `,${fraction}` : ''}`;
 }
 
-export const rupiah = (value) => `${value < 0n ? '-' : ''}Rp${format(value < 0n ? -value : value, 2)}`;
+/** Whole amounts without decimals, and all others with two of them, like the server. */
+export const rupiah = (value) => `${value < 0n ? '-' : ''}Rp${format(value < 0n ? -value : value, 2).replace(/,\d$/, '$&0')}`;
 
 /**
  * Division that rounds halves away from zero, like the server.

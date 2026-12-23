@@ -3,7 +3,6 @@
 namespace App\Modules\Procurement\Livewire;
 
 use App\Core\Catalog\Models\Vendor;
-use App\Core\Catalog\ReferencePrices;
 use App\Core\Projects\Models\Project;
 use App\Core\Settings\Settings;
 use App\Core\Support\IndonesianNumber;
@@ -13,9 +12,8 @@ use App\Modules\Procurement\Actions\SavePurchaseOrder;
 use App\Modules\Procurement\Models\PurchaseOrder;
 use App\Modules\Procurement\Models\PurchaseOrderItem;
 use App\Modules\Procurement\PurchaseOrderType;
-use App\Modules\Procurement\Queries\OrderableLines;
+use App\Modules\Procurement\Queries\PurchaseOptions;
 use App\Modules\Procurement\TaxMode;
-use Brick\Math\BigDecimal;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -48,7 +46,7 @@ class OrderForm extends Component
     /** @var list<array{key: string, requisition_item_id: string, unit_id: string, quantity: string, unit_price: string, discount_rate: string, notes: string}> */
     public array $lines = [];
 
-    public function mount(OrderableLines $orderable, Project $project, ?PurchaseOrder $order = null): void
+    public function mount(PurchaseOptions $purchasable, Project $project, ?PurchaseOrder $order = null): void
     {
         $this->ensureAllowed($project);
 
@@ -63,7 +61,7 @@ class OrderForm extends Component
 
         $this->ordered_on = today()->toDateString();
         $this->delivery_address = (string) $project->location;
-        $this->startFromRequisition($orderable, request()->integer('permintaan'));
+        $this->startFromRequisition($purchasable, request()->integer('permintaan'));
     }
 
     public function save(SavePurchaseOrder $save, bool $submit = false): void
@@ -115,12 +113,12 @@ class OrderForm extends Component
         $this->redirectRoute('procurement.orders.show', [$this->project, $order]);
     }
 
-    public function render(OrderableLines $orderable, Settings $settings): View
+    public function render(PurchaseOptions $purchasable, Settings $settings): View
     {
         $this->ensureAllowed($this->project);
 
         return view('procurement::orders.form', [
-            'options' => $this->withPrices($orderable->options($this->project, $this->order?->id)),
+            'options' => $purchasable->requested($this->project, $this->order?->id),
             'vendors' => Vendor::query()
                 ->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $this->order?->vendor_id))
                 ->orderBy('name')
@@ -162,9 +160,9 @@ class OrderForm extends Component
     /**
      * Opened from a request: everything that is still to be bought for it is already filled in.
      */
-    private function startFromRequisition(OrderableLines $orderable, int $requisitionId): void
+    private function startFromRequisition(PurchaseOptions $purchasable, int $requisitionId): void
     {
-        foreach ($this->withPrices($orderable->options($this->project)) as $option) {
+        foreach ($purchasable->requested($this->project) as $option) {
             if ($option['requisition_id'] === $requisitionId) {
                 $this->lines[] = [
                     'key' => "requested-{$option['id']}",
@@ -175,23 +173,5 @@ class OrderForm extends Component
                 ];
             }
         }
-    }
-
-    /**
-     * Suggest the reference price of the catalog, converted to the unit of the request.
-     *
-     * @param  list<array<string, mixed>>  $options
-     * @return list<array<string, mixed>>
-     */
-    private function withPrices(array $options): array
-    {
-        $prices = app(ReferencePrices::class)->for(array_column($options, 'item_id'), $this->project, today());
-
-        return array_map(function (array $option) use ($prices): array {
-            $price = $prices[$option['item_id']] ?? null;
-            $option['defaults']['unit_price'] = $price === null ? '' : IndonesianNumber::format(BigDecimal::of($price)->multipliedBy($option['factor']), 2);
-
-            return $option;
-        }, $options);
     }
 }

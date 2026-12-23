@@ -120,6 +120,14 @@ class PurchaseOrder extends Model implements Approvable, Attachable
     }
 
     /**
+     * @return HasMany<GoodsReceipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(GoodsReceipt::class)->orderBy('id');
+    }
+
+    /**
      * The vendor promised a date that has passed.
      */
     public function isLate(): bool

@@ -69,6 +69,8 @@ class OrderShow extends Component
             'canClose' => $canManage && $status === PurchaseOrderStatus::PartiallyReceived,
             'canCancel' => $canManage && $isOrder && ($status->isEditable() || $status === PurchaseOrderStatus::Approved),
             'canPrint' => $canSeePrices && $isOrder && $status->isIssued() && $user->can('procurement.orders.export', $this->project),
+            'receipts' => $this->order->receipts()->get(),
+            'canReceive' => $status->isReceivable() && $user->can('inventory.manage', $this->project),
             'isCompanyUnnamed' => $company->name() === '',
             'isOrder' => $isOrder,
         ])->title($this->order->number);

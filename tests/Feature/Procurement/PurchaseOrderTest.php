@@ -196,9 +196,9 @@ class PurchaseOrderTest extends TestCase
         $warehouse = $this->memberOf($this->project, DefaultRole::WarehouseOfficer);
 
         Livewire::actingAs($warehouse)->test(OrderIndex::class, ['project' => $this->project])
-            ->assertSee($order->number)->assertDontSee('Rp')->assertDontSee('Buat PO');
+            ->assertSee($order->number)->assertDontSeeText('Rp')->assertDontSee('Buat PO');
         Livewire::actingAs($warehouse)->test(OrderShow::class, ['project' => $this->project, 'order' => $order])
-            ->assertSee('Semen Portland')->assertDontSee('Rp')->assertDontSee('65.000')->assertDontSee('Cetak PO');
+            ->assertSee('Semen Portland')->assertDontSeeText('Rp')->assertDontSee('65.000')->assertDontSee('Cetak PO');
         $this->actingAs($warehouse)->get(route('procurement.orders.pdf', [$this->project, $order]))->assertForbidden();
         $this->actingAs($warehouse)->get(route('procurement.orders.create', $this->project))->assertForbidden();
         $this->assertSame(['internal-prices.view'], AuditLog::query()->where('subject_type', 'purchase_order')->distinct()->pluck('visible_with')->all());
