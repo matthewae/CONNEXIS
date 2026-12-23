@@ -55,7 +55,7 @@ final class ChangeDocument
     }
 
     /**
-     * An approved document needs approval again after its file changed.
+     * An approved document needs approval again after its file changed. An attachment stays one.
      */
     public function addVersion(User $actor, Document $document, UploadedFile $file, string $note): Document
     {
@@ -70,7 +70,7 @@ final class ChangeDocument
 
             $number = (int) $document->versions()->max('version') + 1;
             $version = $attach($document, $number);
-            $document->update(['status' => DocumentStatus::Draft]);
+            $document->update(['status' => $document->status === DocumentStatus::Attached ? DocumentStatus::Attached : DocumentStatus::Draft]);
             $document->recordAudit('version_added', after: ['version' => $number, 'file' => $version->original_name], note: $note);
 
             return $document;
@@ -108,7 +108,9 @@ final class ChangeDocument
             }
 
             if (! $this->access->canVoid($actor, $document)) {
-                throw new BusinessRuleViolation('Dokumen yang sudah disetujui hanya bisa dibatalkan oleh pengelola proyek.');
+                throw new BusinessRuleViolation($document->status === DocumentStatus::Attached
+                    ? 'Dokumen ini lampiran sebuah transaksi. Lepaskan dari halaman transaksinya.'
+                    : 'Dokumen yang sudah disetujui hanya bisa dibatalkan oleh pengelola proyek.');
             }
 
             $document->update(['status' => DocumentStatus::Voided]);

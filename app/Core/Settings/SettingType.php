@@ -35,7 +35,7 @@ enum SettingType
             self::TimeRange => ['value' => ['required', self::TIME], 'until' => ['required', self::TIME]],
             self::Weekday, self::Choice => ['value' => ['required', 'in:'.implode(',', array_keys($this->options($setting)))]],
             self::YesNo => ['value' => ['required', 'in:0,1']],
-            self::Text => ['value' => ['required', 'string', 'max:120', ...$setting->rules]],
+            self::Text => ['value' => [$setting->default === '' ? 'nullable' : 'required', 'string', 'max:120', ...$setting->rules]],
         };
     }
 
@@ -78,7 +78,7 @@ enum SettingType
             self::TimeRange => self::writeTime($value['from']).' sampai '.self::writeTime($value['until']),
             self::Weekday, self::Choice => $this->options($setting)[$value],
             self::YesNo => $value ? 'Ya' : 'Tidak',
-            self::Text => (string) $value,
+            self::Text => (string) $value === '' ? 'Belum diisi' : (string) $value,
         };
     }
 

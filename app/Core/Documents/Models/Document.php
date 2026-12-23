@@ -37,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property-read Project $project
  * @property-read User $author
  * @property-read DocumentVersion $latestVersion
+ * @property-read ?Attachment $attachment
  */
 #[Fillable(['project_id', 'number', 'title', 'category', 'confidentiality', 'reference_number', 'document_date', 'status', 'created_by'])]
 #[UseFactory(DocumentFactory::class)]
@@ -96,6 +97,16 @@ class Document extends Model implements Approvable
     public function approvalRequests(): MorphMany
     {
         return $this->morphMany(ApprovalRequest::class, 'approvable');
+    }
+
+    /**
+     * The transaction this document belongs to, if any.
+     *
+     * @return HasOne<Attachment, $this>
+     */
+    public function attachment(): HasOne
+    {
+        return $this->hasOne(Attachment::class);
     }
 
     public function approvalType(): string

@@ -4,7 +4,17 @@ namespace App\Modules\Procurement;
 
 use App\Core\Access\DefaultRole;
 use App\Core\Access\PermissionGroup;
+use App\Core\Approval\ApprovalType;
+use App\Core\Approval\Events\ApprovalCompleted;
+use App\Core\Catalog\Events\ItemCountingChanging;
 use App\Core\ModuleRegistry\ModuleDefinition;
+use App\Core\ModuleRegistry\NavItem;
+use App\Core\Settings\SettingDefinition;
+use App\Core\Settings\SettingType;
+use App\Modules\Procurement\Listeners\ApplyApproval;
+use App\Modules\Procurement\Listeners\KeepItemCounting;
+use App\Modules\Procurement\Models\PurchaseOrder;
+use App\Modules\Procurement\Models\Requisition;
 
 final class ProcurementModule extends ModuleDefinition
 {
@@ -54,6 +64,7 @@ final class ProcurementModule extends ModuleDefinition
                 ],
                 manage: [
                     DefaultRole::CompanyAdministrator,
+                    DefaultRole::ProjectManager,
                     DefaultRole::SiteSupervisor,
                     DefaultRole::ProcurementOfficer,
                     DefaultRole::WarehouseOfficer,
@@ -85,6 +96,58 @@ final class ProcurementModule extends ModuleDefinition
                     DefaultRole::FinanceOfficer,
                 ],
             ),
+        ];
+    }
+
+    public function approvalTypes(): array
+    {
+        return [
+            new ApprovalType(Requisition::APPROVAL_TYPE, 'Permintaan barang', 'procurement.requests.approve', [DefaultRole::ProjectManager]),
+            new ApprovalType(PurchaseOrder::APPROVAL_TYPE, 'Pesanan pembelian (PO)', 'procurement.orders.approve', [DefaultRole::ProjectManager, DefaultRole::FinanceOfficer]),
+        ];
+    }
+
+    public function settings(): array
+    {
+        return [
+            new SettingDefinition(
+                key: 'procurement.tax.rate',
+                group: 'Pembelian',
+                label: 'Tarif PPN',
+                type: SettingType::Percentage,
+                default: '12',
+                hint: 'Dipakai pada PO dan pembelian tunai yang dikenai PPN, sesuai tanggalnya.',
+            ),
+            new SettingDefinition(
+                key: 'procurement.tax.portion',
+                group: 'Pembelian',
+                label: 'Dasar pengenaan PPN',
+                type: SettingType::Choice,
+                default: '11/12',
+                hint: 'Dengan tarif 12% dan dasar 11/12, PPN yang dibayar sama dengan 11% dari harga.',
+                options: ['11/12' => '11/12 dari harga', '1/1' => 'Seluruh harga'],
+            ),
+        ];
+    }
+
+    public function navigation(): array
+    {
+        return [
+            new NavItem('Permintaan barang', 'procurement.requisitions.index', 'procurement.requests.view', 'clipboard', ['procurement.requisitions.*']),
+            new NavItem('Pembelian', 'procurement.orders.index', 'procurement.orders.view', 'cart', ['procurement.orders.*']),
+        ];
+    }
+
+    public function morphMap(): array
+    {
+        return ['requisition' => Requisition::class, 'purchase_order' => PurchaseOrder::class];
+    }
+
+    public function listeners(): array
+    {
+        return [
+            [ApprovalCompleted::class, ApplyApproval::class],
+            [ItemCountingChanging::class, KeepItemCounting::class],
         ];
     }
 }

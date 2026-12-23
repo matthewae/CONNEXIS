@@ -46,16 +46,16 @@ final class Navigation
     {
         $links = [$this->link('Ringkasan proyek', 'crane', 'projects.show', ['projects.show', 'projects.edit'], $project)];
 
-        if ($this->access->allows($user, 'documents.view', $project)) {
-            $links[] = $this->link('Dokumen', 'file', 'projects.documents.index', ['projects.documents.*'], $project);
-        }
-
         foreach ($this->modules->activeModules($project) as $module) {
             foreach ($module->navigation() as $item) {
                 if ($this->access->allows($user, $item->permission, $project)) {
-                    $links[] = $this->link($item->label, $item->icon, $item->route, [$item->route], $project);
+                    $links[] = $this->link($item->label, $item->icon, $item->route, [$item->route, ...$item->currentWhen], $project);
                 }
             }
+        }
+
+        if ($this->access->allows($user, 'documents.view', $project)) {
+            $links[] = $this->link('Dokumen', 'file', 'projects.documents.index', ['projects.documents.*'], $project);
         }
 
         $tabs = $this->settingsTabs($user, $project);

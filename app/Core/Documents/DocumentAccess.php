@@ -51,12 +51,14 @@ final class DocumentAccess
     }
 
     /**
-     * An approved document is evidence, so only those who manage the project may void it.
+     * An approved document is evidence, so only those who manage the project may void it. Attachments are
+     * removed on the page of their transaction.
      */
     public function canVoid(User $user, Document $document): bool
     {
         return $this->canChange($user, $document)
             && $document->status->acceptsNewVersion()
+            && $document->status !== DocumentStatus::Attached
             && ($document->status !== DocumentStatus::Approved || $this->access->allows($user, 'projects.manage', $document->project));
     }
 

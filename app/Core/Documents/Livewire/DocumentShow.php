@@ -3,6 +3,7 @@
 namespace App\Core\Documents\Livewire;
 
 use App\Core\Documents\Actions\ChangeDocument;
+use App\Core\Documents\Attachable;
 use App\Core\Documents\DocumentAccess;
 use App\Core\Documents\DocumentConfidentiality;
 use App\Core\Documents\DocumentFileType;
@@ -69,6 +70,7 @@ class DocumentShow extends Component
 
         $versions = $this->document->versions()->with('uploader')->orderByDesc('version')->get();
         $latest = $versions->firstOrFail();
+        $transaction = $this->document->attachment?->attachable;
 
         return view('documents.show', [
             'canChange' => $access->canChange($user, $this->document),
@@ -76,6 +78,8 @@ class DocumentShow extends Component
             'versions' => $versions,
             'readable' => $versions->filter(fn (DocumentVersion $version): bool => $access->canOpenFile($user, $this->document, $version))->modelKeys(),
             'latest' => $latest,
+            'transaction' => $transaction instanceof Attachable ? $transaction : null,
+            'canOpenTransaction' => $transaction instanceof Attachable && $transaction->canBeOpenedBy($user),
             'showsPreview' => $access->canOpenFile($user, $this->document, $latest) && $latest->fileType()->isImage() && $this->document->confidentiality !== DocumentConfidentiality::PersonalData,
             'accept' => DocumentFileType::accept(),
             'maxBytes' => $limit->bytes(),

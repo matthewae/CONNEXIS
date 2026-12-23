@@ -25,6 +25,8 @@ return [
         'approval_flow' => 'alur persetujuan',
         'approval_request' => 'pengajuan',
         'backup' => 'cadangan',
+        'requisition' => 'permintaan barang',
+        'purchase_order' => 'pembelian',
     ],
 
     'actions' => [
@@ -53,6 +55,9 @@ return [
         'backed_up' => 'Membuat :subject',
         'downloaded' => 'Mengunduh :subject',
         'restored' => 'Mengembalikan data dari :subject',
+        'quantities_adjusted' => 'Menyesuaikan jumlah :subject',
+        'line_closed' => 'Menutup sisa barang di :subject',
+        'closed' => 'Menutup :subject',
     ],
 
     'fields' => [
@@ -101,6 +106,18 @@ return [
         'reference_number' => 'Nomor dokumen',
         'version' => 'Versi',
         'file' => 'Berkas',
+        'purpose' => 'Kebutuhan',
+        'needed_on' => 'Dibutuhkan',
+        'lines' => 'Barang',
+        'approved_lines' => 'Jumlah disetujui',
+        'ordered_on' => 'Tanggal pesan',
+        'delivery_on' => 'Tanggal kirim',
+        'delivery_address' => 'Alamat kirim',
+        'terms' => 'Syarat',
+        'discount_amount' => 'Potongan harga',
+        'tax_mode' => 'PPN',
+        'tax_total' => 'Jumlah PPN',
+        'grand_total' => 'Jumlah akhir',
         'steps' => 'Urutan penyetuju',
         'step' => 'Tahap',
     ],

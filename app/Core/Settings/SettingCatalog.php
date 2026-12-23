@@ -25,6 +25,36 @@ final class SettingCatalog
     {
         return [
             new SettingDefinition(
+                key: 'company.name',
+                group: 'Perusahaan',
+                label: 'Nama perusahaan',
+                type: SettingType::Text,
+                default: '',
+                hint: 'Tampil di kepala PO dan laporan.',
+            ),
+            new SettingDefinition(
+                key: 'company.address',
+                group: 'Perusahaan',
+                label: 'Alamat',
+                type: SettingType::Text,
+                default: '',
+            ),
+            new SettingDefinition(
+                key: 'company.contact',
+                group: 'Perusahaan',
+                label: 'Telepon atau email',
+                type: SettingType::Text,
+                default: '',
+            ),
+            new SettingDefinition(
+                key: 'company.tax_number',
+                group: 'Perusahaan',
+                label: 'NPWP',
+                type: SettingType::Text,
+                default: '',
+                hint: 'Dibutuhkan vendor untuk membuat faktur pajak.',
+            ),
+            new SettingDefinition(
                 key: 'numbering.format',
                 group: 'Dokumen',
                 label: 'Format nomor dokumen',

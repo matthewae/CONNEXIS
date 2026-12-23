@@ -22,12 +22,33 @@
         .bad { color: #b3261e; font-weight: bold; }
         .wait { color: #7a5c00; font-weight: bold; }
         .good { color: #0f5a33; }
+        h2 { font-size: 11pt; margin: 16pt 0 3pt; }
+        p { margin: 0 0 8pt; }
+        .number { text-align: right; white-space: nowrap; }
+        th:last-child, td:last-child { padding-right: 0; }
+        .label { color: #556462; font-size: 8.5pt; }
+        .facts { margin-bottom: 14pt; }
+        .facts td { width: 50%; border: 0; padding: 0 12pt 0 0; }
+        .totals { width: 52%; margin-left: 48%; margin-top: 6pt; page-break-inside: avoid; }
+        .totals td { border: 0; padding: 3pt 0; }
+        .totals .grand td { border-top: 1pt solid #0e3a39; font-size: 11pt; font-weight: bold; padding-top: 5pt; }
+        .signatures { margin-top: 28pt; page-break-inside: avoid; }
+        .signatures td { border: 0; }
+        .signatures .space { height: 46pt; }
     </style>
 </head>
 <body>
     <table class="masthead">
         <tr>
-            <td class="brand">CONNEXIS</td>
+            <td class="brand">
+                {{ $company->name() ?: 'CONNEXIS' }}
+                @if ($details = implode(', ', array_filter([$company->address(), $company->contact()])))
+                    <div class="advice" style="font-size: 8.5pt; font-weight: normal">{{ $details }}</div>
+                @endif
+                @if ($company->taxNumber() !== '')
+                    <div class="advice" style="font-size: 8.5pt; font-weight: normal">NPWP {{ $company->taxNumber() }}</div>
+                @endif
+            </td>
             <td class="meta">Dibuat {{ now()->translatedFormat('j F Y, H.i') }}</td>
         </tr>
     </table>

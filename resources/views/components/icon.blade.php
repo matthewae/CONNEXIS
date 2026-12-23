@@ -30,6 +30,8 @@
         'bell' => '<path d="M6 16V11a6 6 0 0112 0v5l1.500 2h-15zM10 20.500h4"/>',
         'file' => '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
         'stamp' => '<path d="M9 13V9.500a3.500 3.500 0 116 0V13M5 17v-1.500A2.500 2.500 0 017.500 13h9a2.500 2.500 0 012.500 2.500V17zM5 20.500h14"/>',
+        'cart' => '<path d="M3 4h2.500l2.200 11h10.300l2-8H6.300"/><circle cx="9" cy="19" r="1.500"/><circle cx="17" cy="19" r="1.500"/>',
+        'print' => '<path d="M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z"/>',
         'store' => '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',
         'boxes' => '<path d="M4 13h7v7H4zM13 13h7v7h-7zM8.500 4h7v7h-7z"/>',
         'percent' => '<path d="M18 6L6 18"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>',

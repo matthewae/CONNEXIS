@@ -58,7 +58,7 @@ class DocumentIndex extends Component
                 ->when(
                     DocumentStatus::tryFrom($this->status),
                     fn ($query, DocumentStatus $status) => $query->where('status', $status),
-                    fn ($query) => $query->where('status', '!=', DocumentStatus::Voided),
+                    fn ($query) => $query->whereNotIn('status', [DocumentStatus::Voided, DocumentStatus::Attached]),
                 )
                 ->latest('id')
                 ->paginate(20),

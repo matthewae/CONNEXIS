@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\Projects\ContractContext;
 use App\Core\Projects\Models\Client;
 use App\Core\Projects\Models\Project;
@@ -31,5 +32,13 @@ class ProjectFactory extends Factory
             'ends_on' => today()->addMonths(5),
             'status' => ProjectStatus::Active,
         ];
+    }
+
+    /**
+     * Use every module, like a project that was created on the screen.
+     */
+    public function withModules(): static
+    {
+        return $this->afterCreating(fn (Project $project) => app(ModuleActivation::class)->activateDefaults($project));
     }
 }

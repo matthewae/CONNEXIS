@@ -5,13 +5,14 @@ namespace App\Core\ModuleRegistry;
 use App\Core\Access\PermissionGroup;
 use App\Core\Approval\ApprovalType;
 use App\Core\Settings\SettingDefinition;
+use Illuminate\Database\Eloquent\Model;
 use ReflectionClass;
 
 /**
  * Describes one module to the application.
  *
- * Core reads routes.php and the Database/Migrations and Resources/views folders next to the class
- * when they exist. A module therefore needs no changes in Core.
+ * Core reads routes.php and the Livewire, Database/Migrations, and Resources/views folders next to the
+ * class when they exist. A module therefore needs no changes in Core.
  */
 abstract class ModuleDefinition
 {
@@ -76,6 +77,37 @@ abstract class ModuleDefinition
      * @return list<NavItem>
      */
     public function navigation(): array
+    {
+        return [];
+    }
+
+    /**
+     * Short names under which records of this module are referred to in the database, so that moving
+     * a class never orphans them.
+     *
+     * @return array<string, class-string<Model>>
+     */
+    public function morphMap(): array
+    {
+        return [];
+    }
+
+    /**
+     * What this module does when something happens in Core or in a module it depends on.
+     *
+     * @return list<array{class-string, class-string}> pairs of event and listener
+     */
+    public function listeners(): array
+    {
+        return [];
+    }
+
+    /**
+     * Classes that fulfil the contracts this module offers to other modules.
+     *
+     * @return array<class-string, class-string>
+     */
+    public function bindings(): array
     {
         return [];
     }

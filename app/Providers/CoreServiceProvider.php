@@ -20,10 +20,12 @@ use App\Core\Navigation\NavigationComposer;
 use App\Core\Projects\CurrentProject;
 use App\Core\Projects\Middleware\EnsureProjectIsVisible;
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\CompanyProfile;
 use App\Core\Settings\SettingCatalog;
 use App\Core\Settings\Settings;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -31,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
+use ReflectionClass;
 
 class CoreServiceProvider extends ServiceProvider
 {
@@ -46,6 +49,12 @@ class CoreServiceProvider extends ServiceProvider
         $this->app->scoped(Settings::class);
         $this->app->scoped(ModuleActivation::class);
         $this->app->scoped(CurrentProject::class);
+
+        foreach ($this->app->make(ModuleRegistry::class)->all() as $module) {
+            foreach ($module->bindings() as $contract => $implementation) {
+                $this->app->bind($contract, $implementation);
+            }
+        }
     }
 
     public function boot(): void
@@ -59,6 +68,7 @@ class CoreServiceProvider extends ServiceProvider
         $this->registerLivewire();
 
         View::composer('components.layouts.app', NavigationComposer::class);
+        View::composer('pdf.layout', fn (ViewContract $view) => $view->with('company', $this->app->make(CompanyProfile::class)));
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -91,7 +101,7 @@ class CoreServiceProvider extends ServiceProvider
     }
 
     /**
-     * Load the routes, migrations, and views that each installed module ships.
+     * Load the routes, pages, migrations, and views that each installed module ships.
      */
     private function registerModules(): void
     {
@@ -100,6 +110,16 @@ class CoreServiceProvider extends ServiceProvider
                 Route::middleware(['web', 'auth', 'project', "module:{$key}"])
                     ->prefix('proyek/{project}')
                     ->group($routes);
+            }
+
+            Relation::morphMap($module->morphMap());
+
+            foreach ($module->listeners() as [$event, $listener]) {
+                Event::listen($event, $listener);
+            }
+
+            if (is_dir($module->path('Livewire'))) {
+                Livewire::addNamespace($key, classNamespace: (new ReflectionClass($module))->getNamespaceName().'\\Livewire');
             }
 
             if (is_dir($migrations = $module->path('Database/Migrations'))) {

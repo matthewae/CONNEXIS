@@ -10,7 +10,7 @@
     @foreach ($tabs as $link)
         <a href="{{ $link->url }}" class="tab-link" @if ($link->isCurrent) aria-current="page" @endif>
             <x-icon :name="$link->icon" />
-            <span class="max-w-full truncate">{{ Str::of($link->label)->replace(['Semua proyek', 'Ringkasan proyek'], ['Proyek', 'Ringkasan']) }}</span>
+            <span class="max-w-full truncate">{{ Str::of($link->label)->replace(['Semua proyek', 'Ringkasan proyek', 'Permintaan barang'], ['Proyek', 'Ringkasan', 'Permintaan']) }}</span>
         </a>
     @endforeach
 

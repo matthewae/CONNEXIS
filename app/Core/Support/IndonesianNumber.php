@@ -43,7 +43,9 @@ final class IndonesianNumber
 
     public static function rupiah(string|int|float|BigDecimal $value): string
     {
-        return 'Rp'.self::format($value, 2);
+        $decimal = BigDecimal::of((string) $value);
+
+        return ($decimal->isNegative() ? '-' : '').'Rp'.self::format($decimal->abs(), 2);
     }
 
     /**

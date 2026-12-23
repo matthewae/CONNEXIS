@@ -7,6 +7,7 @@ use App\Core\Catalog\ItemTracking;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property bool $is_active
  * @property-read ItemCategory $category
  * @property-read Unit $unit
+ * @property-read Collection<int, ItemUnitConversion> $conversions
  */
 #[Fillable(['code', 'name', 'item_category_id', 'unit_id', 'tracking', 'specification', 'is_active'])]
 #[UseFactory(ItemFactory::class)]
@@ -78,6 +80,16 @@ class Item extends Model
     public function prices(): HasMany
     {
         return $this->hasMany(ItemPrice::class);
+    }
+
+    /**
+     * How many base units one of the given unit contains, or null when the item is not sold in that unit.
+     */
+    public function factorOf(int $unitId): ?string
+    {
+        return $unitId === $this->unit_id
+            ? '1.0000'
+            : $this->conversions->firstWhere('unit_id', $unitId)?->factor;
     }
 
     public function auditLabel(): string

@@ -27,7 +27,8 @@ final class DocumentFiles
     public const FOLDER = 'documents';
 
     /**
-     * Store the file, then run the database work in a transaction. The file is removed again when that fails.
+     * Store the file, then run the database work in a transaction. The file is removed again when that
+     * fails, or when a transaction around this one fails later.
      *
      * @param  Closure(Closure(Document, int): DocumentVersion): Document  $work  receives a callback that attaches the file as a version
      */
@@ -43,16 +44,20 @@ final class DocumentFiles
         }
 
         try {
-            $document = DB::transaction(fn (): Document => $work(fn (Document $document, int $version): DocumentVersion => $document->versions()->create([
-                'version' => $version,
-                'path' => $path,
-                'original_name' => Str::limit(basename($file->getClientOriginalName()), 250, ''),
-                'mime_type' => $type->mimeType(),
-                'size' => Storage::disk(self::DISK)->size($path),
-                'checksum' => hash_file('sha256', Storage::disk(self::DISK)->path($path)),
-                'note' => $note,
-                'uploaded_by' => $actor->id,
-            ])));
+            $document = DB::transaction(function () use ($actor, $file, $note, $work, $type, $path): Document {
+                DB::afterRollBack(fn () => Storage::disk(self::DISK)->delete($path));
+
+                return $work(fn (Document $document, int $version): DocumentVersion => $document->versions()->create([
+                    'version' => $version,
+                    'path' => $path,
+                    'original_name' => Str::limit(basename($file->getClientOriginalName()), 250, ''),
+                    'mime_type' => $type->mimeType(),
+                    'size' => Storage::disk(self::DISK)->size($path),
+                    'checksum' => hash_file('sha256', Storage::disk(self::DISK)->path($path)),
+                    'note' => $note,
+                    'uploaded_by' => $actor->id,
+                ]));
+            });
         } catch (Throwable $exception) {
             Storage::disk(self::DISK)->delete($path);
 
@@ -61,13 +66,17 @@ final class DocumentFiles
 
         // Livewire keeps its copy for a day, which is too long for identity cards.
         if ($file instanceof TemporaryUploadedFile) {
-            Storage::disk(FileUploadConfiguration::disk())->delete([
-                $temporaryPath = FileUploadConfiguration::path($file->getFilename(), false),
-                "{$temporaryPath}.json",
-            ]);
+            DB::afterCommit(fn () => $this->deleteTemporary($file));
         }
 
         return $document;
+    }
+
+    private function deleteTemporary(TemporaryUploadedFile $file): void
+    {
+        $path = FileUploadConfiguration::path($file->getFilename(), false);
+
+        Storage::disk(FileUploadConfiguration::disk())->delete([$path, "{$path}.json"]);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Core\Catalog\Actions;
 
+use App\Core\Catalog\Events\ItemCountingChanging;
 use App\Core\Catalog\Models\Item;
 use App\Core\Catalog\Models\ItemCategory;
 use App\Core\Catalog\Models\ItemUnitConversion;
@@ -29,6 +30,12 @@ final class SaveItem
 
             if ($item->exists && $item->unit_id !== $data['unit_id'] && $item->prices()->exists()) {
                 throw new BusinessRuleViolation('Satuan dasar tidak bisa diganti karena barang ini sudah memiliki harga. Buat barang baru dengan satuan yang benar.');
+            }
+
+            $countsDifferently = $item->exists && ($item->unit_id !== $data['unit_id'] || $item->tracking->value !== $data['tracking']);
+
+            if ($countsDifferently) {
+                ItemCountingChanging::dispatch($item);
             }
 
             $data['code'] ??= $item->code ?? $this->newCode($data['item_category_id']);

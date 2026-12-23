@@ -16,17 +16,17 @@ return [
     |
     | Adding a class here installs the module. Which modules are active is
     | stored in the database and changed from the Modul menu and the page
-    | of each project.
+    | of each project. The menu of a project follows this order.
     |
     */
 
     'installed' => [
+        ProcurementModule::class,
+        InventoryModule::class,
         MaterialModule::class,
         WorkforceModule::class,
         EquipmentModule::class,
         LogisticsModule::class,
-        ProcurementModule::class,
-        InventoryModule::class,
     ],
 
 ];

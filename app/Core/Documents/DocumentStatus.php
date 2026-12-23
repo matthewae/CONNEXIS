@@ -10,6 +10,9 @@ enum DocumentStatus: string
     case Rejected = 'rejected';
     case Voided = 'voided';
 
+    /** Belongs to a transaction, which has an approval of its own. */
+    case Attached = 'attached';
+
     public function label(): string
     {
         return match ($this) {
@@ -18,6 +21,7 @@ enum DocumentStatus: string
             self::Approved => 'Disetujui',
             self::Rejected => 'Ditolak',
             self::Voided => 'Dibatalkan',
+            self::Attached => 'Lampiran transaksi',
         };
     }
 
@@ -27,7 +31,7 @@ enum DocumentStatus: string
             self::Pending => 'wait',
             self::Approved => 'good',
             self::Rejected => 'bad',
-            self::Draft, self::Voided => 'flat',
+            self::Draft, self::Voided, self::Attached => 'flat',
         };
     }
 
@@ -41,6 +45,6 @@ enum DocumentStatus: string
 
     public function acceptsNewVersion(): bool
     {
-        return $this->isOpen() || $this === self::Approved;
+        return $this->isOpen() || $this === self::Approved || $this === self::Attached;
     }
 }

@@ -1,0 +1,110 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Core\Approval\Actions\DecideApproval;
+use App\Core\Approval\Approvable;
+use App\Core\Approval\Models\ApprovalRequest;
+use App\Core\Catalog\Models\Item;
+use App\Core\Catalog\Models\Vendor;
+use App\Core\Projects\Models\Project;
+use App\Models\User;
+use App\Modules\Procurement\Actions\SavePurchaseOrder;
+use App\Modules\Procurement\Actions\SaveRequisition;
+use App\Modules\Procurement\Models\PurchaseOrder;
+use App\Modules\Procurement\Models\Requisition;
+use App\Modules\Procurement\TaxMode;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Seeder;
+
+/**
+ * Sample requests and purchases in one project. They go through the same actions as on the screen.
+ */
+class MaterialDemoSeeder extends Seeder
+{
+    private Project $project;
+
+    private User $supervisor;
+
+    private User $officer;
+
+    private User $manager;
+
+    private User $finance;
+
+    public function run(): void
+    {
+        if (Requisition::query()->exists()) {
+            return;
+        }
+
+        $this->project = Project::query()->where('code', 'RUKO-TS')->firstOrFail();
+        $this->supervisor = $this->user('pengawas');
+        $this->officer = $this->user('pengadaan');
+        $this->manager = $this->user('manajer');
+        $this->finance = $this->user('keuangan');
+
+        $columns = $this->requisition('Pengecoran kolom lantai 1', 3, ['Semen Portland 50 kg' => '400', 'Besi beton ulir D13, 12 m' => '180', 'Pasir cor' => '25']);
+        $this->approve($columns);
+        $this->approve($this->order($columns, ['Semen Portland 50 kg' => ['250', '66500'], 'Besi beton ulir D13, 12 m' => ['180', '141000']], TaxMode::Exclusive, '250000'));
+        $this->approve($this->order($columns, ['Semen Portland 50 kg' => ['150', '67000'], 'Pasir cor' => ['25', '310000']], TaxMode::None));
+
+        $this->approve($this->requisition('Bekisting balok lantai 2', 2, ['Paku 7 cm' => '30']));
+        $this->requisition('Pasangan dinding lantai 1', 9, ['Semen Portland 50 kg' => '120', 'Pasir cor' => '12']);
+    }
+
+    /**
+     * @param  array<string, string>  $quantities  per item name
+     */
+    private function requisition(string $purpose, int $neededInDays, array $quantities): Requisition
+    {
+        $lines = [];
+
+        foreach ($quantities as $name => $quantity) {
+            $item = Item::query()->where('name', $name)->firstOrFail();
+            $lines[] = ['item_id' => $item->id, 'unit_id' => $item->unit_id, 'quantity' => $quantity, 'notes' => null];
+        }
+
+        return app(SaveRequisition::class)->handle($this->supervisor, $this->project, null, [
+            'purpose' => $purpose, 'needed_on' => today()->addDays($neededInDays)->toDateString(), 'notes' => null,
+        ], $lines, submit: true);
+    }
+
+    /**
+     * @param  array<string, array{string, string}>  $purchases  quantity and unit price per item name
+     */
+    private function order(Requisition $requisition, array $purchases, TaxMode $taxMode, string $discount = '0'): PurchaseOrder
+    {
+        $lines = [];
+
+        foreach ($purchases as $name => [$quantity, $price]) {
+            $requested = $requisition->items()->whereRelation('item', 'name', $name)->firstOrFail();
+            $lines[] = ['requisition_item_id' => $requested->id, 'unit_id' => $requested->unit_id, 'quantity' => $quantity, 'unit_price' => $price, 'discount_rate' => '0', 'notes' => null];
+        }
+
+        return app(SavePurchaseOrder::class)->handle($this->officer, $this->project, null, [
+            'vendor_id' => Vendor::query()->where('name', 'TB Contoh Jaya')->firstOrFail()->id,
+            'ordered_on' => today()->toDateString(), 'delivery_on' => today()->addDays(2)->toDateString(), 'delivery_address' => 'Bekasi',
+            'terms' => 'Dibayar 14 hari setelah barang diterima lengkap.', 'tax_mode' => $taxMode, 'discount_amount' => $discount,
+        ], $lines, submit: true);
+    }
+
+    /**
+     * Let every step of the flow approve.
+     */
+    private function approve(Model&Approvable $subject): void
+    {
+        $request = ApprovalRequest::query()->whereMorphedTo('approvable', $subject)->latest('id')->firstOrFail();
+
+        foreach ([$this->manager, $this->finance] as $index => $approver) {
+            if ($index < count($request->steps)) {
+                app(DecideApproval::class)->approve($approver, $request->id, $index + 1);
+            }
+        }
+    }
+
+    private function user(string $name): User
+    {
+        return User::query()->where('email', "{$name}@connexis.test")->firstOrFail();
+    }
+}

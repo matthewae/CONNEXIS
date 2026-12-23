@@ -77,7 +77,20 @@
             @endif
         </div>
 
-        <livewire:approvals::approval-panel :subject="$document" />
+        @if ($transaction)
+            <x-panel title="Lampiran transaksi">
+                <div class="px-[18px] py-4">
+                    <p class="text-muted">Berkas ini bukti untuk</p>
+                    @if ($canOpenTransaction)
+                        <a href="{{ $transaction->attachmentUrl() }}" class="link">{{ $transaction->attachmentLabel() }}</a>
+                    @else
+                        <p style="font-weight: 600">{{ $transaction->attachmentLabel() }}</p>
+                    @endif
+                </div>
+            </x-panel>
+        @elseif ($document->status !== App\Core\Documents\DocumentStatus::Attached)
+            <livewire:approvals::approval-panel :subject="$document" />
+        @endif
     </div>
 
     @if ($canChange && $document->status->acceptsNewVersion())

@@ -51,6 +51,7 @@ class DemoSeeder extends Seeder
         $manager = $this->account('Bagus Setiawan', 'manajer@connexis.test');
         $supervisor = $this->account('Yusuf Anwar', 'pengawas@connexis.test');
         $warehouse = $this->account('Dewi Lestari', 'gudang@connexis.test');
+        $officer = $this->account('Rizky Maulana', 'pengadaan@connexis.test');
 
         $shophouses = $this->project($owner, 'RUKO-TS', 'Ruko Taman Sari Blok C', ContractContext::Private,
             Client::query()->firstOrCreate(['name' => 'PT Contoh Graha Mandiri'], ['type' => ClientType::Private, 'contact_name' => 'Ibu Ratna', 'phone' => '021 555 0101']),
@@ -68,6 +69,7 @@ class DemoSeeder extends Seeder
             [$shophouses, $manager, DefaultRole::ProjectManager],
             [$shophouses, $supervisor, DefaultRole::SiteSupervisor],
             [$shophouses, $warehouse, DefaultRole::WarehouseOfficer],
+            [$shophouses, $officer, DefaultRole::ProcurementOfficer],
             [$school, $manager, DefaultRole::ProjectManager],
         ] as [$project, $user, $role]) {
             ProjectMember::query()->firstOrCreate([
@@ -86,6 +88,8 @@ class DemoSeeder extends Seeder
         if (Document::query()->doesntExist()) {
             $this->documents($shophouses, $owner, $manager, $supervisor);
         }
+
+        $this->call(MaterialDemoSeeder::class);
     }
 
     /**
@@ -126,7 +130,7 @@ class DemoSeeder extends Seeder
                 'tracking' => ItemTracking::Quantity->value,
                 'specification' => null,
                 'is_active' => true,
-            ], []);
+            ], $unit === 'sak' ? [Unit::query()->where('symbol', 'ton')->firstOrFail()->id => '20'] : []);
             app(SetItemPrice::class)->handle($owner, $item, $price, today()->subMonths(3)->startOfMonth(), $vendors[$vendor]);
         }
 

@@ -5,25 +5,20 @@ namespace App\Core\Documents\Actions;
 use App\Core\Access\AccessControl;
 use App\Core\Documents\DocumentCategory;
 use App\Core\Documents\DocumentConfidentiality;
-use App\Core\Documents\DocumentFiles;
+use App\Core\Documents\DocumentRegister;
 use App\Core\Documents\DocumentStatus;
 use App\Core\Documents\Models\Document;
-use App\Core\Numbering\DocumentNumberer;
 use App\Core\Projects\Models\Project;
 use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
-use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 
 final class UploadDocument
 {
-    private const NUMBER_CODE = 'DOK';
-
     public function __construct(
         private readonly AccessControl $access,
-        private readonly DocumentFiles $files,
-        private readonly DocumentNumberer $numberer,
+        private readonly DocumentRegister $register,
     ) {}
 
     /**
@@ -39,17 +34,6 @@ final class UploadDocument
             throw new BusinessRuleViolation('KTP dan data pekerja selalu disimpan sebagai data pribadi.');
         }
 
-        return $this->files->store($actor, $file, null, function (Closure $attach) use ($actor, $project, $data): Document {
-            $document = Document::query()->create([
-                ...$data,
-                'project_id' => $project->id,
-                'number' => $this->numberer->next(self::NUMBER_CODE, $project, today()),
-                'status' => DocumentStatus::Draft,
-                'created_by' => $actor->id,
-            ]);
-            $attach($document, 1);
-
-            return $document;
-        });
+        return $this->register->add($actor, $project, $data, DocumentStatus::Draft, $file);
     }
 }
