@@ -94,6 +94,14 @@ final class Navigation
             $links[] = $this->link('Vendor', 'store', 'vendors.index', ['vendors.*'], section: 'Data induk');
         }
 
+        foreach ($this->modules->enabledModules() as $module) {
+            foreach ($module->companyNavigation() as $item) {
+                if ($this->access->allowsAnywhere($user, $item->permission)) {
+                    $links[] = $this->link($item->label, $item->icon, $item->route, [$item->route, ...$item->currentWhen], section: 'Data induk');
+                }
+            }
+        }
+
         $restricted = [
             ['clients.view', 'Pemberi kerja', 'building', 'clients.index', ['clients.*'], 'Data induk'],
             ['users.view', 'Pengguna', 'people', 'users.index', ['users.*'], 'Administrasi'],

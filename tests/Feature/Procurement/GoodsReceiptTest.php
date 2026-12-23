@@ -8,7 +8,7 @@ use App\Core\Catalog\Models\Item;
 use App\Core\Catalog\Models\Unit;
 use App\Core\Documents\Actions\ManageAttachments;
 use App\Core\Documents\AttachmentKind;
-use App\Core\Documents\DocumentFiles;
+use App\Core\Documents\PrivateFiles;
 use App\Core\Projects\Models\Project;
 use App\Core\Settings\Actions\ChangeSetting;
 use App\Core\Support\BusinessRuleViolation;
@@ -50,7 +50,7 @@ class GoodsReceiptTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake(DocumentFiles::DISK);
+        Storage::fake(PrivateFiles::DISK);
         $this->project = Project::factory()->withModules()->create();
         $this->keeper = $this->memberOf($this->project, DefaultRole::WarehouseOfficer);
         $this->manager = $this->memberOf($this->project, DefaultRole::ProjectManager);

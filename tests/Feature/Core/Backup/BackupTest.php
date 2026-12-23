@@ -5,11 +5,13 @@ namespace Tests\Feature\Core\Backup;
 use App\Core\Backup\BackupArchive;
 use App\Core\Backup\BackupStore;
 use App\Core\Documents\Models\Document;
+use App\Core\Documents\PersonalFiles;
 use App\Core\Projects\Models\Client;
 use App\Core\System\SystemTasks;
 use App\Core\System\TaskName;
 use App\Models\User;
 use Database\Seeders\AccessSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -173,6 +175,9 @@ class BackupTest extends TestCase
         config(['backup.remote_disk' => 'luar']);
         $versions = Document::factory()->count(2)->create()->map(fn (Document $document) => $document->latestVersion);
         $versions->each(fn ($version) => Storage::disk('local')->put($version->path, "isi {$version->id}"));
+        $owner = User::factory()->create();
+        $card = app(PersonalFiles::class)->add($owner, $owner, 'identity_card', 'KTP', UploadedFile::fake()->image('ktp.jpg'));
+        $sealedCard = Storage::disk('local')->get($card->path);
 
         $this->artisan('connexis:backup', ['--berkas' => true])->assertSuccessful();
         $this->travel(1)->day();
@@ -182,12 +187,13 @@ class BackupTest extends TestCase
         $this->assertCount(1, $archives);
         $this->assertCount(3, Storage::disk('luar')->files());
 
-        Storage::disk('local')->delete($versions[0]->path);
+        Storage::disk('local')->delete([$versions[0]->path, $card->path]);
         Storage::disk('local')->put($versions[1]->path, 'lebih baru');
         $this->artisan('connexis:restore', ['arsip' => Storage::disk('luar')->path($archives[0])])->assertSuccessful();
 
         $this->assertSame("isi {$versions[0]->id}", Storage::disk('local')->get($versions[0]->path));
         $this->assertSame('lebih baru', Storage::disk('local')->get($versions[1]->path));
+        $this->assertSame($sealedCard, Storage::disk('local')->get($card->path));
     }
 
     public function test_a_backup_without_password_never_leaves_the_hosting(): void

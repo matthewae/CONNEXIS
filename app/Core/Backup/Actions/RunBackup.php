@@ -6,8 +6,9 @@ use App\Core\Backup\BackupArchive;
 use App\Core\Backup\BackupConnection;
 use App\Core\Backup\BackupStore;
 use App\Core\Backup\DatabaseDump;
-use App\Core\Documents\DocumentFiles;
 use App\Core\Documents\Models\DocumentVersion;
+use App\Core\Documents\Models\PersonalFile;
+use App\Core\Documents\PrivateFiles;
 use App\Core\Support\BusinessRuleViolation;
 use App\Core\System\AppVersion;
 use App\Core\System\SystemTasks;
@@ -141,19 +142,20 @@ final class RunBackup
     {
         $names = [];
 
-        foreach ($this->batches() as $versions) {
+        foreach ($this->batches() as $files) {
             $path = $this->store->newPath(BackupStore::FILES_PREFIX, $stamp);
 
-            BackupArchive::create($path, $this->store->password(), [...$this->manifest(), 'files' => count($versions)], array_combine(
-                array_map(fn (string $file): string => BackupArchive::FILES.$file, $versions),
-                array_map(fn (string $file): string => Storage::disk(DocumentFiles::DISK)->path($file), $versions),
+            BackupArchive::create($path, $this->store->password(), [...$this->manifest(), 'files' => count($files)], array_combine(
+                array_map(fn (DocumentVersion|PersonalFile $file): string => BackupArchive::FILES.$file->path, $files),
+                array_map(fn (DocumentVersion|PersonalFile $file): string => Storage::disk(PrivateFiles::DISK)->path($file->path), $files),
             ));
+
             $names[] = basename($path);
 
             if ($remote !== null) {
                 try {
                     $this->store->copy($remote, $path);
-                    DocumentVersion::query()->whereKey(array_keys($versions))->update(['backed_up_at' => now()]);
+                    $this->markAsCopied($files);
                 } finally {
                     unlink($path);
                 }
@@ -164,7 +166,7 @@ final class RunBackup
     }
 
     /**
-     * @return list<array<int, string>> paths by the id of the document version, in groups of a manageable size
+     * @return list<non-empty-list<DocumentVersion|PersonalFile>> files without a copy yet, in groups of a manageable size
      */
     private function batches(): array
     {
@@ -172,21 +174,35 @@ final class RunBackup
         $batch = [];
         $bytes = 0;
 
-        foreach (DocumentVersion::query()->whereNull('backed_up_at')->orderBy('id')->lazyById(500) as $version) {
-            if (! Storage::disk(DocumentFiles::DISK)->exists($version->path)) {
-                continue;
-            }
+        foreach ([DocumentVersion::class, PersonalFile::class] as $model) {
+            foreach ($model::query()->whereNull('backed_up_at')->orderBy('id')->lazyById(500) as $file) {
+                if (! Storage::disk(PrivateFiles::DISK)->exists($file->path)) {
+                    continue;
+                }
 
-            if ($batch !== [] && $bytes + $version->size > self::BYTES_PER_ARCHIVE) {
-                $batches[] = $batch;
-                [$batch, $bytes] = [[], 0];
-            }
+                if ($batch !== [] && $bytes + $file->size > self::BYTES_PER_ARCHIVE) {
+                    $batches[] = $batch;
+                    [$batch, $bytes] = [[], 0];
+                }
 
-            $batch[$version->id] = $version->path;
-            $bytes += $version->size;
+                $batch[] = $file;
+                $bytes += $file->size;
+            }
         }
 
         return $batch === [] ? $batches : [...$batches, $batch];
+    }
+
+    /**
+     * @param  non-empty-list<DocumentVersion|PersonalFile>  $files
+     */
+    private function markAsCopied(array $files): void
+    {
+        $versions = array_filter($files, fn (DocumentVersion|PersonalFile $file): bool => $file instanceof DocumentVersion);
+        $personal = array_filter($files, fn (DocumentVersion|PersonalFile $file): bool => $file instanceof PersonalFile);
+
+        DocumentVersion::query()->whereKey(array_column($versions, 'id'))->update(['backed_up_at' => now()]);
+        PersonalFile::query()->whereKey(array_column($personal, 'id'))->update(['backed_up_at' => now()]);
     }
 
     /**

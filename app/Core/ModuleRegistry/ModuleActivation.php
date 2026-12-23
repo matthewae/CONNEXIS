@@ -31,6 +31,14 @@ final class ModuleActivation
         return $this->registry->has($key) && ($this->companyStates[$key] ?? true);
     }
 
+    /**
+     * @return array<string, ModuleDefinition>
+     */
+    public function enabledModules(): array
+    {
+        return array_filter($this->registry->all(), fn (ModuleDefinition $module): bool => $this->isEnabledForCompany($module->key()));
+    }
+
     public function isActive(string $key, Project $project): bool
     {
         return isset($this->activeModules($project)[$key]);

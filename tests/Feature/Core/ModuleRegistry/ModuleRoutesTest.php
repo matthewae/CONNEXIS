@@ -94,6 +94,22 @@ class ModuleRoutesTest extends TestCase
         $this->assertMenuVisibility($supervisor, $project, visible: false);
     }
 
+    public function test_a_company_page_opens_with_a_role_in_any_project_while_the_module_is_enabled(): void
+    {
+        $supervisor = $this->memberOf($this->projectWithSampleModule(), DefaultRole::SiteSupervisor);
+        $this->actingAs($supervisor)->get('/data-contoh')->assertOk()->assertSee('Data semua proyek');
+        $this->actingAs($supervisor)->get('/')->assertSee('Data contoh');
+
+        $keeper = $this->memberOf(Project::factory()->create(), DefaultRole::WarehouseOfficer);
+        $this->actingAs($keeper)->get('/data-contoh')->assertForbidden();
+        $this->actingAs($keeper)->get('/')->assertDontSee('Data contoh');
+
+        $this->app->make(ModuleActivation::class)->setForCompany('sample', false);
+
+        $this->actingAs($supervisor)->get('/data-contoh')->assertNotFound();
+        $this->actingAs($supervisor)->get('/')->assertDontSee('Data contoh');
+    }
+
     private function assertMenuVisibility(User $user, Project $project, bool $visible): void
     {
         $response = $this->actingAs($user)->get("/proyek/{$project->code}")->assertOk();

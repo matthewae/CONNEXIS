@@ -15,6 +15,9 @@ use ReflectionClass;
  *
  * Core reads routes.php and the Livewire, Database/Migrations, and Resources/views folders next to the
  * class when they exist. A module therefore needs no changes in Core.
+ *
+ * Pages in routes.php belong to one project. Pages about data that all projects share, such as the
+ * workers of the company, are in routes.company.php.
  */
 abstract class ModuleDefinition
 {
@@ -79,6 +82,17 @@ abstract class ModuleDefinition
      * @return list<NavItem>
      */
     public function navigation(): array
+    {
+        return [];
+    }
+
+    /**
+     * Menu entries for the pages in routes.company.php. They are displayed to users who hold the
+     * permission for the company or in at least one project.
+     *
+     * @return list<NavItem>
+     */
+    public function companyNavigation(): array
     {
         return [];
     }

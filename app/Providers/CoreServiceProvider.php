@@ -14,6 +14,7 @@ use App\Core\Backup\Console\RestoreCommand;
 use App\Core\Documents\Listeners\ApplyApprovalToDocument;
 use App\Core\Documents\Models\Document;
 use App\Core\ModuleRegistry\Middleware\EnsureModuleIsActive;
+use App\Core\ModuleRegistry\Middleware\EnsureModuleIsEnabled;
 use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\ModuleRegistry\ModuleRegistry;
 use App\Core\Navigation\NavigationComposer;
@@ -96,7 +97,8 @@ class CoreServiceProvider extends ServiceProvider
                 ->allows($user, $ability, $project instanceof Project ? $project : null);
         });
 
-        // The catalog belongs to all projects, so a role in any project is enough to read it.
+        // Data that all projects share can be read with a role in any project: can:anywhere,'catalog.view'.
+        Gate::define('anywhere', fn (User $user, string $permission): bool => $this->app->make(AccessControl::class)->allowsAnywhere($user, $permission));
         Gate::define('open-catalog', fn (User $user): bool => $this->app->make(AccessControl::class)->allowsAnywhere($user, 'catalog.view'));
     }
 
@@ -110,6 +112,10 @@ class CoreServiceProvider extends ServiceProvider
                 Route::middleware(['web', 'auth', 'project', "module:{$key}"])
                     ->prefix('proyek/{project}')
                     ->group($routes);
+            }
+
+            if (! $this->app->routesAreCached() && is_file($routes = $module->path('routes.company.php'))) {
+                Route::middleware(['web', 'auth', "company-module:{$key}"])->group($routes);
             }
 
             Relation::morphMap($module->morphMap());
@@ -141,6 +147,7 @@ class CoreServiceProvider extends ServiceProvider
             EnsureAccountIsActive::class,
             EnsureProjectIsVisible::class,
             EnsureModuleIsActive::class,
+            EnsureModuleIsEnabled::class,
         ]);
 
         Livewire::addNamespace('access', classNamespace: 'App\\Core\\Access\\Livewire');

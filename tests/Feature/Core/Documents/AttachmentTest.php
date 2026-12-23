@@ -6,13 +6,13 @@ use App\Core\Access\DefaultRole;
 use App\Core\Documents\Actions\ManageAttachments;
 use App\Core\Documents\AttachmentKind;
 use App\Core\Documents\DocumentConfidentiality;
-use App\Core\Documents\DocumentFiles;
 use App\Core\Documents\DocumentStatus;
 use App\Core\Documents\Livewire\AttachmentPanel;
 use App\Core\Documents\Livewire\DocumentIndex;
 use App\Core\Documents\Livewire\DocumentShow;
 use App\Core\Documents\Models\Attachment;
 use App\Core\Documents\Models\Document;
+use App\Core\Documents\PrivateFiles;
 use App\Core\Projects\Models\Project;
 use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
@@ -39,7 +39,7 @@ class AttachmentTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake(DocumentFiles::DISK);
+        Storage::fake(PrivateFiles::DISK);
         $this->project = Project::factory()->withModules()->create();
         $this->supervisor = $this->memberOf($this->project, DefaultRole::SiteSupervisor);
         $this->requisition = Requisition::factory()->for($this->project)->withItem()->create();
@@ -62,7 +62,7 @@ class AttachmentTest extends TestCase
 
         $document = $this->requisition->attachments()->firstOrFail()->document;
         $this->assertSame([DocumentStatus::Attached, 'GBR-12', $this->project->id], [$document->status, $document->reference_number, $document->project_id]);
-        Storage::disk(DocumentFiles::DISK)->assertExists($document->latestVersion->path);
+        Storage::disk(PrivateFiles::DISK)->assertExists($document->latestVersion->path);
 
         $this->actingAs($this->supervisor)->get(route('projects.documents.show', [$this->project, $document]))
             ->assertOk()
@@ -152,7 +152,7 @@ class AttachmentTest extends TestCase
             // Expected.
         }
 
-        $this->assertSame([], Storage::disk(DocumentFiles::DISK)->allFiles('documents'));
+        $this->assertSame([], Storage::disk(PrivateFiles::DISK)->allFiles('documents'));
         $this->assertSame(0, Document::query()->count());
     }
 }

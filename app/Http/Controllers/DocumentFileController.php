@@ -8,14 +8,14 @@ use App\Core\Documents\DocumentFiles;
 use App\Core\Documents\Models\Document;
 use App\Core\Projects\Models\Project;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class DocumentFileController extends Controller
 {
     /**
      * Send a file from the private disk. A document the user may not open looks like a missing one.
      */
-    public function __invoke(Request $request, Project $project, Document $document, int $version, DocumentAccess $access, DocumentFiles $files): BinaryFileResponse
+    public function __invoke(Request $request, Project $project, Document $document, int $version, DocumentAccess $access, DocumentFiles $files): Response
     {
         abort_unless($document->project_id === $project->id, 404);
 

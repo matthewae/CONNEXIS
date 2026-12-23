@@ -46,4 +46,9 @@ final class SampleModule extends ModuleDefinition
     {
         return [new NavItem('Menu contoh', 'sample.index', 'sample.view', 'cube')];
     }
+
+    public function companyNavigation(): array
+    {
+        return [new NavItem('Data contoh', 'sample-data.index', 'sample.view', 'cube')];
+    }
 }

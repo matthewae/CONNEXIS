@@ -3,7 +3,7 @@
 namespace App\Core\Backup\Actions;
 
 use App\Core\Backup\BackupArchive;
-use App\Core\Documents\DocumentFiles;
+use App\Core\Documents\PrivateFiles;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -16,14 +16,14 @@ final class RestoreFiles
      */
     public function handle(BackupArchive $archive): int
     {
-        $disk = Storage::disk(DocumentFiles::DISK);
+        $disk = Storage::disk(PrivateFiles::DISK);
         $restored = 0;
 
         foreach ($archive->files() as $name) {
             $path = substr($name, strlen(BackupArchive::FILES));
 
             // Only the folder that backups are made from, so an archive can never write anywhere else.
-            if (! str_starts_with($path, DocumentFiles::FOLDER.'/') || str_contains($path, '..') || $disk->exists($path)) {
+            if (! str_starts_with($path, PrivateFiles::FOLDER.'/') || str_contains($path, '..') || $disk->exists($path)) {
                 continue;
             }
 

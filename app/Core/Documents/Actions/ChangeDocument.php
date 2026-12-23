@@ -50,6 +50,10 @@ final class ChangeDocument
 
             $document->update($data);
 
+            if ($document->confidentiality === DocumentConfidentiality::PersonalData) {
+                DB::afterCommit(fn () => $this->files->protect($document));
+            }
+
             return $document;
         });
     }

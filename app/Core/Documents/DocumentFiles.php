@@ -4,105 +4,54 @@ namespace App\Core\Documents;
 
 use App\Core\Documents\Models\Document;
 use App\Core\Documents\Models\DocumentVersion;
-use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\ResponseHeaderBag;
-use Throwable;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Keeps document files on the private disk, which has no public address.
+ * The files of project documents. Those with personal data are stored encrypted.
  */
 final class DocumentFiles
 {
-    public const DISK = 'local';
-
-    public const FOLDER = 'documents';
+    public function __construct(private readonly PrivateFiles $files) {}
 
     /**
-     * Store the file, then run the database work in a transaction. The file is removed again when that
-     * fails, or when a transaction around this one fails later.
+     * Store the file and run the database work in one transaction.
      *
      * @param  Closure(Closure(Document, int): DocumentVersion): Document  $work  receives a callback that attaches the file as a version
      */
     public function store(User $actor, UploadedFile $file, ?string $note, Closure $work): Document
     {
-        $type = DocumentFileType::fromFile($file->getClientOriginalExtension(), $file->getMimeType())
-            ?? throw new BusinessRuleViolation('Jenis berkas ini tidak bisa disimpan.');
+        return $this->files->keep($file, fn (StoredFile $stored): Document => $work(function (Document $document, int $version) use ($actor, $note, $stored): DocumentVersion {
+            if ($document->confidentiality === DocumentConfidentiality::PersonalData) {
+                $this->files->seal($stored->path);
+            }
 
-        $path = $file->storeAs(self::FOLDER.'/'.now()->format('Y/m'), Str::lower((string) Str::ulid()).'.'.$type->value, self::DISK);
-
-        if ($path === false) {
-            throw new BusinessRuleViolation('Berkas gagal disimpan di server. Ruang penyimpanan mungkin penuh. Hubungi administrator.');
-        }
-
-        try {
-            $document = DB::transaction(function () use ($actor, $file, $note, $work, $type, $path): Document {
-                DB::afterRollBack(fn () => Storage::disk(self::DISK)->delete($path));
-
-                return $work(fn (Document $document, int $version): DocumentVersion => $document->versions()->create([
-                    'version' => $version,
-                    'path' => $path,
-                    'original_name' => Str::limit(basename($file->getClientOriginalName()), 250, ''),
-                    'mime_type' => $type->mimeType(),
-                    'size' => Storage::disk(self::DISK)->size($path),
-                    'checksum' => hash_file('sha256', Storage::disk(self::DISK)->path($path)),
-                    'note' => $note,
-                    'uploaded_by' => $actor->id,
-                ]));
-            });
-        } catch (Throwable $exception) {
-            Storage::disk(self::DISK)->delete($path);
-
-            throw $exception;
-        }
-
-        // Livewire keeps its copy for a day, which is too long for identity cards.
-        if ($file instanceof TemporaryUploadedFile) {
-            DB::afterCommit(fn () => $this->deleteTemporary($file));
-        }
-
-        return $document;
-    }
-
-    private function deleteTemporary(TemporaryUploadedFile $file): void
-    {
-        $path = FileUploadConfiguration::path($file->getFilename(), false);
-
-        Storage::disk(FileUploadConfiguration::disk())->delete([$path, "{$path}.json"]);
+            return $document->versions()->create([
+                'version' => $version,
+                'path' => $stored->path,
+                'original_name' => $stored->originalName,
+                'mime_type' => $stored->type->mimeType(),
+                'size' => $stored->size,
+                'checksum' => $stored->checksum,
+                'note' => $note,
+                'uploaded_by' => $actor->id,
+            ]);
+        }));
     }
 
     /**
-     * Storage::response() is not used because it needs fpassthru(), which the hosting blocks.
+     * Encrypt what is stored already, for a document that turned out to hold personal data.
      */
-    public function response(DocumentVersion $version, bool $download): BinaryFileResponse
+    public function protect(Document $document): void
     {
-        $type = $version->fileType();
-        $disk = Storage::disk(self::DISK);
+        $document->versions()->pluck('path')->each(fn (string $path) => $this->files->seal($path));
+    }
 
-        abort_unless($disk->exists($version->path), 404);
-
-        $response = new BinaryFileResponse($disk->path($version->path), headers: [
-            'Content-Type' => $type->mimeType(),
-            'X-Content-Type-Options' => 'nosniff',
-            'Content-Security-Policy' => $type->isImage() ? "default-src 'none'; sandbox" : "default-src 'none'; style-src 'unsafe-inline'; object-src 'self'",
-            'Cache-Control' => 'private, no-store',
-        ], public: false, autoLastModified: false);
-
-        $name = $this->downloadName($version);
-
-        return $response->setContentDisposition(
-            $download || ! $type->opensInBrowser() ? ResponseHeaderBag::DISPOSITION_ATTACHMENT : ResponseHeaderBag::DISPOSITION_INLINE,
-            $name,
-            str_replace('%', '', Str::ascii($name)),
-        );
+    public function response(DocumentVersion $version, bool $download): Response
+    {
+        return $this->files->response($version->path, $version->checksum, $version->fileType(), $this->downloadName($version), $download);
     }
 
     /**

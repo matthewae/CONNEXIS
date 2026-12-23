@@ -6,7 +6,7 @@ use App\Core\Access\DefaultRole;
 use App\Core\Catalog\Models\Item;
 use App\Core\Catalog\Models\Vendor;
 use App\Core\Documents\AttachmentKind;
-use App\Core\Documents\DocumentFiles;
+use App\Core\Documents\PrivateFiles;
 use App\Core\Projects\Models\Project;
 use App\Core\Settings\Actions\ChangeSetting;
 use App\Models\User;
@@ -39,7 +39,7 @@ class DirectPurchaseTest extends TestCase
     {
         parent::setUp();
 
-        Storage::fake(DocumentFiles::DISK);
+        Storage::fake(PrivateFiles::DISK);
         $this->project = Project::factory()->withModules()->create();
         $this->buyer = $this->memberOf($this->project, DefaultRole::ProcurementOfficer);
         $this->nails = Item::factory()->create(['name' => 'Paku 5 cm']);
