@@ -1,7 +1,9 @@
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import dateField from './date-field';
+import fileField from './file-field';
 
 Alpine.data('dateField', dateField);
+Alpine.data('fileField', fileField);
 
 /**
  * Livewire shows English browser dialogs when a request fails. These messages tell the user what to do.

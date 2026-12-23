@@ -74,6 +74,20 @@
         @endif
     </section>
 
+    @if ($waiting->isNotEmpty())
+        <x-panel title="Menunggu persetujuan Anda" class="mb-5">
+            <x-slot:aside><x-tag tone="wait">{{ $waiting->count() }} dokumen</x-tag></x-slot:aside>
+            <ul class="rows">
+                @foreach ($waiting->take($waitingLimit) as $request)
+                    <li><x-approval-row :$request /></li>
+                @endforeach
+            </ul>
+            @if ($waiting->count() > $waitingLimit)
+                <p class="border-t border-line-soft px-[18px] py-3"><a href="{{ route('approvals.index') }}" class="link">Lihat semua</a></p>
+            @endif
+        </x-panel>
+    @endif
+
     @if (! $hasProjects && $canCreate)
         <x-panel title="Mulai dari sini">
             <ol class="rows">

@@ -3,6 +3,7 @@
 namespace App\Core\ModuleRegistry;
 
 use App\Core\Access\PermissionGroup;
+use App\Core\Approval\ApprovalType;
 use App\Core\Settings\SettingDefinition;
 use ReflectionClass;
 
@@ -57,6 +58,16 @@ abstract class ModuleDefinition
      * @return list<SettingDefinition>
      */
     public function settings(): array
+    {
+        return [];
+    }
+
+    /**
+     * Documents of this module that need approval.
+     *
+     * @return list<ApprovalType>
+     */
+    public function approvalTypes(): array
     {
         return [];
     }

@@ -7,6 +7,10 @@ use App\Core\Access\Console\CreateAdministratorCommand;
 use App\Core\Access\Console\SynchronizeAccessCommand;
 use App\Core\Access\Middleware\EnsureAccountIsActive;
 use App\Core\Access\PermissionCatalog;
+use App\Core\Approval\ApprovalCatalog;
+use App\Core\Approval\Events\ApprovalCompleted;
+use App\Core\Documents\Listeners\ApplyApprovalToDocument;
+use App\Core\Documents\Models\Document;
 use App\Core\ModuleRegistry\Middleware\EnsureModuleIsActive;
 use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\ModuleRegistry\ModuleRegistry;
@@ -18,6 +22,8 @@ use App\Core\Settings\SettingCatalog;
 use App\Core\Settings\Settings;
 use App\Models\User;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
@@ -32,8 +38,8 @@ class CoreServiceProvider extends ServiceProvider
             array_map(fn (string $class) => $app->make($class), $app['config']->get('modules.installed')),
         ));
         $this->app->singleton(PermissionCatalog::class);
-
         $this->app->singleton(SettingCatalog::class);
+        $this->app->singleton(ApprovalCatalog::class);
         $this->app->scoped(AccessControl::class);
         $this->app->scoped(Settings::class);
         $this->app->scoped(ModuleActivation::class);
@@ -42,6 +48,10 @@ class CoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Short names in the database, so that moving a class never orphans stored records.
+        Relation::morphMap(['document' => Document::class]);
+        Event::listen(ApprovalCompleted::class, ApplyApprovalToDocument::class);
+
         $this->registerPermissionChecks();
         $this->registerModules();
         $this->registerLivewire();
@@ -107,9 +117,12 @@ class CoreServiceProvider extends ServiceProvider
         ]);
 
         Livewire::addNamespace('access', classNamespace: 'App\\Core\\Access\\Livewire');
+        Livewire::addNamespace('approvals', classNamespace: 'App\\Core\\Approval\\Livewire');
         Livewire::addNamespace('audit', classNamespace: 'App\\Core\\Audit\\Livewire');
         Livewire::addNamespace('modules', classNamespace: 'App\\Core\\ModuleRegistry\\Livewire');
         Livewire::addNamespace('catalog', classNamespace: 'App\\Core\\Catalog\\Livewire');
+        Livewire::addNamespace('documents', classNamespace: 'App\\Core\\Documents\\Livewire');
+        Livewire::addNamespace('notifications', classNamespace: 'App\\Core\\Notifications\\Livewire');
         Livewire::addNamespace('pricing', classNamespace: 'App\\Core\\Pricing\\Livewire');
         Livewire::addNamespace('settings', classNamespace: 'App\\Core\\Settings\\Livewire');
         Livewire::addNamespace('projects', classNamespace: 'App\\Core\\Projects\\Livewire');

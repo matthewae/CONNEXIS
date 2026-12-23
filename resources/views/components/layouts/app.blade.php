@@ -30,6 +30,12 @@
                     <x-logo class="text-petrol-900" />
                 @endif
 
+                <a href="{{ route('notifications.index') }}" class="relative ml-auto grid size-11 shrink-0 place-items-center rounded-full text-petrol-900" aria-label="Notifikasi{{ $unreadCount > 0 ? ", {$unreadCount} belum dibaca" : '' }}">
+                    <x-icon name="bell" size="23" />
+                    @if ($unreadCount > 0)
+                        <span class="absolute top-0.5 right-0 rounded-full bg-petrol-600 px-1.5 text-xs leading-5 text-white" style="font-weight: 700" aria-hidden="true">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('account') }}" class="grid size-11 shrink-0 place-items-center rounded-full bg-petrol-100 text-petrol-900 no-underline" style="font-weight: 700" aria-label="Akun saya">{{ $navUser->initials() }}</a>
             </div>
 

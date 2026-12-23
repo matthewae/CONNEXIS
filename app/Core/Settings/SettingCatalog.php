@@ -2,8 +2,10 @@
 
 namespace App\Core\Settings;
 
+use App\Core\Documents\UploadLimit;
 use App\Core\ModuleRegistry\ModuleRegistry;
 use App\Core\Numbering\NumberFormat;
+use App\Core\Support\IndonesianNumber;
 use InvalidArgumentException;
 
 /**
@@ -37,7 +39,7 @@ final class SettingCatalog
                 label: 'Ukuran berkas terbesar',
                 type: SettingType::WholeNumber,
                 default: 10,
-                hint: 'Foto diperkecil dengan sendirinya sebelum diunggah. Server bisa memiliki batas yang lebih rendah.',
+                hint: 'Foto diperkecil dengan sendirinya sebelum diunggah. Server ini menerima paling besar '.IndonesianNumber::format(round(UploadLimit::serverBytes() / 1024 / 1024, 1), 1).' MB.',
                 min: 1,
                 max: 50,
                 unit: 'MB',

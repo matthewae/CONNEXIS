@@ -334,6 +334,12 @@
         }
     }
 
+    /* Safety yellow marks what waits for the user. */
+    .nav-count {
+        @apply rounded-full bg-safety px-1.5 text-xs leading-5 text-safety-ink;
+        font-weight: 700;
+    }
+
     .tab-link {
         @apply grid justify-items-center gap-0.5 rounded-control px-0.5 py-1.5 text-xs text-[#d5e4e2] no-underline;
         font-weight: 560;

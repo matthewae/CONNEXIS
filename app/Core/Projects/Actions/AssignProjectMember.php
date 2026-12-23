@@ -3,6 +3,7 @@
 namespace App\Core\Projects\Actions;
 
 use App\Core\Access\Models\Role;
+use App\Core\Notifications\UserNotice;
 use App\Core\Projects\Models\Project;
 use App\Core\Projects\Models\ProjectMember;
 use App\Core\Projects\ProjectAuthority;
@@ -33,6 +34,14 @@ final class AssignProjectMember
 
         if (! $member->wasRecentlyCreated) {
             throw new BusinessRuleViolation("{$user->name} sudah menjadi {$role->label} di proyek ini.");
+        }
+
+        if (! $user->is($actor)) {
+            $user->notify(new UserNotice(
+                "Anda ditugaskan ke {$project->name}",
+                "Peran Anda di proyek ini: {$role->label}.",
+                route('projects.show', $project, absolute: false),
+            ));
         }
 
         return $member;

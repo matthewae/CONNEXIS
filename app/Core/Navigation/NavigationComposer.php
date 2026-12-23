@@ -19,13 +19,15 @@ final class NavigationComposer
         }
 
         $project = $this->navigation->currentProject($user);
+        $companyLinks = $this->navigation->companyLinks($user);
 
         $view->with([
             'navUser' => $user,
             'navProject' => $project,
             'navProjects' => $this->navigation->switcherProjects($user),
             'projectLinks' => $project === null ? [] : $this->navigation->projectLinks($user, $project),
-            'companyLinks' => $this->navigation->companyLinks($user),
+            'companyLinks' => $companyLinks,
+            'unreadCount' => array_sum(array_column($companyLinks, 'unread')),
         ]);
     }
 }

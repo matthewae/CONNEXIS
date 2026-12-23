@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DocumentFileController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,7 +45,16 @@ Route::middleware('auth')->group(function (): void {
         Route::livewire('pengaturan/margin', 'pricing::margin-page')->middleware('can:client-prices.view,project')->name('margins');
         Route::livewire('riwayat', 'audit::audit-index')->middleware('can:audit.view,project')->name('audit');
         Route::livewire('ubah', 'projects::project-form')->middleware('can:projects.manage,project')->name('edit');
+
+        Route::livewire('dokumen', 'documents::document-index')->middleware('can:documents.view,project')->name('documents.index');
+        Route::livewire('dokumen/unggah', 'documents::document-form')->middleware('can:documents.manage,project')->name('documents.create');
+        Route::livewire('dokumen/{document}', 'documents::document-show')->middleware('can:documents.view,project')->whereNumber('document')->name('documents.show');
+        Route::livewire('dokumen/{document}/ubah', 'documents::document-form')->middleware('can:documents.manage,project')->whereNumber('document')->name('documents.edit');
+        Route::get('dokumen/{document}/berkas/{version}', DocumentFileController::class)->middleware('can:documents.view,project')->whereNumber(['document', 'version'])->name('documents.file');
     });
+
+    Route::livewire('persetujuan', 'approvals::approval-index')->name('approvals.index');
+    Route::livewire('notifikasi', 'notifications::notification-index')->name('notifications.index');
 
     Route::livewire('pemberi-kerja', 'projects::client-index')->middleware('can:clients.view')->name('clients.index');
 
@@ -66,5 +76,6 @@ Route::middleware('auth')->group(function (): void {
     Route::livewire('riwayat', 'audit::audit-index')->middleware('can:audit.view')->name('audit.index');
     Route::livewire('pengaturan/margin', 'pricing::margin-page')->middleware('can:client-prices.view')->name('margins.index');
     Route::livewire('pengaturan', 'settings::settings-page')->middleware('can:settings.manage')->name('settings.index');
+    Route::livewire('pengaturan/persetujuan', 'approvals::approval-flows')->middleware('can:settings.manage')->name('approvals.flows');
     Route::livewire('pengaturan/modul', 'modules::company-modules')->middleware('can:modules.manage')->name('modules.index');
 });

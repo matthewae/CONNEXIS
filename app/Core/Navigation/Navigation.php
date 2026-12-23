@@ -3,6 +3,7 @@
 namespace App\Core\Navigation;
 
 use App\Core\Access\AccessControl;
+use App\Core\Approval\ApprovalAuthority;
 use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\Projects\CurrentProject;
 use App\Core\Projects\Models\Project;
@@ -21,6 +22,7 @@ final class Navigation
         private readonly AccessControl $access,
         private readonly ModuleActivation $modules,
         private readonly CurrentProject $currentProject,
+        private readonly ApprovalAuthority $approvals,
         private readonly Request $request,
     ) {}
 
@@ -44,14 +46,8 @@ final class Navigation
     {
         $links = [$this->link('Ringkasan proyek', 'crane', 'projects.show', ['projects.show', 'projects.edit'], $project)];
 
-        $tabs = $this->settingsTabs($user, $project);
-
-        if ($tabs !== []) {
-            $links[] = new NavLink('Pengaturan proyek', $tabs[0]->url, 'sliders', $this->isAnyCurrent($tabs));
-        }
-
-        if ($this->access->allows($user, 'audit.view', $project)) {
-            $links[] = $this->link('Riwayat proyek', 'history', 'projects.audit', ['projects.audit'], $project);
+        if ($this->access->allows($user, 'documents.view', $project)) {
+            $links[] = $this->link('Dokumen', 'file', 'projects.documents.index', ['projects.documents.*'], $project);
         }
 
         foreach ($this->modules->activeModules($project) as $module) {
@@ -60,6 +56,16 @@ final class Navigation
                     $links[] = $this->link($item->label, $item->icon, $item->route, [$item->route], $project);
                 }
             }
+        }
+
+        $tabs = $this->settingsTabs($user, $project);
+
+        if ($tabs !== []) {
+            $links[] = new NavLink('Pengaturan proyek', $tabs[0]->url, 'sliders', $this->isAnyCurrent($tabs));
+        }
+
+        if ($this->access->allows($user, 'audit.view', $project)) {
+            $links[] = $this->link('Riwayat proyek', 'history', 'projects.audit', ['projects.audit'], $project);
         }
 
         return $links;
@@ -73,6 +79,8 @@ final class Navigation
         $links = [
             $this->link('Beranda', 'home', 'home', ['home']),
             $this->link('Semua proyek', 'cube', 'projects.index', ['projects.index', 'projects.create']),
+            $this->link('Persetujuan', 'stamp', 'approvals.index', ['approvals.index'], waiting: $this->approvals->waitingFor($user)->count()),
+            $this->link('Notifikasi', 'bell', 'notifications.index', ['notifications.index'], unread: $user->unreadNotifications()->count()),
         ];
 
         if ($this->access->allowsAnywhere($user, 'catalog.view')) {
@@ -115,6 +123,7 @@ final class Navigation
         $pages = $project === null
             ? [
                 ['settings.manage', 'Umum', 'settings.index'],
+                ['settings.manage', 'Persetujuan', 'approvals.flows'],
                 ['modules.manage', 'Modul', 'modules.index'],
                 ['client-prices.view', 'Margin', 'margins.index'],
             ]
@@ -144,7 +153,7 @@ final class Navigation
     /**
      * @param  list<string>  $currentWhen
      */
-    private function link(string $label, string $icon, string $route, array $currentWhen, ?Project $project = null, ?string $section = null, int $waiting = 0): NavLink
+    private function link(string $label, string $icon, string $route, array $currentWhen, ?Project $project = null, ?string $section = null, int $waiting = 0, int $unread = 0): NavLink
     {
         return new NavLink(
             $label,
@@ -153,6 +162,7 @@ final class Navigation
             $this->request->routeIs(...$currentWhen),
             $section,
             $waiting,
+            $unread,
         );
     }
 }
