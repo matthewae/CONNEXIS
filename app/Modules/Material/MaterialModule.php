@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Modules\Material;
+
+use App\Core\ModuleRegistry\ModuleDefinition;
+
+final class MaterialModule extends ModuleDefinition
+{
+    public function key(): string
+    {
+        return 'material';
+    }
+
+    public function name(): string
+    {
+        return 'Material';
+    }
+
+    public function description(): string
+    {
+        return 'Kebutuhan, stok, dan pemakaian material di proyek.';
+    }
+
+    public function icon(): string
+    {
+        return 'package';
+    }
+
+    public function dependencies(): array
+    {
+        return ['procurement', 'inventory'];
+    }
+}

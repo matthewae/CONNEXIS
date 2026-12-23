@@ -1,0 +1,46 @@
+# Module boundaries. See docs/02-arsitektur.md section 5.
+#   Core never uses a module. Business modules never use each other.
+#   Modules reach another module only through its Contracts and Events.
+deptrac:
+  paths:
+    - ./app
+  layers:
+    - name: Core
+      collectors:
+        - type: bool
+          must:
+            - { type: classLike, value: '^App\\' }
+          must_not:
+            - { type: classLike, value: '^App\\Modules\\' }
+    - name: ProcurementPublic
+      collectors: [{ type: classLike, value: '^App\\Modules\\Procurement\\(Contracts|Events)\\' }]
+    - name: InventoryPublic
+      collectors: [{ type: classLike, value: '^App\\Modules\\Inventory\\(Contracts|Events)\\' }]
+    - name: Procurement
+      collectors:
+        - type: bool
+          must: [{ type: classLike, value: '^App\\Modules\\Procurement\\' }]
+          must_not: [{ type: classLike, value: '^App\\Modules\\Procurement\\(Contracts|Events)\\' }]
+    - name: Inventory
+      collectors:
+        - type: bool
+          must: [{ type: classLike, value: '^App\\Modules\\Inventory\\' }]
+          must_not: [{ type: classLike, value: '^App\\Modules\\Inventory\\(Contracts|Events)\\' }]
+    - name: Material
+      collectors: [{ type: classLike, value: '^App\\Modules\\Material\\' }]
+    - name: Workforce
+      collectors: [{ type: classLike, value: '^App\\Modules\\Workforce\\' }]
+    - name: Equipment
+      collectors: [{ type: classLike, value: '^App\\Modules\\Equipment\\' }]
+    - name: Logistics
+      collectors: [{ type: classLike, value: '^App\\Modules\\Logistics\\' }]
+  ruleset:
+    Core: ~
+    ProcurementPublic: [Core]
+    InventoryPublic: [Core]
+    Procurement: [Core, ProcurementPublic, InventoryPublic]
+    Inventory: [Core, InventoryPublic]
+    Material: [Core, ProcurementPublic, InventoryPublic]
+    Workforce: [Core]
+    Equipment: [Core, ProcurementPublic, InventoryPublic]
+    Logistics: [Core]

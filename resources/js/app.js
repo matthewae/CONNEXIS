@@ -1,1 +1,34 @@
-//
+import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
+import dateField from './date-field';
+
+Alpine.data('dateField', dateField);
+
+/**
+ * Livewire shows English browser dialogs when a request fails. These messages tell the user what to do.
+ */
+Livewire.interceptRequest(({ onError, onFailure }) => {
+    onError(({ response, preventDefault }) => {
+        const messages = {
+            403: 'Anda tidak memiliki izin untuk tindakan ini.',
+            404: 'Data ini sudah tidak tersedia untuk Anda. Muat ulang halaman.',
+            419: 'Sesi Anda sudah berakhir. Muat ulang halaman, lalu ulangi.',
+            429: 'Terlalu banyak permintaan. Tunggu sebentar, lalu ulangi.',
+        };
+        const isDebugPage = response.status >= 500 && document.documentElement.hasAttribute('data-debug');
+
+        if (isDebugPage) {
+            return;
+        }
+
+        preventDefault();
+        toast(messages[response.status] ?? 'Perubahan belum tersimpan karena gangguan di server. Coba lagi sebentar.', 'error');
+    });
+
+    onFailure(() => toast('Tidak ada koneksi. Perubahan belum tersimpan.', 'error'));
+});
+
+function toast(message, type = 'success') {
+    window.dispatchEvent(new CustomEvent('toast', { detail: { message, type } }));
+}
+
+Livewire.start();

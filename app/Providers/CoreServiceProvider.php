@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Providers;
+
+use App\Core\Access\AccessControl;
+use App\Core\Access\Console\CreateAdministratorCommand;
+use App\Core\Access\Console\SynchronizeAccessCommand;
+use App\Core\Access\Middleware\EnsureAccountIsActive;
+use App\Core\Access\PermissionCatalog;
+use App\Core\ModuleRegistry\Middleware\EnsureModuleIsActive;
+use App\Core\ModuleRegistry\ModuleActivation;
+use App\Core\ModuleRegistry\ModuleRegistry;
+use App\Core\Navigation\NavigationComposer;
+use App\Core\Projects\CurrentProject;
+use App\Core\Projects\Middleware\EnsureProjectIsVisible;
+use App\Core\Projects\Models\Project;
+use App\Models\User;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
+
+class CoreServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->singleton(ModuleRegistry::class, fn (Application $app): ModuleRegistry => new ModuleRegistry(
+            array_map(fn (string $class) => $app->make($class), $app['config']->get('modules.installed')),
+        ));
+        $this->app->singleton(PermissionCatalog::class);
+
+        $this->app->scoped(AccessControl::class);
+        $this->app->scoped(ModuleActivation::class);
+        $this->app->scoped(CurrentProject::class);
+    }
+
+    public function boot(): void
+    {
+        $this->registerPermissionChecks();
+        $this->registerModules();
+        $this->registerLivewire();
+
+        View::composer('components.layouts.app', NavigationComposer::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SynchronizeAccessCommand::class, CreateAdministratorCommand::class]);
+        }
+    }
+
+    /**
+     * Answer every permission check in one place. A project may be passed: $user->can('inventory.view', $project).
+     */
+    private function registerPermissionChecks(): void
+    {
+        Gate::before(function (User $user, string $ability, array $arguments): ?bool {
+            if (! $this->app->make(PermissionCatalog::class)->has($ability)) {
+                return null;
+            }
+
+            $project = $arguments[0] ?? null;
+
+            return $this->app->make(AccessControl::class)
+                ->allows($user, $ability, $project instanceof Project ? $project : null);
+        });
+    }
+
+    /**
+     * Load the routes, migrations, and views that each installed module ships.
+     */
+    private function registerModules(): void
+    {
+        foreach ($this->app->make(ModuleRegistry::class)->all() as $key => $module) {
+            if (! $this->app->routesAreCached() && is_file($routes = $module->path('routes.php'))) {
+                Route::middleware(['web', 'auth', 'project', "module:{$key}"])
+                    ->prefix('proyek/{project}')
+                    ->group($routes);
+            }
+
+            if (is_dir($migrations = $module->path('Database/Migrations'))) {
+                $this->loadMigrationsFrom($migrations);
+            }
+
+            if (is_dir($views = $module->path('Resources/views'))) {
+                $this->loadViewsFrom($views, $key);
+            }
+        }
+    }
+
+    /**
+     * Livewire repeats these checks on every action, so access that was withdrawn ends at once.
+     */
+    private function registerLivewire(): void
+    {
+        Livewire::addPersistentMiddleware([
+            EnsureAccountIsActive::class,
+            EnsureProjectIsVisible::class,
+            EnsureModuleIsActive::class,
+        ]);
+
+        Livewire::addNamespace('access', classNamespace: 'App\\Core\\Access\\Livewire');
+        Livewire::addNamespace('modules', classNamespace: 'App\\Core\\ModuleRegistry\\Livewire');
+        Livewire::addNamespace('projects', classNamespace: 'App\\Core\\Projects\\Livewire');
+    }
+}

@@ -7,11 +7,16 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "laravel/fortify": "^1",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "livewire/livewire": "^4",
+        "spatie/laravel-permission": "^8"
     },
     "require-dev": {
+        "deptrac/deptrac": "^4",
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3",
         "laravel/boost": "^2.11",
         "laravel/pail": "^1.2.5",
         "laravel/pao": "^1.0.6",
@@ -38,8 +43,25 @@
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",
+            "@php artisan connexis:sync",
             "npm install --ignore-scripts",
             "npm run build"
+        ],
+        "app:update": [
+            "Composer\\Config::disableProcessTimeout",
+            "composer install",
+            "@php artisan config:clear",
+            "@php artisan migrate --force",
+            "@php artisan optimize:clear",
+            "@php artisan connexis:sync",
+            "npm install --ignore-scripts",
+            "npm run build"
+        ],
+        "check": [
+            "@php vendor/bin/pint --test",
+            "@php vendor/bin/phpstan analyse --memory-limit=1G --no-progress",
+            "@php vendor/bin/deptrac analyse --no-progress",
+            "@php artisan test --compact"
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
@@ -80,6 +102,9 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.3.6"
         }
     },
     "minimum-stability": "stable",

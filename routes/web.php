@@ -1,7 +1,57 @@
 <?php
 
+use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+/*
+|--------------------------------------------------------------------------
+| Pages before signing in
+|--------------------------------------------------------------------------
+|
+| These are the only public pages. Fortify registers the matching POST
+| routes with the addresses set in config/fortify.php.
+|
+*/
+
+Route::middleware('guest')->group(function (): void {
+    Route::view('masuk', 'auth.login')->name('login');
+    Route::view('lupa-kata-sandi', 'auth.forgot-password')->name('password.request');
+    Route::view('atur-ulang-kata-sandi/{token}', 'auth.reset-password')->name('password.reset');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Core pages
+|--------------------------------------------------------------------------
+|
+| Module pages are not listed here. Each module has its own routes.php,
+| loaded under proyek/{project} by CoreServiceProvider.
+|
+*/
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('/', HomeController::class)->name('home');
+
+    Route::view('ganti-kata-sandi', 'auth.change-password')->name('password.change');
+    Route::view('akun', 'account.show')->name('account');
+
+    Route::livewire('proyek', 'projects::project-index')->name('projects.index');
+    Route::livewire('proyek/baru', 'projects::project-form')->middleware('can:projects.manage')->name('projects.create');
+
+    Route::middleware('project')->prefix('proyek/{project}')->name('projects.')->group(function (): void {
+        Route::livewire('/', 'projects::project-show')->name('show');
+        Route::livewire('ubah', 'projects::project-form')->middleware('can:projects.manage,project')->name('edit');
+    });
+
+    Route::livewire('pemberi-kerja', 'projects::client-index')->middleware('can:clients.view')->name('clients.index');
+
+    Route::livewire('pengguna', 'access::user-index')->middleware('can:users.view')->name('users.index');
+    Route::livewire('pengguna/baru', 'access::user-form')->middleware('can:users.manage')->name('users.create');
+    Route::livewire('pengguna/{user}', 'access::user-form')->middleware('can:users.view')->whereNumber('user')->name('users.edit');
+
+    Route::livewire('peran', 'access::role-index')->middleware('can:roles.view')->name('roles.index');
+    Route::livewire('peran/baru', 'access::role-form')->middleware('can:roles.view')->name('roles.create');
+    Route::livewire('peran/{role}', 'access::role-form')->middleware('can:roles.view')->whereNumber('role')->name('roles.edit');
+
+    Route::livewire('pengaturan/modul', 'modules::company-modules')->middleware('can:modules.manage')->name('modules.index');
 });
