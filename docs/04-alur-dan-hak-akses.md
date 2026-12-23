@@ -1,0 +1,164 @@
+# Phase 1: Alur bisnis dan hak akses
+
+## 1. Cara kerja hak akses
+
+Seorang pengguna boleh melakukan sesuatu bila salah satu ini terpenuhi:
+
+1. Peran **tingkat perusahaan** miliknya memiliki izin itu. Berlaku di semua proyek.
+2. Peran miliknya **di proyek tersebut** memiliki izin itu.
+
+Aturan yang tidak bisa dilanggar lewat pengaturan:
+
+- Peran eksternal (Klien) hanya bisa diberikan per proyek, dan tidak bisa diberi
+  izin melihat harga internal, margin, atau data pribadi pekerja.
+- Pembuat dokumen tidak bisa menyetujui dokumennya sendiri.
+- Membuka KTP membutuhkan izin khusus, dan setiap akses tercatat.
+
+Peran dan izinnya dapat diubah admin. Tabel di bawah adalah nilai awal.
+
+## 2. Matriks peran
+
+**L** lihat, **K** kelola (buat, ubah, batalkan), **S** setujui atau tolak,
+**E** ekspor dan cetak. Tanda strip berarti tanpa akses.
+
+| Peran | Proyek | Permintaan | PO | Penerimaan dan stok | Pekerja dan absensi | Lembur | Kasbon dan upah | Alat | Logistik |
+|---|---|---|---|---|---|---|---|---|---|
+| Super Administrator | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE |
+| Administrator Perusahaan | LKE | LKE | LKE | LE | LKE | LE | LE | LE | LE |
+| Manajer Proyek | LKE | LKSE | LSE | LSE | LSE | LSE | LSE | LSE | LSE |
+| Pengawas Lapangan | L | LK | - | L | LK | LK | L | LK | LK |
+| Petugas Pengadaan | L | LKE | LKE | L | - | - | - | L | L |
+| Petugas Gudang | L | LK | L | LKE | - | - | - | L | L |
+| Admin Tenaga Kerja | L | - | - | - | LKE | LKE | LKE | - | - |
+| Petugas Keuangan | L | LE | LSE | LE | LE | LE | LSE | LE | LSE |
+| Petugas Alat | L | LK | L | L | - | - | - | LKE | L |
+| Petugas Logistik | L | L | - | L | - | - | - | L | LKE |
+| Klien | L | - | - | - | - | - | - | - | - |
+
+| Peran | Harga internal | Harga klien | Atur harga | Data pribadi pekerja | Pengaturan |
+|---|---|---|---|---|---|
+| Super Administrator | Ya | Ya | Ya | Ya | Ya |
+| Administrator Perusahaan | Ya | Ya | Ya | Ya | Ya |
+| Manajer Proyek | Ya | Ya | - | - | Proyeknya |
+| Petugas Pengadaan | Ya | - | - | - | - |
+| Admin Tenaga Kerja | Upah saja | - | - | Ya | - |
+| Petugas Logistik | Tarif angkutan saja | - | - | - | - |
+| Petugas Keuangan | Ya | Ya | Ya | - | - |
+| Klien | **Tidak pernah** | Proyeknya | - | **Tidak pernah** | - |
+| Peran lain | - | - | - | - | - |
+
+Peran tanpa izin harga internal tetap bisa bekerja dengan dokumen terkait, tetapi
+kolom harga tidak dikirim ke layarnya. Contohnya, Petugas Gudang melihat barang dan
+jumlah pada PO saat menerima barang, tanpa harganya. Foto bon dan faktur yang sudah
+tersimpan hanya bisa dibuka oleh peran dengan izin harga internal.
+
+Klien memiliki portal sendiri yang berisi ringkasan proyek, rekap harga klien,
+dan dokumen yang sengaja dibagikan.
+
+## 3. Material: dari permintaan sampai Buku Material
+
+```mermaid
+flowchart TD
+    A["Permintaan dibuat"] --> B["Diajukan"]
+    B --> C{"Persetujuan"}
+    C -->|"ditolak"| A
+    C -->|"disetujui, jumlah bisa disesuaikan"| D["PO ke vendor, bisa beberapa kali"]
+    D --> E["Barang diterima, bisa bertahap"]
+    E --> F["Stok masuk otomatis"]
+    F --> G["Pemakaian di lapangan"]
+    G --> H["Stok keluar otomatis"]
+    H --> I["Biaya internal dan harga klien tercatat"]
+    F --> J["Buku Material"]
+    H --> J
+```
+
+- Permintaan berstatus *Selesai* bila semua barisnya sudah diterima atau ditutup.
+- Jumlah pada seluruh PO tidak boleh melebihi jumlah yang disetujui.
+- Pembelian tunai di toko dapat dicatat langsung dengan bon, tanpa membuat PO
+  terpisah. Batas nilainya dapat diatur.
+- Barang rusak atau ditolak dicatat saat penerimaan dan tidak menambah stok.
+- Bon wajib dilampirkan sebelum penerimaan difinalkan. Faktur pajak, surat jalan,
+  foto, dan perhitungan bersifat opsional. Kewajiban ini dapat diatur.
+
+## 4. Lembur
+
+```mermaid
+flowchart TD
+    A["Tentukan tanggal, jam, dan jumlah orang"] --> B{"Cara memilih"}
+    B -->|"acak"| C["Sistem menyaring yang hadir dan memenuhi syarat"]
+    C --> D["Undian, yang jarang lembur lebih berpeluang"]
+    B -->|"manual"| E["Pilih dari yang memenuhi syarat"]
+    D --> F["Hasil ditampilkan untuk ditinjau"]
+    E --> F
+    F --> G["Persetujuan pekerja dicatat"]
+    G --> H["Disetujui atasan"]
+    H --> I["Jam selesai aktual dicatat"]
+    I --> J["Masuk perhitungan upah"]
+```
+
+- **Penugasan adalah rencana, bukan bukti kerja.** Yang dibayar hanya jam aktual
+  yang dicatat setelah lembur selesai.
+- Peluang undian = 1 / (1 + jumlah lembur dalam 14 hari terakhir). Jumlah hari
+  dapat diatur.
+- Daftar calon, peluang, dan angka acak disimpan, sehingga hasil undian dapat
+  diperiksa ulang.
+- Pekerja yang tidak bersedia dapat diganti, dan penggantiannya tercatat.
+- Sistem menolak lembur yang melewati batas per hari dan per minggu.
+
+## 5. Kasbon dan upah mingguan
+
+```mermaid
+flowchart TD
+    A["Absensi dan lembur minggu ini"] --> B["Periode ditutup"]
+    K["Kasbon disetujui, dibayar hari Rabu"] --> C
+    B --> C["Slip dihitung"]
+    C --> D["Potongan dibatasi persentase maksimum"]
+    D --> E["Sisa kasbon dibawa ke minggu berikutnya"]
+    D --> F{"Persetujuan"}
+    F -->|"dikoreksi"| C
+    F -->|"disetujui"| G["Slip dikunci, biaya proyek tercatat"]
+    G --> H["Dibayar dan ditandatangani"]
+```
+
+Contoh perhitungan, tarif Rp150.000 per hari, 6 hari kerja seminggu:
+
+| Komponen | Perhitungan | Jumlah |
+|---|---|---:|
+| Kehadiran | 6 hari x Rp150.000 | Rp900.000 |
+| Upah per jam | Rp150.000 x 25 / 173 | Rp21.676 |
+| Lembur | 2 hari x 1 jam x 1,5 x upah per jam | Rp65.029 |
+| **Pendapatan** | | **Rp965.029** |
+| Kasbon yang belum lunas | | Rp600.000 |
+| Batas potongan | 50% x Rp965.029 | Rp482.514 |
+| **Diterima minggu ini** | Rp965.029 - Rp482.514 | **Rp482.515** |
+| Sisa kasbon | Rp600.000 - Rp482.514 | Rp117.486 |
+
+Slip selalu menampilkan rincian ini. Koreksi setelah slip dikunci dibuat sebagai
+penyesuaian pada periode berikutnya.
+
+## 6. Siklus hidup alat
+
+```mermaid
+stateDiagram-v2
+    [*] --> Tersedia: diterima
+    Tersedia --> Dipakai: diserahkan ke proyek
+    Dipakai --> Tersedia: kembali, kondisi baik
+    Dipakai --> Perbaikan: kembali, rusak
+    Perbaikan --> Tersedia: selesai
+    Perbaikan --> Dihapus: tidak bisa diperbaiki
+    Dipakai --> Hilang: dilaporkan hilang
+    Hilang --> Tersedia: ditemukan
+    Tersedia --> DikembalikanKeVendor: masa sewa habis
+    Dihapus --> [*]
+    DikembalikanKeVendor --> [*]
+```
+
+Setiap perpindahan mencatat pemegang, kondisi sebelum dan sesudah, serta foto bila
+ada. Sistem mengingatkan sebelum masa sewa berakhir.
+
+## 7. Logistik
+
+Order dibuat, disetujui, dijalankan, lalu volume aktual dicatat dan diselesaikan.
+Biaya tercatat saat order selesai berdasarkan volume aktual. Pembayaran boleh
+bertahap. Bila angkutan membawa barang dari sebuah PO, nomor PO dapat dicantumkan
+sebagai rujukan tanpa membuat kedua modul saling bergantung.
