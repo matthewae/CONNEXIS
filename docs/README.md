@@ -12,12 +12,18 @@
 
 ## Menjalankan di komputer
 
-Pertama kali:
+Nyalakan MySQL dari Laragon atau XAMPP (MySQL 8.0 atau MariaDB 10.3 ke atas). Isi database
+bisa dilihat di phpMyAdmin.
+
+Pertama kali. Perintah ini membuat `.env`, database `connexis`, dan semua tabelnya:
 
 ```bash
 composer setup
 php artisan connexis:create-admin
 ```
+
+Bila kata sandi `root` tidak kosong, salin `.env.example` menjadi `.env` dan isi
+`DB_PASSWORD` sebelum menjalankan `composer setup`.
 
 Setiap selesai `git pull`:
 
@@ -25,7 +31,8 @@ Setiap selesai `git pull`:
 composer app:update
 ```
 
-Data contoh untuk mencoba (hanya bisa di lingkungan `local`):
+Data contoh untuk mencoba (hanya bisa di lingkungan `local`). Akunnya `admin@connexis.test`
+dengan kata sandi `connexis-demo-1`:
 
 ```bash
 php artisan db:seed
@@ -46,7 +53,7 @@ composer check
 | 1. Architectural Design | Disetujui | Khusus internal, PDF dua versi, jam kerja, kasbon 30%, margin, tanpa verifikasi dua langkah |
 | 2a. Login, peran, proyek, registry modul, tampilan | Selesai | Admin dapat membuat proyek dan mengatur siapa yang boleh mengaksesnya. Diuji di SQLite dan MariaDB 10.11 |
 | 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Selesai | Dokumen contoh dapat diajukan, ditolak, diperbaiki, dan disetujui. Diuji di SQLite, MariaDB 10.11, dan Chromium. Email dan batas unggah di hosting diuji di tahap 2c |
-| 2c. Uji pasang di Rumahweb | Siap dipasang | Paket rilis, pemasangan, pembaruan, cron, email, PDF, unggah, dan pemulihan cadangan berjalan di tiruan hosting: Apache, MariaDB 10.11, dan PHP 8.3 dengan fungsi yang diblokir Rumahweb. Belum dipasang di Rumahweb. Selesai setelah [langkah periksa](06-pemasangan-rumahweb.md#4-periksa) berhasil di sana |
+| 2c. Uji pasang di Rumahweb | Siap dipasang | Paket rilis, pemasangan, pembaruan, cron, email, PDF, unggah, dan pemulihan cadangan berjalan di tiruan hosting: Apache, MariaDB 10.11, dan PHP 8.3 dengan fungsi yang diblokir Rumahweb. Seluruh tes juga lulus di MySQL 8.0, bawaan komputer pengembangan. Belum dipasang di Rumahweb. Selesai setelah [langkah periksa](06-pemasangan-rumahweb.md#4-periksa) berhasil di sana |
 | 3. Core Modules | Belum mulai | Material, Workforce, Equipment, Logistics |
 | 4. Integration | Belum mulai | |
 | 5. Quality Assurance | Belum mulai | |
