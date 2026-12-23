@@ -17,7 +17,16 @@ Aturan yang tidak bisa dilanggar lewat pengaturan:
 - Pembuat dokumen tidak bisa menyetujui dokumennya sendiri.
 - Membuka KTP membutuhkan izin khusus, dan setiap akses tercatat.
 
-Peran dan izinnya dapat diubah admin. Tabel di bawah adalah nilai awal.
+- Akun Super Administrator hanya bisa diubah oleh Super Administrator lain.
+- Tidak ada yang bisa mengubah peran atau menonaktifkan akunnya sendiri.
+- Manajer proyek tidak bisa mengubah perannya sendiri di proyek itu.
+
+Akun baru mendapat kata sandi sementara yang hanya tampil sekali dan wajib diganti
+saat pertama masuk.
+
+Izin setiap peran hanya bisa diubah oleh Super Administrator. Administrator
+Perusahaan membuat akun dan memberikan peran, kecuali peran Super Administrator.
+Tabel di bawah adalah nilai awal.
 
 ## 2. Matriks peran
 

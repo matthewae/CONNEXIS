@@ -133,11 +133,10 @@ app/
     Procurement/  Inventory/
     Material/
       MaterialModule.php           identitas, izin, menu, dependensi
-      MaterialServiceProvider.php  memuat rute, migrasi, view
       Actions/  Contracts/  Events/  Livewire/  Models/  Policies/  Queries/
       Database/{Factories,Migrations,Seeders}/
       Resources/views/
-      routes.php
+      routes.php                   alamat halaman di bawah proyek/{project}
     Workforce/  Equipment/  Logistics/
 config/modules.php                 daftar modul yang terpasang
 resources/views/components/        design system bersama
@@ -145,7 +144,7 @@ tests/Feature/{Core,Material,...}  tes per modul
 ```
 
 Semua tetap berada di `app/`, sehingga autoload dan alat Laravel bekerja tanpa
-konfigurasi tambahan.
+konfigurasi tambahan. Subfolder hanya dibuat saat ada isinya.
 
 ## 7. Registrasi modul
 
@@ -156,26 +155,46 @@ final class LogisticsModule extends ModuleDefinition
 {
     public function key(): string { return 'logistics'; }
 
+    public function name(): string { return 'Logistik'; }
+
     public function dependencies(): array { return []; }
 
-    public function permissions(): array
+    public function permissionGroups(): array
     {
-        return ['logistics.view', 'logistics.create', 'logistics.approve', 'logistics.export'];
+        // Peran di sini hanya nilai awal. Setelah itu izinnya diatur dari halaman Peran dan izin.
+        return [new PermissionGroup('logistics', 'Logistik',
+            view: [DefaultRole::ProjectManager, DefaultRole::LogisticsOfficer],
+            manage: [DefaultRole::LogisticsOfficer],
+            approve: [DefaultRole::ProjectManager],
+        )];
     }
 
     public function navigation(): array
     {
-        return [NavItem::make('Angkutan', route: 'logistics.orders.index', permission: 'logistics.view')];
+        return [new NavItem('Angkutan', 'logistics.orders.index', 'logistics.view', 'truck')];
     }
 }
 ```
+
+- `CoreServiceProvider` memuat `routes.php`, `Database/Migrations`, dan
+  `Resources/views` milik setiap modul terpasang, sehingga modul tidak
+  membutuhkan service provider sendiri.
+- Rute modul otomatis berada di `proyek/{project}` dan melewati tiga pemeriksaan:
+  sudah masuk, boleh melihat proyek, dan modulnya aktif. Livewire mengulang
+  pemeriksaan ini pada setiap aksi, jadi akses yang dicabut langsung berhenti.
+- Nama izin selalu `{kelompok}.{view|manage|approve|export}`. Jalankan
+  `php artisan connexis:sync` setelah menambah modul atau izin. Perintah ini hanya
+  menambah peran dan izin baru, tidak mengubah yang sudah diatur admin.
+- Periksa izin dengan `$user->can('logistics.manage', $project)`. Tanpa proyek,
+  yang dihitung hanya peran tingkat perusahaan.
 
 - `config/modules.php` menentukan modul yang **terpasang**.
 - Tabel `modules` dan `project_modules` menentukan modul yang **aktif** untuk
   perusahaan dan per proyek.
 - Menu dibentuk dari modul aktif dikalikan izin pengguna.
 - Rute modul nonaktif menjawab 404. Datanya tetap tersimpan.
-- Modul tidak bisa dimatikan selama modul lain yang aktif membutuhkannya.
+- Yang bisa diaktifkan atau dimatikan hanya modul bisnis. Modul pendukung aktif
+  dengan sendirinya selama ada modul aktif yang membutuhkannya.
 
 ## 8. Penyesuaian untuk shared hosting Rumahweb
 
@@ -282,8 +301,8 @@ Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
 - **Warna.** Hijau petrol untuk identitas dan navigasi. Kuning keselamatan
   *hanya* untuk hal yang menunggu tindakan pengguna, supaya selalu berarti sama.
 - **Huruf.** Archivo, dengan angka tabular agar kolom rupiah dan volume sejajar.
-- **Beranda** dibuka dengan garis waktu hari kerja: jam kerja per golongan,
-  lembur, dan kiriman yang dijadwalkan.
+- **Beranda** dibuka dengan garis waktu. Sekarang isinya jadwal proyek. Setelah
+  modulnya ada, garis waktu ini memuat jam kerja per golongan, lembur, dan kiriman.
 - **Satu pola untuk fungsi yang sama**: satu komponen tabel, satu filter, satu
   formulir transaksi, satu tampilan status.
 - **Ponsel.** Absensi, penerimaan barang, dan unggah foto dirancang untuk layar
@@ -293,22 +312,24 @@ Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
 - **Tanggal dan jam** selalu tampil dalam format Indonesia (23 Des 2026, 17.00),
   tidak bergantung pada bahasa browser.
 
-## 13. Dependensi yang diusulkan
+## 13. Dependensi
 
-Semua sudah dicek mendukung Laravel 13 dan PHP 8.3. Pemasangannya menunggu
-persetujuan rancangan ini.
+| Paket | Kegunaan | Status |
+|---|---|---|
+| `livewire/livewire` 4 | Antarmuka interaktif | Terpasang |
+| `laravel/fortify` 1 | Login dan reset kata sandi | Terpasang |
+| `spatie/laravel-permission` 8 | Peran dan izin | Terpasang |
+| `larastan/larastan` 3, `deptrac/deptrac` 4 (dev) | Analisis statis dan batas modul | Terpasang |
+| `barryvdh/laravel-dompdf` 3 | PDF | Dipasang di tahap 2c |
+| `maatwebsite/excel` 4 | Excel | Dipasang di tahap 3a |
 
-| Paket | Kegunaan |
-|---|---|
-| `livewire/livewire` 4 | Antarmuka interaktif |
-| `laravel/fortify` 1 | Login, reset kata sandi, verifikasi dua langkah |
-| `spatie/laravel-permission` 8 | Peran dan izin |
-| `barryvdh/laravel-dompdf` 3 | PDF |
-| `maatwebsite/excel` 4 | Excel |
-| `larastan/larastan` 3, `deptrac/deptrac` 4 (dev) | Analisis statis dan batas modul |
+Verifikasi dua langkah tidak dipakai, sesuai arahan. Fortify mendukungnya bila
+nanti dibutuhkan. Pengamannya saat ini: kata sandi minimal 10 karakter dengan huruf
+dan angka, 5 kali percobaan masuk per menit, dan akun yang dinonaktifkan langsung
+kehilangan akses.
 
-`composer.json` akan mengunci platform ke PHP 8.3 supaya hasil instalasi selalu
-bisa berjalan di hosting.
+`composer.json` mengunci platform ke PHP 8.3 supaya hasil instalasi selalu bisa
+berjalan di hosting.
 
 ## 14. Pengujian
 

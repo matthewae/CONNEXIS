@@ -9,13 +9,43 @@
 | [05-keputusan-terbuka.md](05-keputusan-terbuka.md) | Pertanyaan bisnis, asumsi sementara, dan catatan regulasi |
 | [ui/pratinjau-ui.html](ui/pratinjau-ui.html) | Pratinjau arah tampilan (data contoh, bukan aplikasi) |
 
+## Menjalankan di komputer
+
+Pertama kali:
+
+```bash
+composer setup
+php artisan connexis:create-admin
+```
+
+Setiap selesai `git pull`:
+
+```bash
+composer app:update
+```
+
+Data contoh untuk mencoba (hanya bisa di lingkungan `local`):
+
+```bash
+php artisan db:seed
+```
+
+Pemeriksaan lengkap sebelum mengirim perubahan (format, analisis statis, batas
+modul, dan tes):
+
+```bash
+composer check
+```
+
 ## Catatan kemajuan
 
 | Phase | Status | Keterangan |
 |---|---|---|
 | 0. Project Discovery | Selesai | Repositori masih skeleton Laravel 13 |
-| 1. Architectural Design | Menunggu persetujuan | Sudah disesuaikan dengan arahan: khusus internal, PDF dua versi, jam kerja, kasbon 30%, margin. Belum ada kode aplikasi |
-| 2. Foundation | Belum mulai | Menunggu persetujuan Phase 1 |
+| 1. Architectural Design | Disetujui | Khusus internal, PDF dua versi, jam kerja, kasbon 30%, margin, tanpa verifikasi dua langkah |
+| 2a. Login, peran, proyek, registry modul, tampilan | Selesai | Admin dapat membuat proyek dan mengatur siapa yang boleh mengaksesnya. Diuji di SQLite dan MariaDB 10.11 |
+| 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Belum mulai | Jejak audit untuk perubahan akun, peran, dan proyek dibuat di tahap ini |
+| 2c. Uji pasang di Rumahweb | Belum mulai | Membutuhkan paket hosting dan domain |
 | 3. Core Modules | Belum mulai | Material, Workforce, Equipment, Logistics |
 | 4. Integration | Belum mulai | |
 | 5. Quality Assurance | Belum mulai | |

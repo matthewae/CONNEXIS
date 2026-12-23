@@ -37,15 +37,47 @@ erDiagram
     documents ||--|{ document_versions : "versi"
     users ||--o{ audit_logs : "melakukan"
 
+    users {
+        string email UK
+        string phone
+        boolean is_active
+        boolean must_change_password
+        datetime last_login_at
+    }
+    roles {
+        string name UK
+        string label
+        boolean is_company_only "tidak bisa dipakai di satu proyek"
+        boolean is_system "tidak bisa dihapus"
+    }
+    clients {
+        string name UK
+        string type
+        string contact_name
+        string phone
+        string email
+        string address
+    }
     projects {
         bigint id PK
-        string code UK
+        string code UK "huruf besar, dipakai di alamat halaman"
         string name
         bigint client_id FK
         string contract_context "private, government_contract, government_swakelola"
+        string contract_number
+        string location
         date starts_on
-        date ends_on
+        date ends_on "boleh kosong"
         string status
+        bigint created_by FK
+    }
+    modules {
+        string key UK
+        boolean is_enabled "tanpa baris berarti aktif"
+    }
+    project_modules {
+        bigint project_id FK
+        bigint module_id FK
     }
     project_members {
         bigint project_id FK
@@ -112,8 +144,16 @@ erDiagram
     }
 ```
 
-Tabel `roles`, `permissions`, dan relasinya berasal dari paket Spatie. Tabel lain
-di Core: `number_sequences` (kunci unik per jenis dokumen, proyek, dan tahun).
+Tabel `roles`, `permissions`, dan relasinya berasal dari paket Spatie, ditambah
+kolom di atas pada `roles`. Peran tingkat perusahaan disimpan di `model_has_roles`,
+sedangkan peran di satu proyek disimpan di `project_members`. Seorang karyawan boleh
+memegang beberapa peran di proyek yang sama.
+
+Pada tahap 2a, tabel yang sudah dibuat adalah `users`, `roles` dan `permissions`,
+`clients`, `projects`, `project_members`, `modules`, dan `project_modules`. Tabel
+lain dibuat pada tahapnya masing-masing.
+
+Tabel lain di Core: `number_sequences` (kunci unik per jenis dokumen, proyek, dan tahun).
 
 ## 3. Catalog dan Pricing
 
