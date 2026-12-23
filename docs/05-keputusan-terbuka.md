@@ -1,0 +1,92 @@
+# Keputusan terbuka dan catatan regulasi
+
+Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
+
+## Sudah dikonfirmasi
+
+| Keputusan | Akibat pada rancangan |
+|---|---|
+| CONNEXIS hanya dipakai internal perusahaan | Tidak ada akun, peran, atau portal klien |
+| Hasil PDF tersedia dalam dua versi, internal dan eksternal | Laporan dua versi dari catatan yang sama, lihat [arsitektur bagian 9](02-arsitektur.md#9-dokumen-dua-versi) |
+| Jam kerja Internal 07.00 sampai 17.00, Eksternal 08.00 sampai 16.00, lembur sampai 18.00 | Dipakai apa adanya sebagai jam normal. Lembur dihitung setelah jam selesai |
+| Batas potongan kasbon 30%, bisa diubah dari sistem | Nilai awal pengaturan, lihat [alur bagian 9](04-alur-dan-hak-akses.md#9-pengaturan-yang-bisa-diubah-dari-sistem) |
+| Margin keuntungan bisa diubah dari sistem | Aturan margin per perusahaan, proyek, modul, kategori, atau barang |
+| Utang ke vendor tidak dicatat | Tidak ada tagihan vendor, jatuh tempo, atau pembayaran. PO dan bon hanya dipakai untuk barang, stok, dan biaya |
+| Hosting memakai shared hosting Rumahweb | Lihat [arsitektur bagian 8](02-arsitektur.md#8-penyesuaian-untuk-shared-hosting-rumahweb) |
+
+## 1. Pertanyaan bisnis
+
+### Mengubah struktur
+
+| No. | Pertanyaan | Asumsi sementara | Yang berubah bila jawabannya berbeda |
+|---|---|---|---|
+| 1 | Pada PDF eksternal, siapa saja yang muncul di rekap kehadiran: semua pekerja, atau hanya yang bergolongan *Eksternal*? | Hanya golongan *Eksternal*, dan mereka orang yang berbeda dari pekerja *Internal*. Hari dan jam yang tercetak sama dengan catatan absensi | Pengelompokan pekerja dan isi laporan kehadiran |
+| 2 | PDF eksternal berfungsi sebagai rekap atau tagihan? Kontraknya biaya plus margin, atau harga per item pekerjaan (RAB)? | Rekap, dengan pola biaya plus margin | Bila menjadi tagihan, perlu termin, retensi, dan PPN keluaran. Bila berbasis RAB, harga klien tidak boleh dihitung dari pemakaian |
+| 3 | Siapa kliennya: instansi pemerintah, swasta, atau keduanya? | Keduanya, ditentukan per proyek | Boleh tidaknya markup, format laporan, dokumen wajib |
+| 4 | Apakah sinyal di lokasi proyek dapat diandalkan? | Ya. Halaman dibuka dan disimpan dengan koneksi. Isian absensi yang belum tersimpan bertahan 3 hari di ponsel | Bila tidak, absensi dan penerimaan perlu mode offline dengan sinkronisasi |
+| 6 | Apakah ada proyek berjalan yang datanya harus dipindahkan? | Hanya saldo awal stok dan sisa kasbon | Perlu alat impor dari Excel |
+
+### Cukup diatur, bisa dijawab sambil berjalan
+
+| No. | Pertanyaan | Asumsi sementara |
+|---|---|---|
+| 7 | Biaya material diakui saat dibeli atau saat dipakai? | Saat dipakai |
+| 8 | Apakah perusahaan PKP, sehingga PPN pembelian dapat dikreditkan? | Tidak. PPN masuk ke biaya material |
+| 9 | Lembur dihitung dengan rumus peraturan atau tarif tetap? | Rumus peraturan, termasuk tarif hari libur |
+| 10 | Hari kerja 5 atau 6 hari seminggu? Ini menentukan upah per jam untuk lembur | 6 hari |
+| 11 | Periode upah dan hari bayarnya? | Minggu sampai Sabtu, dibayar Sabtu |
+| 12 | Berapa tingkat persetujuan, dan adakah batas nilai? | Satu tingkat oleh Manajer Proyek. PO juga disetujui Keuangan. Jumlah tahap sudah bisa diatur, batas nilai belum |
+| 13 | Bagaimana biaya alat dibebankan ke proyek? | Milik sendiri: tarif internal per hari pakai. Sewa: seluruh masa sewa, termasuk hari menganggur |
+| 14 | Metode nilai stok? | Rata-rata bergerak |
+| 15 | Apakah PPh 21 dan BPJS perlu dihitung? | Belum. Tersedia tempat untuk potongan tambahan |
+| 16 | Paket Rumahweb dan domain yang dipakai? | Medium, dengan subdomain khusus |
+| 17 | Apakah format nomor dokumen perusahaan sudah ada? | `001/DOK/RUKO-TS/XII/2026`, urut per jenis, proyek, dan tahun |
+| 18 | Siapa yang boleh membuka KTP? | Administrator Perusahaan dan Admin Tenaga Kerja, selain pengunggahnya |
+| 19 | Di mana salinan cadangan di luar hosting disimpan? | Belum ada. Cadangan diunduh manual sampai tempatnya dipilih |
+| 20 | Berapa lama cadangan disimpan? | 14 hari di server, 90 hari di luar hosting, dokumen tidak dihapus |
+| 21 | Berapa hari absensi boleh diubah tanpa persetujuan? | 2 hari, sehingga absensi Sabtu bisa dilengkapi hari Senin |
+| 22 | Apakah izin dan sakit tetap dibayar? | Tidak. Hanya hari hadir dan setengah hari yang dihitung. Diputuskan bersama aturan upah di bagian 3 tahap 3b |
+| 23 | Siapa yang boleh melihat tarif harian? | Peran dengan izin kasbon dan upah. Pengawas Lapangan melihat tarif pekerja di proyeknya |
+
+## 2. Hal pada spesifikasi yang perlu perhatian
+
+**Jam kerja internal.** Perusahaan menetapkan pukul 07.00 sampai 17.00 sebagai
+jam normal. Batas waktu kerja menurut peraturan dicantumkan di bagian 3 sebagai
+catatan.
+
+**Swakelola dengan margin keuntungan.** Perpres 46/2025 mendefinisikan swakelola
+sebagai pekerjaan yang dikerjakan sendiri oleh kementerian, lembaga, perangkat
+daerah, ormas, atau kelompok masyarakat. Perusahaan kontraktor tidak disebut
+sebagai pelaksana. Pada proyek pemerintah, posisi perusahaan dan boleh tidaknya
+margin perlu dipastikan dari kontrak. Karena itu proyek memiliki jenis kontrak,
+dan pada `government_swakelola` markup nonaktif sampai diizinkan admin.
+
+**Lembur yang dipilih acak.** Lembur membutuhkan persetujuan pekerja. Pemilihan
+acak aman dipakai untuk membagi giliran, tetapi tidak bisa menggantikan
+persetujuan dan bukti jam kerja aktual. Alur lembur sudah memuat keduanya.
+
+## 3. Rujukan regulasi
+
+Ini bahan untuk merancang sistem, bukan nasihat hukum. Nilainya disimpan sebagai
+pengaturan dengan tanggal berlaku. Konfirmasikan ke konsultan pajak dan
+ketenagakerjaan sebelum dipakai membayar upah.
+
+| Topik | Ketentuan | Sumber yang dibaca |
+|---|---|---|
+| Definisi swakelola | Lihat bagian 2 | [Naskah Perpres 46/2025](https://bkd.jabarprov.go.id/ppid/storage/files/shares/Peraturan/PERPRES_NO_46_2025.pdf) |
+| Waktu kerja | 7 jam per hari untuk 6 hari kerja, 8 jam untuk 5 hari kerja, 40 jam per minggu | [Hukumonline, PP 35/2021](https://www.hukumonline.com/klinik/a/hitung-upah-lembur-lt4b7e3965556d3) |
+| Batas lembur | 4 jam per hari, 18 jam per minggu, dengan persetujuan tertulis atau digital | Sumber yang sama |
+| Upah lembur hari kerja | Jam pertama 1,5 kali, berikutnya 2 kali upah per jam | Sumber yang sama |
+| Upah per jam pekerja harian | Upah sehari x 25 (6 hari kerja) atau x 21 (5 hari kerja), dibagi 173 | Sumber yang sama |
+| Batas potongan upah | Maksimal 50% dari setiap pembayaran upah, potongan utang berdasarkan perjanjian tertulis | [Hukumonline, PP 36/2021](https://www.hukumonline.com/klinik/a/gaji-ditahan-karena-berutang-pada-perusahaan-lt5163d1388c774/) |
+| PPh 21 harian | Upah sampai Rp450.000 per hari 0%, di atasnya sampai Rp2.500.000 0,5% | [DDTC News, PMK 168/2023](https://news.ddtc.co.id/berita/nasional/1821744/buruh-harian-lepas-kena-pph-21-ini-ketentuan-dan-cara-hitungnya) (ringkasan pencarian) |
+| PPN barang nonmewah | Tarif 12% dengan dasar 11/12, efektif 11% | [DJP, PMK 131/2024](https://www.pajak.go.id/id/node/113453) (ringkasan pencarian) |
+
+Yang belum dipastikan:
+
+- PP 36/2021 sudah diubah oleh PP 51/2023 dan PP 49/2025. Belum dicek apakah
+  batas potongan 50% ikut berubah.
+- Belum ada sumber 2026 yang menegaskan tarif PPN dan PPh 21 di atas tetap sama.
+- Kewajiban perlindungan data KTP menurut UU 27/2022 belum dikaji rinci, termasuk
+  persetujuan pekerja dan berapa lama datanya boleh disimpan. NIK, alamat, dan berkas KTP
+  sudah dienkripsi, aksesnya terbatas, dan setiap pembukaan tercatat.

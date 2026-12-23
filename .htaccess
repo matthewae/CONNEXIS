@@ -1,0 +1,10 @@
+# Hanya folder public yang boleh dibuka. Document root sebaiknya menunjuk langsung ke folder itu.
+# Bila hosting tidak mengizinkannya, aturan ini mengalihkan semua permintaan ke sana, jadi .env dan
+# folder storage tetap tidak bisa dibuka.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

@@ -1,0 +1,810 @@
+# Phase 1: Basis data
+
+ERD menampilkan kolom yang penting saja. Semua tabel memiliki `id`, `created_at`,
+dan `updated_at`, kecuali disebutkan lain.
+
+## 1. Aturan umum
+
+| Hal | Aturan |
+|---|---|
+| Uang | `DECIMAL(18,2)`. Tidak pernah memakai tipe float |
+| Volume | `DECIMAL(18,4)` |
+| Tarif markup | `DECIMAL(9,4)` |
+| Kunci asing | `RESTRICT` untuk transaksi. `CASCADE` hanya untuk baris detail dokumen yang masih draf |
+| Master data | Soft delete, atau dinonaktifkan bila sudah dipakai |
+| Transaksi final | Tidak pernah dihapus atau diubah. Dikoreksi dengan transaksi pembalik |
+| JSON | Hanya untuk nilai pengaturan, salinan alur persetujuan, dan isi audit |
+| Perhitungan | Memakai `brick/math`, dibulatkan ke rupiah penuh pada hasil akhir per baris slip |
+
+## 2. Core
+
+```mermaid
+erDiagram
+    users ||--o{ project_members : "menjadi anggota"
+    projects ||--o{ project_members : "memiliki"
+    roles ||--o{ project_members : "sebagai"
+    clients ||--o{ projects : "pemberi kerja"
+    projects ||--o{ project_modules : "mengaktifkan"
+    projects ||--o{ issued_reports : "menerbitkan"
+    documents ||--o| issued_reports : "berkas PDF"
+    documents ||--o| attachments : "menjadi lampiran"
+    modules ||--o{ project_modules : "diaktifkan"
+    projects |o--o{ settings : "menimpa"
+    roles ||--o{ approval_steps : "menyetujui"
+    projects ||--o{ approval_requests : "diajukan di"
+    approval_requests ||--o{ approval_actions : "riwayat"
+    documents |o--o{ approval_requests : "diajukan"
+    projects ||--o{ documents : "menyimpan"
+    documents ||--|{ document_versions : "versi"
+    users ||--o{ audit_logs : "melakukan"
+
+    users {
+        string email UK
+        string phone
+        boolean is_active
+        boolean must_change_password
+        datetime last_login_at
+    }
+    roles {
+        string name UK
+        string label
+        boolean is_company_only "tidak bisa dipakai di satu proyek"
+        boolean is_system "tidak bisa dihapus"
+    }
+    clients {
+        string name UK
+        string type
+        string contact_name
+        string phone
+        string email
+        string address
+    }
+    projects {
+        bigint id PK
+        string code UK "huruf besar, dipakai di alamat halaman"
+        string name
+        bigint client_id FK
+        string contract_context "private, government_contract, government_swakelola"
+        string contract_number
+        string location
+        date starts_on
+        date ends_on "boleh kosong"
+        string status
+        bigint created_by FK
+    }
+    modules {
+        string key UK
+        boolean is_enabled "tanpa baris berarti aktif"
+    }
+    project_modules {
+        bigint project_id FK
+        bigint module_id FK
+    }
+    project_members {
+        bigint project_id FK
+        bigint user_id FK
+        bigint role_id FK
+    }
+    settings {
+        string key
+        bigint project_id FK "kosong berarti berlaku untuk perusahaan"
+        json value "kosong berarti kembali mengikuti perusahaan"
+        date effective_from
+        bigint created_by FK
+    }
+    number_sequences {
+        string code "jenis dokumen"
+        string scope "proyek atau perusahaan"
+        int year
+        int last_number
+    }
+    approval_steps {
+        string document_type
+        int position
+        bigint role_id FK
+    }
+    approval_requests {
+        string document_type
+        string approvable_type
+        bigint approvable_id
+        string subject_label
+        bigint project_id FK
+        bigint submitted_by FK
+        json steps "salinan urutan peran saat diajukan"
+        int current_step
+        bigint current_role_id FK
+        string status "pending, approved, rejected, withdrawn"
+        datetime completed_at
+    }
+    approval_actions {
+        bigint approval_request_id FK
+        int step
+        string decision
+        bigint user_id FK
+        string note
+    }
+    documents {
+        bigint project_id FK
+        string number UK "nomor register"
+        string title
+        string category
+        string confidentiality "project_team, internal_prices, client_prices, personal_data"
+        string reference_number "nomor pada dokumennya"
+        date document_date
+        string status "draft, pending, approved, rejected, voided, attached, issued"
+        bigint created_by FK
+    }
+    attachments {
+        bigint document_id FK, UK
+        string attachable_type "misalnya purchase_order"
+        bigint attachable_id
+        string kind "bon, faktur pajak, surat jalan, foto, dan lainnya"
+    }
+    issued_reports {
+        string number UK
+        bigint project_id FK
+        string report "buku-material, pemakaian-material"
+        bigint document_id FK, UK
+        date period_start
+        date period_end
+        bigint item_category_id FK "saringan yang dipakai"
+        string search "saringan yang dipakai"
+        bigint replaces_id FK, UK "revisi dari"
+        bigint issued_by FK
+        datetime issued_at
+    }
+    document_versions {
+        bigint document_id FK
+        int version
+        string path
+        string original_name
+        string mime_type
+        bigint size
+        string checksum
+        string note
+        bigint uploaded_by FK
+        timestamp backed_up_at "sudah disalin ke luar hosting"
+    }
+    system_tasks {
+        string name UK
+        timestamp succeeded_at
+        timestamp failed_at
+        string message
+    }
+    audit_logs {
+        bigint user_id FK
+        bigint project_id FK
+        string action
+        string subject_type
+        bigint subject_id
+        string subject_label
+        json before
+        json after
+        string note
+        string visible_with "izin tambahan untuk membacanya"
+        string ip_address
+    }
+```
+
+Tabel `roles`, `permissions`, dan relasinya berasal dari paket Spatie, ditambah
+kolom di atas pada `roles`. Peran tingkat perusahaan disimpan di `model_has_roles`,
+sedangkan peran di satu proyek disimpan di `project_members`. Seorang karyawan boleh
+memegang beberapa peran di proyek yang sama.
+
+Semua tabel di bagian ini sudah dibuat. Tabel `notifications` memakai bentuk bawaan Laravel.
+
+Catatan rancangan:
+
+- **Tanggal berlaku.** `settings`, `item_prices`, dan `pricing_rules` hanya menyimpan
+  tanggal mulai. Nilai yang dipakai adalah yang terakhir mulai pada atau sebelum
+  tanggal transaksi, jadi masa berlaku tidak mungkin bertumpuk atau berlubang.
+- **Urutan penyetuju** berlaku untuk seluruh perusahaan per jenis dokumen. Tanpa baris
+  di `approval_steps`, urutan awal dari kode yang dipakai. Batas nilai dan urutan
+  khusus proyek ditambahkan bila dibutuhkan (pertanyaan 12).
+- **Lampiran milik modul**, misalnya bon dari sebuah PO, disimpan sebagai dokumen biasa
+  dan dihubungkan lewat `attachments`. Kolom `attachable_type` berisi nama singkat dari
+  modulnya, sehingga Core tidak perlu mengenal modul.
+- **`issued_reports` hanya berisi versi eksternal.** Satu PDF hanya bisa direvisi satu
+  kali. Koreksi berikutnya merevisi revisinya, jadi urutannya selalu satu garis.
+- **`audit_logs` tidak bisa diubah atau dihapus** lewat aplikasi. Model menolaknya.
+- **`system_tasks`** hanya menyimpan hasil terakhir cron, cadangan, dan email uji, satu baris
+  per tugas. Halaman Server memakainya untuk mengetahui apa yang berhenti.
+
+## 3. Catalog dan Pricing
+
+```mermaid
+erDiagram
+    item_categories ||--o{ items : "mengelompokkan"
+    units ||--o{ items : "satuan dasar"
+    items ||--o{ item_unit_conversions : "satuan beli"
+    items ||--o{ item_prices : "harga acuan internal"
+    vendors |o--o{ item_prices : "menawarkan"
+    projects |o--o{ pricing_rules : "khusus proyek"
+    projects ||--o{ cost_entries : "biaya internal"
+    projects ||--o{ charge_entries : "harga klien"
+    items |o--o{ cost_entries : "barang"
+    cost_entries |o--o{ cost_entries : "mengurangi"
+    cost_entries ||--o{ charge_calculations : "dasar hitung"
+    charge_entries ||--|| charge_calculations : "hasil hitung"
+    pricing_rules |o--o{ charge_calculations : "dipakai"
+
+    items {
+        string code UK
+        string name
+        string tracking "quantity, unit"
+        bigint item_category_id FK
+        bigint unit_id FK
+        text specification
+        boolean is_active
+    }
+    item_categories {
+        string name UK
+        string kind "main_material, supporting_material, equipment"
+    }
+    units {
+        string symbol UK
+        string name
+    }
+    vendors {
+        string name UK
+        string type "supplier, equipment_rental, transport, other"
+        string contact_name
+        string phone
+        string tax_number
+        boolean is_active
+    }
+    item_unit_conversions {
+        bigint item_id FK
+        bigint unit_id FK
+        decimal factor "1 satuan beli = sekian satuan dasar"
+    }
+    item_prices {
+        bigint item_id FK
+        bigint project_id FK
+        bigint vendor_id FK
+        decimal price
+        date effective_from
+        bigint created_by FK
+    }
+    pricing_rules {
+        bigint project_id FK
+        string module
+        bigint item_category_id FK
+        bigint item_id FK
+        string method "percentage, fixed_markup, fixed_price"
+        decimal value "kosong berarti kembali ke aturan yang lebih umum"
+        date effective_from
+        bigint created_by FK
+    }
+    cost_entries {
+        bigint project_id FK
+        string module
+        string source_type
+        bigint source_id
+        bigint item_id FK
+        string description
+        date occurred_on
+        decimal quantity
+        decimal unit_cost
+        decimal total_cost
+        boolean is_chargeable "ditagihkan ke klien atau tidak"
+        bigint reverses_id FK
+        bigint created_by FK
+    }
+    charge_entries {
+        bigint project_id FK
+        string module
+        bigint item_id FK
+        string description
+        date occurred_on
+        decimal quantity
+        decimal unit_price
+        decimal total_price
+        timestamp replaced_at "diganti hasil hitung ulang"
+    }
+    charge_calculations {
+        bigint cost_entry_id FK
+        bigint charge_entry_id FK, UK
+        bigint pricing_rule_id FK
+        string applied_method
+        decimal applied_value
+        bigint created_by FK
+    }
+```
+
+**Biaya internal dan harga klien berada di tabel yang berbeda dengan sengaja.**
+PDF versi eksternal hanya membaca `charge_entries`, yang tidak memuat biaya,
+persentase markup, maupun rujukan ke keduanya. Hubungan antara biaya dan harga
+disimpan di `charge_calculations`, yang hanya dibaca laporan internal. Kebocoran
+margin dicegah oleh struktur data, bukan hanya disembunyikan di templat.
+
+Aturan harga yang paling spesifik menang, dengan urutan tetap: proyek + barang,
+proyek + kategori, proyek + modul, perusahaan + barang, perusahaan + kategori,
+perusahaan + modul. Setiap aturan hanya mengisi satu dari `module`,
+`item_category_id`, atau `item_id`. Aturan untuk jabatan dan jenis angkutan
+ditambahkan bersama modulnya.
+
+Ketiga tabel ini hanya bisa ditambah:
+
+- Barang yang kembali dan pembatalan ditulis sebagai baris negatif. Kolom `reverses_id` tidak
+  unik, karena satu pengeluaran bisa kembali beberapa kali. Harga kliennya mengikuti harga
+  saat barang itu keluar, bukan margin hari ini.
+- Susut, kelebihan hitung, dan sejenisnya adalah biaya dengan `is_chargeable = false`,
+  sehingga tidak pernah mendapat harga klien.
+- Bila margin diubah dan harga dihitung ulang, baris lama diberi `replaced_at` dan baris
+  baru ditambahkan. Laporan hanya membaca baris tanpa `replaced_at`.
+- Biaya tanpa margin tidak mendapat baris di `charge_entries`. Harga nol atau harga sama
+  dengan biaya akan terlihat seperti sudah selesai.
+
+## 4. Procurement dan Inventory
+
+```mermaid
+erDiagram
+    requisitions ||--|{ requisition_items : "meminta"
+    items ||--o{ requisition_items : "diminta"
+    vendors ||--o{ purchase_orders : "menerima pesanan"
+    purchase_orders ||--|{ purchase_order_items : "memesan"
+    requisition_items ||--o{ purchase_order_items : "dipenuhi bertahap"
+    purchase_orders ||--o{ goods_receipts : "diterima bertahap"
+    goods_receipts ||--|{ goods_receipt_items : "menerima"
+    purchase_order_items ||--o{ goods_receipt_items : "realisasi"
+    projects |o--o{ warehouses : "memiliki"
+    projects |o--o{ stock_documents : "dibebankan ke"
+    warehouses ||--o{ stock_documents : "asal"
+    stock_documents ||--|{ stock_document_items : "merinci"
+    items ||--o{ stock_movements : "bergerak"
+    warehouses ||--o{ stock_movements : "lokasi"
+    warehouses ||--o{ stock_balances : "saldo"
+    items ||--o{ stock_balances : "saldo"
+    stock_movements |o--o| stock_movements : "membalik"
+
+    requisitions {
+        string number UK
+        bigint project_id FK
+        bigint requested_by FK
+        string purpose "untuk pekerjaan apa"
+        date needed_on
+        string status
+    }
+    requisition_items {
+        bigint item_id FK
+        bigint unit_id FK
+        decimal unit_factor "isi satuan beli saat itu"
+        decimal quantity
+        decimal approved_quantity
+        string status "open, fulfilled, closed"
+        text notes
+    }
+    purchase_orders {
+        string number UK
+        string type "order, direct"
+        bigint project_id FK
+        bigint vendor_id FK
+        date ordered_on
+        date delivery_on
+        decimal subtotal
+        decimal discount_total
+        string tax_mode "tanpa PPN, belum termasuk, sudah termasuk"
+        decimal tax_rate
+        string tax_portion "11/12 atau 1/1"
+        decimal tax_base
+        decimal tax_total
+        decimal grand_total
+        string status
+    }
+    purchase_order_items {
+        bigint requisition_item_id FK "kosong pada beli tunai"
+        bigint item_id FK
+        bigint unit_id FK
+        decimal unit_factor
+        decimal quantity
+        decimal base_quantity
+        decimal received_quantity
+        decimal unit_price
+        decimal discount_rate
+        decimal line_total
+    }
+    goods_receipts {
+        string number UK
+        bigint purchase_order_id FK
+        bigint project_id FK
+        bigint warehouse_id FK
+        date received_on
+        string delivery_note_number
+        string status "draft, final, cancelled"
+    }
+    goods_receipt_items {
+        bigint purchase_order_item_id FK
+        bigint item_id FK
+        decimal quantity
+        decimal base_quantity
+        decimal rejected_quantity
+        string rejection_reason
+        decimal total_cost "terisi saat difinalkan"
+    }
+    warehouses {
+        bigint project_id FK "kosong berarti gudang pusat"
+        string name
+        boolean is_active
+    }
+    stock_documents {
+        string number UK
+        string type "opening, issue, return, adjustment, transfer"
+        bigint project_id FK "proyek tempat dokumen dicatat"
+        bigint warehouse_id FK
+        bigint destination_warehouse_id FK "untuk transfer"
+        bigint issue_id FK "untuk return, pengeluaran asalnya"
+        string work_area
+        string received_by
+        date occurred_on
+        string reason
+        string status
+    }
+    stock_document_items {
+        bigint item_id FK
+        bigint unit_id FK
+        decimal unit_factor
+        decimal quantity
+        decimal base_quantity
+        decimal expected_quantity "stok saat dihitung fisik"
+        decimal unit_cost "untuk saldo awal"
+    }
+    stock_movements {
+        bigint warehouse_id FK
+        bigint item_id FK
+        bigint project_id FK
+        string type
+        decimal quantity_in
+        decimal quantity_out
+        decimal unit_cost
+        decimal value
+        date occurred_on
+        string source_type
+        bigint source_id
+        string reference_number
+        bigint vendor_id FK
+        string description
+        bigint reverses_id FK, UK
+        bigint created_by FK
+    }
+    stock_balances {
+        bigint warehouse_id FK
+        bigint item_id FK
+        decimal quantity
+        decimal value
+        decimal minimum_quantity
+    }
+```
+
+Pembelian tunai di toko dengan bon memakai tabel yang sama dengan
+`type = direct`. Pengguna mengisi satu formulir berisi barang, harga, dan foto
+bon, lalu sistem mencatat pembelian dan penerimaannya sekaligus.
+
+Harga dan jumlah pada PO memakai satuan beli. Buku stok selalu memakai satuan
+dasar, dikonversi saat penerimaan. Isi satuan (`unit_factor`) disalin ke setiap baris,
+jadi mengubah katalog tidak mengubah dokumen lama.
+
+Tidak ada tabel untuk utang atau pembayaran ke vendor. Itu memang tidak dicatat.
+
+**Nilai stok** disimpan sebagai jumlah rupiah, bukan sebagai harga rata-rata, supaya
+pembulatan tidak menumpuk. Harga rata-rata adalah `value` dibagi `quantity`. Barang terakhir
+yang keluar membawa seluruh sisa nilainya, sehingga stok nol selalu bernilai nol.
+
+Cara kerja Buku Material:
+
+1. `stock_movements` hanya bisa ditambah. Tidak ada fitur untuk mengubah atau
+   menghapus barisnya, dan tidak ada kolom sisa stok yang bisa diisi pengguna.
+2. Sisa stok pada laporan dihitung dengan window function
+   (`SUM(...) OVER (PARTITION BY ... ORDER BY occurred_on, id)`), sehingga tetap
+   benar ketika ada transaksi bertanggal mundur.
+3. `stock_balances` adalah saldo siap pakai. Barisnya dikunci
+   (`SELECT ... FOR UPDATE`) setiap kali barang bergerak, sehingga dua petugas tidak bisa
+   mengeluarkan stok yang sama. Aturan menguncinya ada di
+   [arsitektur bagian 8](02-arsitektur.md#banyak-orang-menyimpan-bersamaan).
+4. Pengeluaran ditolak bila membuat saldo negatif, termasuk saldo pada tanggal
+   setelah transaksi bertanggal mundur.
+5. Setiap malam sistem membandingkan `stock_balances` dengan jumlah pergerakan
+   dan memberi tahu admin bila ada selisih.
+
+## 5. Workforce
+
+Tabel pekerja dan absensi sudah dibuat. Tabel lembur, kasbon, dan slip upah masih rancangan
+sampai bagian berikutnya selesai.
+
+```mermaid
+erDiagram
+    positions ||--o{ workers : "jabatan"
+    workers ||--o| worker_identities : "data pribadi"
+    workers ||--o{ personal_files : "KTP dan berkas lain"
+    workers ||--o{ worker_rates : "tarif harian"
+    workers ||--o{ project_workers : "bekerja di"
+    projects ||--o{ project_workers : "pekerja proyek"
+    projects ||--o{ attendance_sheets : "satu lembar per hari"
+    attendance_sheets ||--o{ attendances : "berisi"
+    workers ||--o{ attendances : "hadir"
+    attendance_corrections ||--|{ attendance_correction_lines : "perubahan"
+    workers ||--o{ attendance_correction_lines : "dikoreksi"
+    overtime_assignments ||--|{ overtime_candidates : "calon"
+    workers ||--o{ overtime_candidates : "diundi atau dipilih"
+    overtime_candidates |o--o| overtime_candidates : "digantikan"
+    workers ||--o{ cash_advances : "kasbon"
+    payroll_periods ||--o{ payslips : "slip"
+    workers ||--o{ payslips : "menerima"
+    payslips ||--|{ payslip_lines : "rincian"
+    cash_advances ||--o{ cash_advance_deductions : "dipotong"
+    payslips ||--o{ cash_advance_deductions : "memotong"
+
+    workers {
+        string code UK "PK-0001"
+        string name
+        string class "internal, external"
+        bigint position_id FK
+        string phone
+        string notes
+        boolean is_active
+        bigint created_by FK
+    }
+    worker_identities {
+        bigint worker_id FK, UK
+        text identity_number "NIK, terenkripsi"
+        char identity_hash UK "HMAC, mencegah NIK ganda"
+        text address "terenkripsi"
+    }
+    personal_files {
+        string owner_type
+        bigint owner_id
+        string kind "KTP, KK, sertifikat, dan lain-lain"
+        string path "isinya terenkripsi"
+        char checksum
+        bigint uploaded_by FK
+        datetime backed_up_at
+    }
+    worker_rates {
+        bigint worker_id FK
+        bigint project_id FK "kosong berarti semua proyek"
+        decimal daily_rate
+        date effective_from
+        bigint created_by FK
+    }
+    project_workers {
+        bigint project_id FK
+        bigint worker_id FK
+        date joined_on
+        date left_on "hari terakhir"
+    }
+    attendance_sheets {
+        bigint project_id FK
+        date work_date
+        bigint recorded_by FK "penyimpan terakhir"
+    }
+    attendances {
+        bigint attendance_sheet_id FK
+        bigint project_id FK
+        bigint worker_id FK
+        date work_date
+        string worker_class "pada hari itu"
+        bigint position_id FK "pada hari itu"
+        string status "present, half_day, leave, sick, absent"
+        decimal day_fraction "1, 0.5, atau 0"
+        char checked_in_at "07:00"
+        char checked_out_at
+        string note
+    }
+    attendance_corrections {
+        bigint project_id FK
+        date work_date
+        string reason
+        string status "pending, approved, rejected, withdrawn"
+        bigint requested_by FK
+    }
+    attendance_correction_lines {
+        bigint attendance_correction_id FK
+        bigint worker_id FK
+        json before
+        json after
+    }
+    overtime_assignments {
+        bigint project_id FK
+        date work_date
+        int requested_count
+        string method "random, manual"
+        string random_seed
+        time planned_start
+        time planned_end
+        string status
+    }
+    overtime_candidates {
+        bigint worker_id FK
+        int recent_overtime_count
+        decimal draw_weight
+        string status "candidate, selected, accepted, declined, replaced"
+        bigint replaced_by_id FK
+        datetime responded_at
+        decimal realized_hours
+        bigint payslip_id FK
+    }
+    cash_advances {
+        string number UK
+        bigint worker_id FK
+        bigint project_id FK
+        decimal amount
+        date paid_on
+        string status
+    }
+    payroll_periods {
+        date starts_on
+        date ends_on
+        date pay_on
+        string status
+    }
+    payslips {
+        decimal attendance_earnings
+        decimal overtime_earnings
+        decimal other_earnings
+        decimal deductions
+        decimal net_pay
+    }
+    payslip_lines {
+        bigint project_id FK
+        string kind
+        decimal quantity
+        decimal rate
+        decimal amount
+        string source_type
+        bigint source_id
+    }
+    cash_advance_deductions {
+        bigint cash_advance_id FK
+        bigint payslip_id FK
+        decimal amount
+    }
+```
+
+Pekerja dan absensi:
+
+- **Golongan** hanya dua, yaitu Internal dan Eksternal, dan kode bergantung padanya. Karena itu
+  golongan disimpan sebagai pilihan tetap, bukan tabel. Jam kerjanya ada di `settings`, per
+  perusahaan atau proyek dan bertanggal, jadi tidak ada tabel jadwal.
+- **Tarif** hanya memiliki tanggal mulai. Yang berlaku adalah baris terbaru pada tanggal itu, dan
+  tarif khusus proyek menang atas tarif umum. Tarif yang sudah berlaku tidak bisa dihapus.
+- **`project_workers`** menentukan siapa yang muncul di absensi pada tanggal tertentu. Pekerja
+  yang keluar tetap tampil pada hari-hari yang sudah tercatat.
+- **Golongan dan jabatan disalin** ke setiap baris absensi, sehingga rekap lama tidak berubah saat
+  seseorang naik jabatan.
+- **`attendance_sheets`** mewakili absensi satu proyek pada satu hari. Foto, surat, dan
+  riwayatnya menempel di sini.
+- **Koreksi** menyimpan isi sebelum dan sesudah. Bila absensinya sudah berubah saat disetujui,
+  persetujuannya ditolak sistem supaya tidak menimpa catatan yang lebih baru.
+- **NIK** dicocokkan lewat HMAC dengan kunci aplikasi. Hash biasa bisa ditebak dengan mencoba semua
+  kemungkinan 16 angka.
+
+Satu pekerja menerima **satu slip per periode**, walaupun bekerja di dua proyek.
+Dengan begitu batas potongan dihitung dari seluruh upah yang dibayarkan. Setiap
+baris slip mencatat proyeknya, sehingga biaya tetap terbagi dengan benar. Tabel
+`holidays` menyimpan hari libur untuk perhitungan upah lembur.
+
+Pencegahan bayar ganda dan potong ganda:
+
+- `attendances` unik per pekerja, proyek, dan tanggal. Total `day_fraction`
+  seorang pekerja di semua proyek tidak boleh lebih dari 1 per hari.
+- Absensi dan lembur yang sudah masuk slip dikunci lewat `payslip_id`, yang ditambahkan ke
+  `attendances` bersama tabel slip.
+- `cash_advance_deductions` unik per kasbon dan slip. Sisa kasbon dihitung dari
+  nilai kasbon dikurangi seluruh potongan yang sah, bukan disimpan sebagai angka
+  yang bisa diubah.
+
+## 6. Equipment
+
+```mermaid
+erDiagram
+    items ||--o{ equipment_units : "wujud fisik"
+    equipment_units ||--o{ equipment_rentals : "masa sewa"
+    vendors ||--o{ equipment_rentals : "menyewakan"
+    equipment_units ||--o{ equipment_movements : "riwayat"
+    equipment_units ||--o{ equipment_usages : "dipakai"
+    projects ||--o{ equipment_usages : "di proyek"
+    items ||--o{ equipment_rates : "tarif internal"
+
+    equipment_units {
+        string asset_code UK
+        bigint item_id FK
+        string ownership "owned, rented"
+        string serial_number
+        string condition
+        string status
+        bigint current_project_id FK
+        bigint goods_receipt_item_id FK
+        decimal acquisition_cost
+    }
+    equipment_rentals {
+        bigint vendor_id FK
+        date starts_on
+        date ends_on
+        decimal rate
+        string rate_basis "hour, day, week, month"
+    }
+    equipment_movements {
+        string type "receive, issue, return, transfer, repair, repaired, lost, found, return_to_vendor, dispose"
+        bigint from_project_id FK
+        bigint to_project_id FK
+        string holder_name
+        string condition_before
+        string condition_after
+        datetime occurred_at
+    }
+    equipment_usages {
+        bigint project_id FK
+        date used_on
+        decimal quantity
+        string status
+    }
+    equipment_rates {
+        bigint item_id FK
+        bigint project_id FK
+        decimal rate
+        string rate_basis "hour, day, week, month"
+        date effective_from
+        date effective_to
+    }
+```
+
+Empat jenis alat pada spesifikasi sebenarnya dua hal yang berbeda, sehingga
+disimpan sebagai dua sifat:
+
+| | Milik sendiri | Sewa |
+|---|---|---|
+| **Habis pakai** (`tracking = quantity`) | Masuk buku stok | Tidak berlaku |
+| **Dipakai ulang** (`tracking = unit`) | Unit dengan riwayat | Unit dengan masa sewa |
+
+## 7. Logistics
+
+```mermaid
+erDiagram
+    transport_types ||--o{ transport_orders : "jenis"
+    vendors |o--o{ transport_orders : "pelaksana"
+    transport_orders ||--|{ transport_lines : "rincian"
+    units ||--o{ transport_lines : "dasar hitung"
+    transport_orders ||--o{ transport_payments : "dibayar"
+
+    transport_orders {
+        string number UK
+        bigint project_id FK
+        string origin
+        string destination
+        date transported_on
+        string vehicle_number
+        string responsible_name
+        string purchase_order_reference "teks bebas, opsional"
+        string status
+    }
+    transport_lines {
+        string description
+        decimal planned_quantity
+        decimal actual_quantity
+        bigint unit_id FK
+        decimal rate
+        decimal total
+    }
+    transport_payments {
+        date paid_on
+        decimal amount
+        string method
+    }
+```
+
+Per rit, per volume, per jumlah, dan per unit semuanya adalah volume dikali tarif
+dengan satuan berbeda. Karena itu dasar hitung cukup diambil dari tabel `units`,
+dan satuan baru dapat ditambah tanpa mengubah kode.
+
+## 8. Indeks utama
+
+| Tabel | Indeks |
+|---|---|
+| `stock_movements` | (`warehouse_id`, `item_id`, `occurred_on`, `id`) |
+| `stock_movements`, `cost_entries` | (`source_type`, `source_id`) |
+| `attendances` | unik (`worker_id`, `project_id`, `work_date`), dan (`project_id`, `work_date`) |
+| `cost_entries`, `charge_entries` | (`project_id`, `occurred_on`) |
+| `documents` | (`project_id`, `status`) |
+| `approval_requests` | (`status`, `current_role_id`), (`approvable_type`, `approvable_id`) |
+| `audit_logs` | (`subject_type`, `subject_id`), (`project_id`, `created_at`) |
+| `settings` | (`key`, `project_id`, `effective_from`) |

@@ -1,0 +1,69 @@
+# Dokumentasi CONNEXIS
+
+| Dokumen | Isi |
+|---|---|
+| [01-temuan-proyek.md](01-temuan-proyek.md) | Phase 0: kondisi repositori dan batasan hosting |
+| [02-arsitektur.md](02-arsitektur.md) | Phase 1: arsitektur, modul, struktur folder, strategi hosting, rencana pengembangan |
+| [03-basis-data.md](03-basis-data.md) | Phase 1: ERD dan aturan integritas data |
+| [04-alur-dan-hak-akses.md](04-alur-dan-hak-akses.md) | Phase 1: alur bisnis dan matriks peran |
+| [05-keputusan-terbuka.md](05-keputusan-terbuka.md) | Pertanyaan bisnis, asumsi sementara, dan catatan regulasi |
+| [06-pemasangan-rumahweb.md](06-pemasangan-rumahweb.md) | Panduan memasang, memperbarui, dan mencadangkan di Rumahweb |
+| [ui/pratinjau-ui.html](ui/pratinjau-ui.html) | Pratinjau arah tampilan (data contoh, bukan aplikasi) |
+
+## Menjalankan di komputer
+
+Nyalakan MySQL dari Laragon atau XAMPP (MySQL 8.0 atau MariaDB 10.3 ke atas). Isi database
+bisa dilihat di phpMyAdmin.
+
+Pertama kali. Perintah ini membuat `.env`, database `connexis`, dan semua tabelnya:
+
+```bash
+composer setup
+php artisan connexis:create-admin
+```
+
+Bila kata sandi `root` tidak kosong, salin `.env.example` menjadi `.env` dan isi
+`DB_PASSWORD` sebelum menjalankan `composer setup`.
+
+`APP_KEY` di `.env` dibuat sekali dan tidak diganti bila perintah itu diulang. Jangan menggantinya
+sendiri, karena NIK dan KTP pekerja dienkripsi dengan kunci itu.
+
+Setiap selesai `git pull`:
+
+```bash
+composer app:update
+```
+
+Data contoh untuk mencoba (hanya bisa di lingkungan `local`). Akunnya `admin@connexis.test`,
+`hrd@connexis.test`, `pengawas@connexis.test`, dan lainnya, dengan kata sandi `connexis-demo-1`.
+Perintah ini aman diulang, dan hanya menambah contoh yang belum ada:
+
+```bash
+php artisan db:seed
+```
+
+Pemeriksaan lengkap sebelum mengirim perubahan (format, analisis statis, batas
+modul, dan tes):
+
+```bash
+composer check
+```
+
+## Catatan kemajuan
+
+| Phase | Status | Keterangan |
+|---|---|---|
+| 0. Project Discovery | Selesai | Repositori masih skeleton Laravel 13 |
+| 1. Architectural Design | Disetujui | Khusus internal, PDF dua versi, jam kerja, kasbon 30%, margin, tanpa verifikasi dua langkah |
+| 2a. Login, peran, proyek, registry modul, tampilan | Selesai | Admin dapat membuat proyek dan mengatur siapa yang boleh mengaksesnya. Diuji di SQLite dan MariaDB 10.11 |
+| 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Selesai | Dokumen contoh dapat diajukan, ditolak, diperbaiki, dan disetujui. Diuji di SQLite, MariaDB 10.11, dan Chromium. Email dan batas unggah di hosting diuji di tahap 2c |
+| 2c. Uji pasang di Rumahweb | Siap dipasang | Paket rilis, pemasangan, pembaruan, cron, email, PDF, unggah, dan pemulihan cadangan berjalan di tiruan hosting: Apache, MariaDB 10.11, dan PHP 8.3 dengan fungsi yang diblokir Rumahweb. Seluruh tes juga lulus di MySQL 8.0, bawaan komputer pengembangan. Belum dipasang di Rumahweb. Selesai setelah [langkah periksa](06-pemasangan-rumahweb.md#4-periksa) berhasil di sana |
+| 3a. Material: permintaan, PO, penerimaan, gudang, Buku Material, harga klien, laporan dua versi | Selesai | Satu permintaan dapat diikuti sampai Buku Material dan kedua versi PDF. Seluruh tes lulus di SQLite, MySQL 8.0, dan MariaDB 10.11. Belasan proses yang mencatat bersamaan tidak membuat saldo salah, nomor ganda, atau galat. Belum dicoba di Rumahweb |
+| 3b. Workforce | Berjalan, bagian 1 dari 4 selesai | Bagian 1: pekerja, tarif harian, NIK dan KTP terenkripsi, absensi harian, koreksi dengan persetujuan. Seluruh tes lulus di SQLite, MySQL 8.0, dan MariaDB 10.11, dan alurnya dicoba di Chromium ukuran komputer dan ponsel. Berikutnya: lembur, kasbon dan upah, rekap dan cetak |
+| 3c. Equipment | Belum mulai | Unit alat, sewa, peminjaman, kondisi |
+| 3d. Logistics dan rekap biaya | Belum mulai | Angkutan, dan rekap biaya gabungan dua versi |
+| 4. Integration | Belum mulai | |
+| 5. Quality Assurance | Belum mulai | |
+
+Perbarui tabel ini setiap akhir phase. Sebuah fitur baru boleh ditandai selesai
+bila alur bisnisnya berjalan dan tesnya lolos, bukan ketika tampilannya jadi.
