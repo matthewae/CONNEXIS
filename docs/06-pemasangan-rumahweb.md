@@ -110,6 +110,11 @@ ditampilkan `pasang.sh`. Ini berlaku untuk semua perintah di panduan ini.
 | Database | Setiap malam setelah pukul 01.00, atau saat cron berikutnya bila terlewat | 14 hari di server |
 | Dokumen dan foto | Setiap malam, bila `BACKUP_DISK` sudah diatur | Di luar hosting, tidak dihapus |
 
+**Simpan `APP_KEY` dari berkas `.env` di tempat aman di luar hosting**, misalnya di pengelola kata
+sandi. NIK, alamat, dan KTP pekerja dienkripsi dengan kunci itu. Cadangan database dan berkas
+tidak memuatnya. Bila kuncinya hilang atau diganti, data pribadi itu tidak bisa dibaca lagi oleh
+siapa pun. Data lain tidak terpengaruh.
+
 Selama `BACKUP_DISK` kosong, **dokumen belum punya salinan di luar hosting**, dan cadangan
 database ikut hilang bila servernya rusak. Sampai tempat penyimpanan luar dipilih, lakukan
 ini setiap minggu: jalankan perintah berikut, lalu unduh semua hasilnya dari halaman Server.
@@ -186,4 +191,5 @@ masuk. Hapus `pasang.txt` setelah itu:
 | Perubahan `.env` tidak berpengaruh | Tekan **Terapkan .env** di halaman Server, atau jalankan `bash pasang.sh` |
 | `PHP 8.3 … tidak ditemukan` | Tanyakan lokasi PHP 8.3 ke Rumahweb, lalu jalankan `PHP=/lokasi/php bash pasang.sh …` |
 | Unggah gagal untuk foto besar | Batas unggah di Select PHP Version, tab Options |
+| Muncul kabar bahwa NIK dan KTP pekerja tidak bisa dibuka | `APP_KEY` di `.env` berbeda dengan saat data disimpan. Kembalikan kunci lama, jangan menyimpan ulang NIK |
 | Aplikasi tertulis sedang diperbarui terus | `cd ~/connexis && php artisan up` |

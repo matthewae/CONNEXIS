@@ -320,6 +320,112 @@
         }
     }
 
+    /*
+     * One row per worker and one column per day. On a phone the days stay in one line under the name.
+     */
+    .week-table {
+        @apply w-full border-collapse;
+
+        thead th {
+            @apply border-b border-line bg-[#f7f9f9] px-1.5 py-2.5 text-center text-sm text-muted;
+            font-weight: 600;
+        }
+
+        tbody th {
+            @apply px-3 py-2 text-left;
+        }
+
+        thead th:first-child,
+        tbody th {
+            @apply pl-[18px] text-left;
+        }
+
+        thead th:last-child,
+        td[data-total] {
+            @apply pr-[18px] text-right;
+        }
+
+        td {
+            @apply px-1.5 py-2 text-center;
+        }
+
+        td[data-total] {
+            font-weight: 680;
+        }
+
+        tbody tr + tr > * {
+            @apply border-t border-line-soft;
+        }
+
+        abbr {
+            text-decoration: none;
+        }
+
+        @media (width < 821px) {
+            &,
+            tbody {
+                display: block;
+            }
+
+            thead {
+                display: none;
+            }
+
+            tbody tr {
+                @apply grid grid-cols-7 items-center gap-x-1.5 gap-y-2 border-b border-line-soft px-[18px] py-3.5;
+            }
+
+            tbody tr + tr > * {
+                border-top: 0;
+            }
+
+            tbody th,
+            td,
+            td[data-total] {
+                padding: 0;
+            }
+
+            tbody th {
+                grid-column: 1 / 6;
+            }
+
+            td[data-total] {
+                grid-column: 6 / 8;
+                grid-row: 1;
+            }
+
+            .mark {
+                width: 100%;
+            }
+        }
+    }
+
+    .mark {
+        @apply inline-grid h-[30px] w-[34px] place-items-center align-middle rounded border border-dashed border-line text-sm;
+        font-weight: 680;
+
+        &[data-status] {
+            @apply border-solid border-transparent;
+        }
+
+        &[data-status='present'] {
+            @apply bg-good-wash text-good;
+        }
+
+        &[data-status='half_day'] {
+            @apply border-good bg-white text-good;
+        }
+
+        &[data-status='leave'],
+        &[data-status='sick'] {
+            @apply bg-line-soft text-ink;
+        }
+
+        &[data-status='absent'] {
+            @apply bg-bad-wash text-bad-ink;
+        }
+    }
+
     .nav-link {
         @apply mb-0.5 flex items-center gap-[11px] rounded-control px-2.5 py-[9px] text-inherit no-underline;
         font-weight: 520;
@@ -346,6 +452,58 @@
 
         &[aria-current='page'] {
             @apply bg-white text-petrol-900;
+        }
+    }
+
+    /* A row of radio buttons drawn as one control. */
+    .choices {
+        @apply grid auto-cols-fr grid-flow-col rounded-control border border-line-strong bg-white;
+
+        label {
+            @apply relative grid min-h-10 place-items-center border-l border-line px-1 text-center text-sm leading-tight;
+            font-weight: 580;
+        }
+
+        label:first-child {
+            border-left: 0;
+            border-radius: 5px 0 0 5px;
+        }
+
+        label:last-child {
+            border-radius: 0 5px 5px 0;
+        }
+
+        label:hover {
+            @apply bg-petrol-50;
+        }
+
+        label:has(:checked) {
+            @apply bg-petrol-600 text-white;
+        }
+
+        label:has(:checked)[data-tone='flat'] {
+            @apply bg-petrol-900;
+        }
+
+        label:has(:checked)[data-tone='bad'] {
+            @apply bg-bad;
+        }
+
+        label:has(:focus-visible) {
+            z-index: 1;
+            outline: 3px solid var(--color-petrol-600);
+            outline-offset: 2px;
+        }
+
+        input {
+            @apply absolute inset-0 opacity-0;
+            outline: 0;
+        }
+
+        @media (pointer: coarse) {
+            label {
+                min-height: 46px;
+            }
         }
     }
 

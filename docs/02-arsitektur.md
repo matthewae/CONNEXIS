@@ -140,6 +140,7 @@ app/
       Database/{Factories,Migrations,Seeders}/
       Resources/views/
       routes.php                   alamat halaman di bawah proyek/{project}
+      routes.company.php           alamat halaman untuk seluruh perusahaan, bila ada
     Workforce/  Equipment/  Logistics/
 config/modules.php                 daftar modul yang terpasang
 resources/views/components/        design system bersama
@@ -186,6 +187,9 @@ final class LogisticsModule extends ModuleDefinition
 - Rute modul otomatis berada di `proyek/{project}` dan melewati tiga pemeriksaan:
   sudah masuk, boleh melihat proyek, dan modulnya aktif. Livewire mengulang
   pemeriksaan ini pada setiap aksi, jadi akses yang dicabut langsung berhenti.
+- Data yang dipakai banyak proyek, misalnya pekerja, memakai `routes.company.php` dan
+  `companyNavigation()`. Alamatnya tanpa `proyek/{project}` dan menunya ada di Data induk.
+  Karena tidak ada proyek di alamatnya, modul harus menyaring sendiri data yang boleh dilihat.
 - Nama izin selalu `{kelompok}.{view|manage|approve|export}`. Jalankan
   `php artisan connexis:sync` setelah menambah modul atau izin. Perintah ini hanya
   menambah peran dan izin baru, tidak mengubah yang sudah diatur admin.
@@ -204,6 +208,7 @@ final class LogisticsModule extends ModuleDefinition
   | `settings()` | Aturan yang bisa diubah dari halaman Pengaturan |
   | `approvalTypes()` | Dokumen yang perlu disetujui, dengan peran awalnya |
   | `reports()` | Laporan proyek yang bisa dicetak dalam dua versi |
+  | `companyNavigation()` | Menu untuk halaman yang tidak terikat satu proyek |
   | `morphMap()` | Nama singkat model di database, supaya kelas bisa dipindah |
   | `listeners()` | Reaksi terhadap event dari Core atau modul yang dibutuhkannya |
   | `bindings()` | Kelas yang memenuhi contract milik modul ini |
@@ -224,6 +229,7 @@ final class LogisticsModule extends ModuleDefinition
 | Kabar ke karyawan | `UserNotice`, dikirim setelah transaksi berhasil. Jangan memuat nominal atau data pribadi |
 | Biaya proyek (`CostRecorder`) | `$costs->record($user, $project, 'material', $dokumen, $tanggal, $baris)` di dalam transaksi yang menimbulkan biaya. Harga klien langsung dihitung bila marginnya ada. Pembatalan memakai `reverse()`, bukan menghapus |
 | Lampiran, misalnya bon | Model mengimplementasikan `Attachable`, lalu `ManageAttachments`. Berkasnya menjadi dokumen proyek, jadi aturan aksesnya sama |
+| Berkas milik seseorang, misalnya KTP | `PersonalFiles`. Berkasnya selalu terenkripsi dan tidak masuk daftar dokumen proyek. Modul yang memutuskan siapa yang boleh membuka |
 | Laporan dua versi | Turunan `Report` dengan dua query terpisah: `internal()` dan `external()`. Yang kedua hanya boleh membaca volume dan `charge_entries` |
 
 ## 8. Penyesuaian untuk shared hosting Rumahweb
@@ -241,6 +247,7 @@ final class LogisticsModule extends ModuleDefinition
 | Session dan cache | Database. Tidak bergantung pada Redis |
 | Aset tampilan | Dibangun sebelum deploy. Server tidak membutuhkan Node.js |
 | Lampiran | Disimpan di `storage/app/private`, di luar `public_html`, dan hanya dikirim lewat pemeriksaan izin. Foto diperkecil di browser sebelum diunggah |
+| Data pribadi | NIK, alamat, KTP, dan dokumen bertingkat Data pribadi dienkripsi dengan `APP_KEY`. Berkas dienkripsi per potongan supaya hemat memori. Siapa pun yang mendapat salinan database atau folder berkas tanpa kunci itu tidak bisa membacanya |
 | Batas unggah | Mengikuti yang terkecil antara pengaturan perusahaan dan `upload_max_filesize` server. Naikkan nilai PHP itu lewat cPanel |
 | Batas proses PHP | Tanpa polling. Pencarian memakai jeda. Grid absensi dikirim sekali, bukan per sel |
 | Backup | Setiap malam: dump database dibuat dengan PHP, lalu dikunci dengan AES-256. Database dan lampiran baru dikirim ke disk di luar hosting bila `BACKUP_DISK` diisi. Setiap pemulihan memeriksa jumlah baris tiap tabel, dan `--uji` mencobanya di database lain |
@@ -270,6 +277,9 @@ cukup konfigurasi antrean dan cache.
   membaca ulang datanya, dan kabar hanya dikirim setelah transaksi berhasil.
 - Bila tetap gagal, pengguna melihat pesan untuk mencoba lagi dan tidak ada data yang tersimpan
   setengah.
+- Absensi mengunci pekerjanya, urut `id`. Dengan begitu dua proyek yang mencatat orang yang
+  sama pada hari yang sama tetap tidak bisa melebihi satu hari kerja. Halaman juga mengirim isi
+  sebelum diubah, jadi pengawas kedua diberi tahu, bukan menimpa isian pengawas pertama.
 
 ## 9. Dokumen dua versi
 
@@ -396,7 +406,8 @@ berjalan di hosting.
 | Unit | Rumus upah, lembur, markup, rata-rata bergerak, pembulatan |
 | Feature | Setiap Action, alur persetujuan, dan izin per peran |
 | Integritas | Pembatalan, potongan ganda, saldo dibanding pergerakan. Seluruh tes dijalankan di SQLite, MySQL, dan MariaDB |
-| Banyak orang bersamaan | Belasan proses mencatat stok, permintaan, dan laporan pada saat yang sama di MySQL dan MariaDB. Dijalankan terpisah sebelum tahap dikirim, karena tes otomatis hanya memakai satu koneksi |
+| Banyak orang bersamaan | Belasan proses mencatat stok, permintaan, laporan, dan absensi pada saat yang sama di MySQL dan MariaDB. Dijalankan terpisah sebelum tahap dikirim, karena tes otomatis hanya memakai satu koneksi |
+| Data pribadi | NIK dan KTP tidak terbaca di database, berkas, riwayat, dan halaman, sampai dibuka oleh orang yang berhak |
 | Kebocoran harga | Setiap PDF eksternal dibuat dari data contoh, lalu teksnya diperiksa tidak memuat biaya, upah, vendor, atau margin |
 | Kesamaan volume | Volume pada versi internal dan eksternal harus sama persis |
 | Akses | Semua rute kecuali login menolak pengunjung yang belum masuk |

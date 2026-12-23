@@ -23,7 +23,7 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 1 | Pada PDF eksternal, siapa saja yang muncul di rekap kehadiran: semua pekerja, atau hanya yang bergolongan *Eksternal*? | Hanya golongan *Eksternal*, dan mereka orang yang berbeda dari pekerja *Internal*. Hari dan jam yang tercetak sama dengan catatan absensi | Pengelompokan pekerja dan isi laporan kehadiran |
 | 2 | PDF eksternal berfungsi sebagai rekap atau tagihan? Kontraknya biaya plus margin, atau harga per item pekerjaan (RAB)? | Rekap, dengan pola biaya plus margin | Bila menjadi tagihan, perlu termin, retensi, dan PPN keluaran. Bila berbasis RAB, harga klien tidak boleh dihitung dari pemakaian |
 | 3 | Siapa kliennya: instansi pemerintah, swasta, atau keduanya? | Keduanya, ditentukan per proyek | Boleh tidaknya markup, format laporan, dokumen wajib |
-| 4 | Apakah sinyal di lokasi proyek dapat diandalkan? | Ya. Aplikasi membutuhkan koneksi | Bila tidak, absensi dan penerimaan perlu mode offline dengan sinkronisasi |
+| 4 | Apakah sinyal di lokasi proyek dapat diandalkan? | Ya. Halaman dibuka dan disimpan dengan koneksi. Isian absensi yang belum tersimpan bertahan 3 hari di ponsel | Bila tidak, absensi dan penerimaan perlu mode offline dengan sinkronisasi |
 | 6 | Apakah ada proyek berjalan yang datanya harus dipindahkan? | Hanya saldo awal stok dan sisa kasbon | Perlu alat impor dari Excel |
 
 ### Cukup diatur, bisa dijawab sambil berjalan
@@ -44,6 +44,9 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 18 | Siapa yang boleh membuka KTP? | Administrator Perusahaan dan Admin Tenaga Kerja, selain pengunggahnya |
 | 19 | Di mana salinan cadangan di luar hosting disimpan? | Belum ada. Cadangan diunduh manual sampai tempatnya dipilih |
 | 20 | Berapa lama cadangan disimpan? | 14 hari di server, 90 hari di luar hosting, dokumen tidak dihapus |
+| 21 | Berapa hari absensi boleh diubah tanpa persetujuan? | 2 hari, sehingga absensi Sabtu bisa dilengkapi hari Senin |
+| 22 | Apakah izin dan sakit tetap dibayar? | Tidak. Hanya hari hadir dan setengah hari yang dihitung. Diputuskan bersama aturan upah di bagian 3 tahap 3b |
+| 23 | Siapa yang boleh melihat tarif harian? | Peran dengan izin kasbon dan upah. Pengawas Lapangan melihat tarif pekerja di proyeknya |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
@@ -84,6 +87,6 @@ Yang belum dipastikan:
 - PP 36/2021 sudah diubah oleh PP 51/2023 dan PP 49/2025. Belum dicek apakah
   batas potongan 50% ikut berubah.
 - Belum ada sumber 2026 yang menegaskan tarif PPN dan PPh 21 di atas tetap sama.
-- Kewajiban perlindungan data KTP menurut UU 27/2022 belum dikaji rinci. Berkas KTP
-  sudah disimpan privat dengan akses terbatas dan setiap pembukaan tercatat, tetapi
-  belum dienkripsi di server. Enkripsi NIK dan berkasnya direncanakan di tahap 3b.
+- Kewajiban perlindungan data KTP menurut UU 27/2022 belum dikaji rinci, termasuk
+  persetujuan pekerja dan berapa lama datanya boleh disimpan. NIK, alamat, dan berkas KTP
+  sudah dienkripsi, aksesnya terbatas, dan setiap pembukaan tercatat.

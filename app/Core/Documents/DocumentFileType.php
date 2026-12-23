@@ -29,9 +29,11 @@ enum DocumentFileType: string
     /**
      * Value for the accept attribute of a file input.
      */
-    public static function accept(): string
+    public static function accept(bool $viewableOnly = false): string
     {
-        return '.jpeg,'.implode(',', array_map(fn (self $type): string => '.'.$type->value, self::cases()));
+        $types = array_filter(self::cases(), fn (self $type): bool => ! $viewableOnly || $type->opensInBrowser());
+
+        return '.jpeg,'.implode(',', array_map(fn (self $type): string => '.'.$type->value, $types));
     }
 
     /**

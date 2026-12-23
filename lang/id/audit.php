@@ -32,6 +32,14 @@ return [
         'stock_document' => 'transaksi stok',
         'issued_report' => 'PDF untuk klien',
         'client_price' => 'harga klien',
+        'position' => 'jabatan',
+        'worker' => 'pekerja',
+        'worker_rate' => 'tarif harian',
+        'worker_identity' => 'NIK dan alamat',
+        'project_worker' => 'pekerja proyek',
+        'personal_file' => 'berkas pribadi',
+        'attendance_sheet' => 'absensi',
+        'attendance_correction' => 'koreksi absensi',
     ],
 
     'actions' => [
@@ -67,6 +75,8 @@ return [
         'issued' => 'Menerbitkan :subject',
         'calculated' => 'Menghitung :subject',
         'minimum_changed' => 'Mengatur batas stok di :subject',
+        'recorded' => 'Mengisi :subject',
+        'corrected' => 'Mengoreksi :subject',
     ],
 
     'fields' => [
@@ -144,6 +154,12 @@ return [
         'charge_total' => 'Jumlah harga klien',
         'steps' => 'Urutan penyetuju',
         'step' => 'Tahap',
+        'class' => 'Golongan',
+        'position_id' => 'Jabatan',
+        'daily_rate' => 'Tarif harian',
+        'joined_on' => 'Mulai bekerja',
+        'left_on' => 'Hari terakhir',
+        'attendance' => 'Absensi',
     ],
 
     'yes' => 'Ya',

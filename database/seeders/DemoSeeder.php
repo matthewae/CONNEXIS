@@ -48,6 +48,8 @@ class DemoSeeder extends Seeder
         $this->account('Sinta Wulandari', 'kantor@connexis.test')->syncRoles([Role::fromDefault(DefaultRole::CompanyAdministrator)]);
         $this->account('Hendra Saputra', 'keuangan@connexis.test')->syncRoles([Role::fromDefault(DefaultRole::FinanceOfficer)]);
 
+        $this->account('Nanda Permata', 'hrd@connexis.test')->syncRoles([Role::fromDefault(DefaultRole::WorkforceAdministrator)]);
+
         $manager = $this->account('Bagus Setiawan', 'manajer@connexis.test');
         $supervisor = $this->account('Yusuf Anwar', 'pengawas@connexis.test');
         $warehouse = $this->account('Dewi Lestari', 'gudang@connexis.test');
@@ -89,7 +91,7 @@ class DemoSeeder extends Seeder
             $this->documents($shophouses, $owner, $manager, $supervisor);
         }
 
-        $this->call(MaterialDemoSeeder::class);
+        $this->call([MaterialDemoSeeder::class, WorkforceDemoSeeder::class]);
     }
 
     /**

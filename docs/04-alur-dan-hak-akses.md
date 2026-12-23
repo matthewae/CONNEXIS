@@ -15,7 +15,7 @@ Seorang pengguna boleh melakukan sesuatu bila salah satu ini terpenuhi:
 Aturan yang tidak bisa dilanggar lewat pengaturan:
 
 - Pengaju tidak bisa menyetujui pengajuannya sendiri, termasuk Super Administrator.
-- Membuka KTP membutuhkan izin khusus, dan setiap akses tercatat.
+- Membuka NIK, alamat, dan KTP membutuhkan izin khusus, dan setiap akses tercatat.
 
 - Akun Super Administrator hanya bisa diubah oleh Super Administrator lain.
 - Tidak ada yang bisa mengubah peran atau menonaktifkan akunnya sendiri.
@@ -94,7 +94,7 @@ Setiap dokumen memiliki tingkat akses yang terisi otomatis dari kategorinya.
 | Semua anggota proyek | Gambar, surat, berita acara, laporan, foto, lainnya | Semua anggota proyek |
 | Harga internal | Bon atau faktur | Peran dengan izin harga internal |
 | Harga klien | Kontrak, RAB | Peran dengan izin harga klien |
-| Data pribadi | KTP dan data pekerja, tidak bisa diturunkan | Peran dengan izin data pribadi |
+| Data pribadi, berkasnya terenkripsi | KTP dan data pekerja, tidak bisa diturunkan | Peran dengan izin data pribadi |
 
 Pengunggah selalu bisa membuka berkas yang ia unggah sendiri, tetapi bukan versi baru
 yang ditambahkan orang lain. Setiap kali berkas data pribadi dibuka, namanya tercatat.
@@ -166,7 +166,41 @@ flowchart TD
 - Setelah proyek selesai, sisa barang hanya bisa dipindahkan atau dicocokkan.
 - Petugas Gudang mendapat kabar saat stok turun ke batas minimum.
 
-## 4. Lembur
+## 4. Pekerja, absensi, dan lembur
+
+### Pekerja dan absensi
+
+```mermaid
+flowchart TD
+    A["Pekerja didaftarkan"] --> B["Masuk ke proyek, dengan tanggal mulai"]
+    B --> C["Absensi harian diisi pengawas"]
+    C --> D{"Masih dalam batas ubah?"}
+    D -->|"ya"| C
+    D -->|"tidak"| E["Koreksi diajukan dengan alasan"]
+    E --> F{"Manajer Proyek"}
+    F -->|"disetujui"| G["Absensi berubah"]
+    F -->|"ditolak"| H["Absensi tetap"]
+    C --> I["Hari kerja per orang dalam satu periode upah"]
+    G --> I
+```
+
+- **Pekerja milik perusahaan.** Peran tingkat perusahaan melihat semuanya. Peran di proyek hanya
+  melihat pekerja proyeknya, dan mendaftarkan pekerja untuk proyek itu.
+- **Status** absensi: Hadir (1 hari), Setengah hari (0,5), Izin, Sakit, dan Alpa (0). Jam masuk dan
+  pulang boleh kosong. Orang yang tidak bekerja tidak memiliki jam.
+- Tombol *Isi sisanya hadir* memakai jam kerja golongan masing-masing dari Pengaturan.
+- Absensi bisa diubah langsung sampai 2 hari sesudahnya. Setelah itu lewat koreksi yang disetujui.
+  Pengawas tidak bisa menyetujui koreksinya sendiri.
+- Seseorang paling banyak tercatat 1 hari kerja per tanggal di semua proyek. Pengawas diberi tahu
+  bila seseorang sudah tercatat di proyek lain, tanpa nama proyeknya.
+- Foto lapangan bisa dibuka semua anggota proyek. Surat dokter dan surat izin termasuk data pribadi.
+- **NIK** ditampilkan tertutup. Peran dengan izin data pribadi membukanya dengan tombol *Lihat*, dan
+  itu tercatat. Pengawas boleh mengisi NIK yang masih kosong, tetapi sesudahnya tidak bisa melihat
+  atau menggantinya.
+- **Tarif harian** diatur Admin Tenaga Kerja. Perubahannya berlaku mulai tanggal tertentu, jadi upah
+  hari sebelumnya tidak berubah.
+
+### Lembur
 
 ```mermaid
 flowchart TD
@@ -286,6 +320,9 @@ Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
 | Jam kerja Internal | 07.00 sampai 17.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Jam kerja Eksternal | 08.00 sampai 16.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Batas akhir lembur | 18.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Batas mengubah absensi langsung | 2 hari | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Penyetuju koreksi absensi | Manajer Proyek | Perusahaan | Admin |
+| Awal periode upah | Minggu | Perusahaan | Admin |
 | Hari pembayaran kasbon | Rabu | Perusahaan | Admin |
 | Batas potongan kasbon | 30% dari pendapatan periode itu | Perusahaan | Admin |
 | Penyetuju dokumen proyek | Manajer Proyek, satu tahap. Bisa sampai lima tahap | Perusahaan | Admin |

@@ -25,14 +25,18 @@ php artisan connexis:create-admin
 Bila kata sandi `root` tidak kosong, salin `.env.example` menjadi `.env` dan isi
 `DB_PASSWORD` sebelum menjalankan `composer setup`.
 
+`APP_KEY` di `.env` dibuat sekali dan tidak diganti bila perintah itu diulang. Jangan menggantinya
+sendiri, karena NIK dan KTP pekerja dienkripsi dengan kunci itu.
+
 Setiap selesai `git pull`:
 
 ```bash
 composer app:update
 ```
 
-Data contoh untuk mencoba (hanya bisa di lingkungan `local`). Akunnya `admin@connexis.test`
-dengan kata sandi `connexis-demo-1`:
+Data contoh untuk mencoba (hanya bisa di lingkungan `local`). Akunnya `admin@connexis.test`,
+`hrd@connexis.test`, `pengawas@connexis.test`, dan lainnya, dengan kata sandi `connexis-demo-1`.
+Perintah ini aman diulang, dan hanya menambah contoh yang belum ada:
 
 ```bash
 php artisan db:seed
@@ -55,7 +59,7 @@ composer check
 | 2b. Dokumen, audit, pengaturan, persetujuan, penomoran, katalog | Selesai | Dokumen contoh dapat diajukan, ditolak, diperbaiki, dan disetujui. Diuji di SQLite, MariaDB 10.11, dan Chromium. Email dan batas unggah di hosting diuji di tahap 2c |
 | 2c. Uji pasang di Rumahweb | Siap dipasang | Paket rilis, pemasangan, pembaruan, cron, email, PDF, unggah, dan pemulihan cadangan berjalan di tiruan hosting: Apache, MariaDB 10.11, dan PHP 8.3 dengan fungsi yang diblokir Rumahweb. Seluruh tes juga lulus di MySQL 8.0, bawaan komputer pengembangan. Belum dipasang di Rumahweb. Selesai setelah [langkah periksa](06-pemasangan-rumahweb.md#4-periksa) berhasil di sana |
 | 3a. Material: permintaan, PO, penerimaan, gudang, Buku Material, harga klien, laporan dua versi | Selesai | Satu permintaan dapat diikuti sampai Buku Material dan kedua versi PDF. Seluruh tes lulus di SQLite, MySQL 8.0, dan MariaDB 10.11. Belasan proses yang mencatat bersamaan tidak membuat saldo salah, nomor ganda, atau galat. Belum dicoba di Rumahweb |
-| 3b. Workforce | Belum mulai | Pekerja, absensi, lembur, kasbon, upah |
+| 3b. Workforce | Berjalan, bagian 1 dari 4 selesai | Bagian 1: pekerja, tarif harian, NIK dan KTP terenkripsi, absensi harian, koreksi dengan persetujuan. Seluruh tes lulus di SQLite, MySQL 8.0, dan MariaDB 10.11, dan alurnya dicoba di Chromium ukuran komputer dan ponsel. Berikutnya: lembur, kasbon dan upah, rekap dan cetak |
 | 3c. Equipment | Belum mulai | Unit alat, sewa, peminjaman, kondisi |
 | 3d. Logistics dan rekap biaya | Belum mulai | Angkutan, dan rekap biaya gabungan dua versi |
 | 4. Integration | Belum mulai | |

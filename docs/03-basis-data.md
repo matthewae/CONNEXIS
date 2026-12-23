@@ -508,17 +508,22 @@ Cara kerja Buku Material:
 
 ## 5. Workforce
 
+Tabel pekerja dan absensi sudah dibuat. Tabel lembur, kasbon, dan slip upah masih rancangan
+sampai bagian berikutnya selesai.
+
 ```mermaid
 erDiagram
-    worker_classes ||--o{ workers : "golongan"
     positions ||--o{ workers : "jabatan"
     workers ||--o| worker_identities : "data pribadi"
-    workers ||--|{ worker_rates : "tarif harian"
-    worker_classes ||--o{ work_schedules : "jam kerja"
+    workers ||--o{ personal_files : "KTP dan berkas lain"
+    workers ||--o{ worker_rates : "tarif harian"
+    workers ||--o{ project_workers : "bekerja di"
+    projects ||--o{ project_workers : "pekerja proyek"
+    projects ||--o{ attendance_sheets : "satu lembar per hari"
+    attendance_sheets ||--o{ attendances : "berisi"
     workers ||--o{ attendances : "hadir"
-    attendance_statuses ||--o{ attendances : "status"
-    work_schedules ||--o{ attendances : "jadwal saat itu"
-    attendances ||--o{ attendance_corrections : "dikoreksi"
+    attendance_corrections ||--|{ attendance_correction_lines : "perubahan"
+    workers ||--o{ attendance_correction_lines : "dikoreksi"
     overtime_assignments ||--|{ overtime_candidates : "calon"
     workers ||--o{ overtime_candidates : "diundi atau dipilih"
     overtime_candidates |o--o| overtime_candidates : "digantikan"
@@ -530,44 +535,73 @@ erDiagram
     payslips ||--o{ cash_advance_deductions : "memotong"
 
     workers {
-        string code UK
+        string code UK "PK-0001"
         string name
-        bigint worker_class_id FK
+        string class "internal, external"
         bigint position_id FK
         string phone
+        string notes
         boolean is_active
+        bigint created_by FK
     }
     worker_identities {
-        bigint worker_id FK
-        text identity_number "terenkripsi"
-        string identity_hash UK
-        text address
+        bigint worker_id FK, UK
+        text identity_number "NIK, terenkripsi"
+        char identity_hash UK "HMAC, mencegah NIK ganda"
+        text address "terenkripsi"
+    }
+    personal_files {
+        string owner_type
+        bigint owner_id
+        string kind "KTP, KK, sertifikat, dan lain-lain"
+        string path "isinya terenkripsi"
+        char checksum
+        bigint uploaded_by FK
+        datetime backed_up_at
     }
     worker_rates {
         bigint worker_id FK
-        bigint project_id FK
+        bigint project_id FK "kosong berarti semua proyek"
         decimal daily_rate
         date effective_from
-        date effective_to
+        bigint created_by FK
     }
-    work_schedules {
-        bigint worker_class_id FK
+    project_workers {
         bigint project_id FK
-        time starts_at
-        time ends_at
-        int break_minutes
-        time overtime_until
-        date effective_from
-        date effective_to
+        bigint worker_id FK
+        date joined_on
+        date left_on "hari terakhir"
+    }
+    attendance_sheets {
+        bigint project_id FK
+        date work_date
+        bigint recorded_by FK "penyimpan terakhir"
     }
     attendances {
+        bigint attendance_sheet_id FK
         bigint project_id FK
         bigint worker_id FK
         date work_date
-        time checked_in_at
-        time checked_out_at
-        decimal day_fraction
-        bigint payslip_id FK
+        string worker_class "pada hari itu"
+        bigint position_id FK "pada hari itu"
+        string status "present, half_day, leave, sick, absent"
+        decimal day_fraction "1, 0.5, atau 0"
+        char checked_in_at "07:00"
+        char checked_out_at
+        string note
+    }
+    attendance_corrections {
+        bigint project_id FK
+        date work_date
+        string reason
+        string status "pending, approved, rejected, withdrawn"
+        bigint requested_by FK
+    }
+    attendance_correction_lines {
+        bigint attendance_correction_id FK
+        bigint worker_id FK
+        json before
+        json after
     }
     overtime_assignments {
         bigint project_id FK
@@ -626,6 +660,24 @@ erDiagram
     }
 ```
 
+Pekerja dan absensi:
+
+- **Golongan** hanya dua, yaitu Internal dan Eksternal, dan kode bergantung padanya. Karena itu
+  golongan disimpan sebagai pilihan tetap, bukan tabel. Jam kerjanya ada di `settings`, per
+  perusahaan atau proyek dan bertanggal, jadi tidak ada tabel jadwal.
+- **Tarif** hanya memiliki tanggal mulai. Yang berlaku adalah baris terbaru pada tanggal itu, dan
+  tarif khusus proyek menang atas tarif umum. Tarif yang sudah berlaku tidak bisa dihapus.
+- **`project_workers`** menentukan siapa yang muncul di absensi pada tanggal tertentu. Pekerja
+  yang keluar tetap tampil pada hari-hari yang sudah tercatat.
+- **Golongan dan jabatan disalin** ke setiap baris absensi, sehingga rekap lama tidak berubah saat
+  seseorang naik jabatan.
+- **`attendance_sheets`** mewakili absensi satu proyek pada satu hari. Foto, surat, dan
+  riwayatnya menempel di sini.
+- **Koreksi** menyimpan isi sebelum dan sesudah. Bila absensinya sudah berubah saat disetujui,
+  persetujuannya ditolak sistem supaya tidak menimpa catatan yang lebih baru.
+- **NIK** dicocokkan lewat HMAC dengan kunci aplikasi. Hash biasa bisa ditebak dengan mencoba semua
+  kemungkinan 16 angka.
+
 Satu pekerja menerima **satu slip per periode**, walaupun bekerja di dua proyek.
 Dengan begitu batas potongan dihitung dari seluruh upah yang dibayarkan. Setiap
 baris slip mencatat proyeknya, sehingga biaya tetap terbagi dengan benar. Tabel
@@ -635,7 +687,8 @@ Pencegahan bayar ganda dan potong ganda:
 
 - `attendances` unik per pekerja, proyek, dan tanggal. Total `day_fraction`
   seorang pekerja di semua proyek tidak boleh lebih dari 1 per hari.
-- Absensi dan lembur yang sudah masuk slip dikunci lewat `payslip_id`.
+- Absensi dan lembur yang sudah masuk slip dikunci lewat `payslip_id`, yang ditambahkan ke
+  `attendances` bersama tabel slip.
 - `cash_advance_deductions` unik per kasbon dan slip. Sisa kasbon dihitung dari
   nilai kasbon dikurangi seluruh potongan yang sah, bukan disimpan sebagai angka
   yang bisa diubah.

@@ -4,9 +4,16 @@ namespace App\Modules\Workforce;
 
 use App\Core\Access\DefaultRole;
 use App\Core\Access\PermissionGroup;
+use App\Core\Approval\ApprovalType;
+use App\Core\Approval\Events\ApprovalCompleted;
 use App\Core\ModuleRegistry\ModuleDefinition;
+use App\Core\ModuleRegistry\NavItem;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingType;
+use App\Modules\Workforce\Listeners\ApplyCorrection;
+use App\Modules\Workforce\Models\AttendanceCorrection;
+use App\Modules\Workforce\Models\AttendanceSheet;
+use App\Modules\Workforce\Models\Worker;
 
 final class WorkforceModule extends ModuleDefinition
 {
@@ -91,6 +98,13 @@ final class WorkforceModule extends ModuleDefinition
         ];
     }
 
+    public function approvalTypes(): array
+    {
+        return [
+            new ApprovalType(AttendanceCorrection::APPROVAL_TYPE, 'Koreksi absensi', 'workforce.attendance.approve', [DefaultRole::ProjectManager]),
+        ];
+    }
+
     public function settings(): array
     {
         return [
@@ -111,6 +125,17 @@ final class WorkforceModule extends ModuleDefinition
                 perProject: true,
             ),
             new SettingDefinition(
+                key: 'workforce.attendance.edit_days',
+                group: 'Jam kerja dan lembur',
+                label: 'Batas mengubah absensi langsung',
+                type: SettingType::WholeNumber,
+                default: 2,
+                hint: 'Setelah batas ini, perubahan absensi diajukan sebagai koreksi dan perlu disetujui. Dengan 2 hari, absensi Sabtu masih bisa dilengkapi hari Senin.',
+                perProject: true,
+                max: 31,
+                unit: 'hari',
+            ),
+            new SettingDefinition(
                 key: 'workforce.overtime.latest_end',
                 group: 'Jam kerja dan lembur',
                 label: 'Batas akhir lembur',
@@ -118,6 +143,14 @@ final class WorkforceModule extends ModuleDefinition
                 default: '18:00',
                 hint: 'Lembur dihitung sejak jam kerja selesai sampai paling lambat jam ini.',
                 perProject: true,
+            ),
+            new SettingDefinition(
+                key: 'workforce.payroll.week_start',
+                group: 'Upah mingguan',
+                label: 'Hari pertama periode upah',
+                type: SettingType::Weekday,
+                default: 7,
+                hint: 'Dengan Minggu, satu periode berjalan dari Minggu sampai Sabtu. Rekap absensi mingguan memakai periode yang sama.',
             ),
             new SettingDefinition(
                 key: 'workforce.cash_advance.payday',
@@ -139,5 +172,33 @@ final class WorkforceModule extends ModuleDefinition
                 warning: 'PP 36/2021 membatasi seluruh potongan upah paling banyak 50% dari setiap pembayaran.',
             ),
         ];
+    }
+
+    public function navigation(): array
+    {
+        return [
+            new NavItem('Absensi', 'workforce.attendance.index', WorkerAccess::VIEW, 'calendar', ['workforce.attendance.*', 'workforce.corrections.*']),
+            new NavItem('Pekerja proyek', 'workforce.crew.index', WorkerAccess::VIEW, 'hard-hat'),
+        ];
+    }
+
+    public function companyNavigation(): array
+    {
+        return [new NavItem('Pekerja', 'workforce.workers.index', WorkerAccess::VIEW, 'hard-hat', ['workforce.workers.*', 'workforce.positions.*'])];
+    }
+
+    public function morphMap(): array
+    {
+        return ['worker' => Worker::class, 'attendance_sheet' => AttendanceSheet::class, 'attendance_correction' => AttendanceCorrection::class];
+    }
+
+    public function listeners(): array
+    {
+        return [[ApprovalCompleted::class, ApplyCorrection::class]];
+    }
+
+    public function nightlyChecks(): array
+    {
+        return [CheckIdentities::class];
     }
 }

@@ -23,9 +23,14 @@ final readonly class AuditEntry
     {
         $subject = $this->word('subjects', $this->log->subject_type);
 
-        return Lang::has("audit.actions.{$this->log->action}")
+        // Some labels already say what they are, such as "Absensi 4 Januari 2027".
+        if (str_starts_with(mb_strtolower((string) $this->log->subject_label), mb_strtolower("{$subject} "))) {
+            $subject = '';
+        }
+
+        return trim(Lang::has("audit.actions.{$this->log->action}")
             ? __("audit.actions.{$this->log->action}", ['subject' => $subject])
-            : "{$this->log->action} {$subject}";
+            : "{$this->log->action} {$subject}");
     }
 
     /**
@@ -53,9 +58,9 @@ final readonly class AuditEntry
         return match (true) {
             $value === null, $value === '', $value === [] => __('audit.empty'),
             is_bool($value) => $value ? __('audit.yes') : __('audit.no'),
-            is_array($value) => implode(', ', array_map(strval(...), $value)),
+            is_array($value) => implode($field === 'attendance' ? '; ' : ', ', array_map(strval(...), $value)),
             is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => Carbon::parse($value)->translatedFormat('j M Y'),
-            is_string($value) && preg_match('/^-?\d+\.\d+$/', $value) === 1 => $field === 'price' ? IndonesianNumber::rupiah($value) : IndonesianNumber::format($value),
+            is_string($value) && preg_match('/^-?\d+\.\d+$/', $value) === 1 => in_array($field, ['price', 'daily_rate'], true) ? IndonesianNumber::rupiah($value) : IndonesianNumber::format($value),
             default => (string) $value,
         };
     }
