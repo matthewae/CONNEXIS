@@ -44,7 +44,7 @@
                             ])
                             style="left: {{ $bar['left'] }}%; width: {{ $bar['width'] }}%; font-weight: 600"
                         >
-                            <span class="truncate">
+                            <span class="relative z-10 truncate bg-inherit pr-1">
                                 @if ($bar['isLate'])
                                     Lewat {{ $bar['project']->ends_on->translatedFormat('j M') }}
                                 @elseif ($bar['isOpenEnded'])
