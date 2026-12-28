@@ -12,6 +12,7 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | Batas potongan kasbon 30%, bisa diubah dari sistem | Nilai awal pengaturan, lihat [alur bagian 9](04-alur-dan-hak-akses.md#9-pengaturan-yang-bisa-diubah-dari-sistem) |
 | Margin keuntungan bisa diubah dari sistem | Aturan margin per perusahaan, proyek, modul, kategori, atau barang |
 | Utang ke vendor tidak dicatat | Tidak ada tagihan vendor, jatuh tempo, atau pembayaran. PO dan bon hanya dipakai untuk barang, stok, dan biaya |
+| Rekap biaya untuk klien menghitung semua pekerja, Internal dan Eksternal | Dijumlahkan per jabatan tanpa nama. Rekap kehadiran untuk klien hanya memuat golongan Eksternal (nomor 1), jadi jumlah harinya bisa lebih kecil |
 | Hosting memakai shared hosting Rumahweb | Lihat [arsitektur bagian 8](02-arsitektur.md#8-penyesuaian-untuk-shared-hosting-rumahweb) |
 
 ## 1. Pertanyaan bisnis
@@ -64,7 +65,6 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 38 | Upah satu minggu yang melewati pergantian bulan masuk ke rekap biaya bulan mana? | Bulan yang memuat hari terakhir minggu itu, sama seperti rekap upah |
 | 39 | Apakah selisih dihitung setelah biaya yang ditanggung perusahaan, misalnya barang hilang, tambahan upah, dan sakit yang dibayar? | Ya. Selisih adalah harga klien dikurangi seluruh biaya. Jumlah yang ditanggung perusahaan ditampilkan terpisah |
 | 40 | Berapa margin untuk tenaga kerja? | Belum diatur. Selama kosong, PDF rekap biaya untuk klien ditolak. Angka 12% di data contoh hanya contoh |
-| 41 | Tenaga kerja di rekap biaya untuk klien: semua pekerja, atau hanya golongan *Eksternal* seperti di rekap kehadiran (nomor 1)? | Semua pekerja, dijumlahkan per jabatan tanpa nama. Akibatnya jumlah harinya bisa lebih besar daripada rekap kehadiran untuk klien |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 

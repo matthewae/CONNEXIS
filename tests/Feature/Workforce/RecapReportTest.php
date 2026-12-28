@@ -8,6 +8,8 @@ use App\Core\Costing\CostLine;
 use App\Core\Costing\CostRecorder;
 use App\Core\Costing\ProjectCostReport;
 use App\Core\Documents\Models\DocumentVersion;
+use App\Core\Pricing\Models\PricingRule;
+use App\Core\Pricing\PricingMethod;
 use App\Core\Projects\Models\Project;
 use App\Core\Reporting\Livewire\ReportIndex;
 use App\Core\Reporting\Models\IssuedReport;
@@ -28,6 +30,7 @@ use App\Modules\Workforce\Reports\AttendanceReport;
 use App\Modules\Workforce\Reports\CashAdvanceReport;
 use App\Modules\Workforce\Reports\OvertimeReport;
 use App\Modules\Workforce\Reports\PayrollReport;
+use App\Modules\Workforce\WorkerClass;
 use App\Modules\Workforce\WorkRecap;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -544,6 +547,30 @@ class RecapReportTest extends TestCase
         $text = $this->pdf('rekap-biaya', 'internal');
         $this->assertStringContainsString('6 hari kerja', $text);
         $this->assertLacks(['Budi', 'belum disetujui'], $text);
+    }
+
+    /**
+     * Decided by the company: the client pays for everyone who worked, although the attendance recap for the
+     * client lists external workers only.
+     */
+    public function test_the_client_pays_for_internal_and_external_workers_without_seeing_who_they_are(): void
+    {
+        PricingRule::query()->create(['module' => 'workforce', 'method' => PricingMethod::Percentage, 'value' => '10', 'effective_from' => '2026-01-01']);
+        $this->assertSame([WorkerClass::External, WorkerClass::Internal], [$this->budi->class, $this->sari->class]);
+        $this->attendWeek($this->budi);
+        $this->attendWeek($this->sari);
+        $this->approved($this->period());
+
+        $costs = $this->pdf('rekap-biaya', 'eksternal');
+        $this->assertStringContainsString('Kepala tukang', $costs);
+        $this->assertStringContainsString('Rp1.320.000', $costs);
+        $this->assertStringContainsString('Rp990.000', $costs);
+        $this->assertStringContainsString('Rp2.310.000', $costs);
+        $this->assertLacks(['Budi', 'Sari'], $costs);
+
+        $attendance = $this->pdf('rekap-kehadiran', 'eksternal');
+        $this->assertStringContainsString('Budi', $attendance);
+        $this->assertLacks(['Sari'], $attendance);
     }
 
     public function test_overtime_without_approved_wages_is_missing_too(): void
