@@ -23,6 +23,7 @@ erDiagram
     users ||--o{ project_members : "menjadi anggota"
     projects ||--o{ project_members : "memiliki"
     roles ||--o{ project_members : "sebagai"
+    project_folders |o--o{ projects : "menyatukan"
     clients ||--o{ projects : "pemberi kerja"
     projects ||--o{ project_modules : "mengaktifkan"
     projects ||--o{ issued_reports : "menerbitkan"
@@ -59,10 +60,14 @@ erDiagram
         string email
         string address
     }
+    project_folders {
+        string name UK
+    }
     projects {
         bigint id PK
         string code UK "huruf besar, dipakai di alamat halaman"
         string name
+        bigint project_folder_id FK "kosong berarti berdiri sendiri"
         bigint client_id FK
         string contract_context "private, government_contract, government_swakelola"
         string contract_number
@@ -345,6 +350,7 @@ erDiagram
     vendors ||--o{ purchase_orders : "menerima pesanan"
     purchase_orders ||--|{ purchase_order_items : "memesan"
     requisition_items ||--o{ purchase_order_items : "dipenuhi bertahap"
+    requisition_items ||--o{ requisition_fulfilments : "dipenuhi tanpa pembelian"
     purchase_orders ||--o{ goods_receipts : "diterima bertahap"
     goods_receipts ||--|{ goods_receipt_items : "menerima"
     purchase_order_items ||--o{ goods_receipt_items : "realisasi"
@@ -374,6 +380,13 @@ erDiagram
         decimal approved_quantity
         string status "open, fulfilled, closed"
         text notes
+    }
+    requisition_fulfilments {
+        bigint requisition_item_id FK
+        string source_type "sewa, atau serah terima dari gudang"
+        bigint source_id
+        decimal planned_quantity
+        decimal fulfilled_quantity
     }
     purchase_orders {
         string number UK
@@ -769,53 +782,109 @@ Pencegahan bayar ganda dan potong ganda:
 ```mermaid
 erDiagram
     items ||--o{ equipment_units : "wujud fisik"
-    equipment_units ||--o{ equipment_rentals : "masa sewa"
+    projects |o--o{ equipment_units : "lokasi sekarang"
+    goods_receipt_items |o--o{ equipment_units : "dibeli"
+    equipment_rental_items |o--o{ equipment_units : "disewa"
     vendors ||--o{ equipment_rentals : "menyewakan"
-    equipment_units ||--o{ equipment_movements : "riwayat"
+    projects ||--o{ equipment_rentals : "memesan"
+    equipment_rentals ||--|{ equipment_rental_items : "merinci"
+    requisition_items |o--o{ equipment_rental_items : "diminta"
+    equipment_rentals ||--o{ equipment_rental_charges : "biaya"
+    equipment_movements ||--|{ equipment_movement_items : "merinci"
+    equipment_units ||--o{ equipment_movement_items : "riwayat"
+    equipment_units ||--o{ equipment_stays : "berada di proyek"
+    projects ||--o{ equipment_stays : "ditempati"
     equipment_units ||--o{ equipment_usages : "dipakai"
     projects ||--o{ equipment_usages : "di proyek"
     items ||--o{ equipment_rates : "tarif internal"
 
     equipment_units {
-        string asset_code UK
+        string code UK "UNIT-0001"
         bigint item_id FK
         string ownership "owned, rented"
+        bigint goods_receipt_item_id FK "bila dibeli lewat aplikasi"
+        bigint equipment_rental_item_id FK "bila sewa"
         string serial_number
-        string condition
-        string status
-        bigint current_project_id FK
-        bigint goods_receipt_item_id FK
         decimal acquisition_cost
-    }
-    equipment_rentals {
-        bigint vendor_id FK
-        date starts_on
-        date ends_on
-        decimal rate
-        string rate_basis "hour, day, week, month"
+        bigint project_id FK "kosong berarti gudang perusahaan"
+        string status "available, in_use, in_repair, lost, disposed, returned, cancelled"
+        string condition "good, light_damage, heavy_damage"
+        string holder_name "pemakai sekarang"
+        date due_on "janji kembali"
     }
     equipment_movements {
-        string type "receive, issue, return, transfer, repair, repaired, lost, found, return_to_vendor, dispose"
+        string number UK
+        string type "register, transfer, issue, return, repair, repaired, lost, found, return_to_vendor, dispose"
+        bigint project_id FK "proyek tempat dicatat"
         bigint from_project_id FK
         bigint to_project_id FK
-        string holder_name
+        date moved_on
+        string handed_by
+        string received_by
+        datetime cancelled_at
+        string cancel_reason
+    }
+    equipment_movement_items {
+        bigint equipment_movement_id FK
+        bigint equipment_unit_id FK
+        string status_before
         string condition_before
+        string holder_before
         string condition_after
-        datetime occurred_at
+    }
+    equipment_stays {
+        bigint equipment_unit_id FK
+        bigint project_id FK
+        date starts_on
+        date ends_on "kosong selama masih di sana"
     }
     equipment_usages {
+        bigint equipment_unit_id FK
         bigint project_id FK
         date used_on
-        decimal quantity
-        string status
+        string state "used, half_day, idle, broken"
+        decimal hours
+        decimal rate "salinan tarif hari itu"
+        string rate_basis
+        decimal cost "kosong bila belum ada tarif, atau alat sewa"
     }
     equipment_rates {
         bigint item_id FK
+        bigint project_id FK "kosong berarti semua proyek"
+        decimal rate
+        string rate_basis "hour, day"
+        date effective_from
+    }
+    equipment_rentals {
+        string number UK
         bigint project_id FK
+        bigint vendor_id FK
+        date starts_on
+        date ends_on
+        decimal mobilization_cost
+        string tax_mode
+        decimal grand_total "perkiraan yang disetujui"
+        string status "draft, pending, rejected, approved, running, closed, cancelled"
+    }
+    equipment_rental_items {
+        bigint item_id FK
+        bigint requisition_item_id FK
+        int quantity
+        decimal duration
         decimal rate
         string rate_basis "hour, day, week, month"
-        date effective_from
-        date effective_to
+        date charged_until
+    }
+    equipment_rental_charges {
+        bigint equipment_rental_id FK
+        bigint equipment_rental_item_id FK "kosong untuk mobilisasi"
+        date starts_on
+        date ends_on
+        decimal quantity
+        decimal proposed_quantity "hitungan aplikasi"
+        decimal amount
+        decimal cost "yang masuk biaya proyek"
+        datetime cancelled_at
     }
 ```
 
@@ -824,8 +893,21 @@ disimpan sebagai dua sifat:
 
 | | Milik sendiri | Sewa |
 |---|---|---|
-| **Habis pakai** (`tracking = quantity`) | Masuk buku stok | Tidak berlaku |
-| **Dipakai ulang** (`tracking = unit`) | Unit dengan riwayat | Unit dengan masa sewa |
+| **Habis pakai** (`tracking = quantity`) | Masuk buku stok | Belum bisa dicatat |
+| **Dipakai ulang** (`tracking = unit`) | Satu catatan per unit, dengan riwayat | Satu catatan per unit, dengan masa sewa |
+
+- **Status hanya berubah lewat serah terima.** Status, kondisi, pemakai, dan lokasi di
+  `equipment_units` adalah hasil dari `equipment_movements` terakhir. Keadaan sebelumnya ikut
+  disimpan, sehingga catatan terakhir yang salah bisa dibatalkan dan unitnya kembali seperti semula.
+- **Lokasi per tanggal** ada di `equipment_stays`. Dari situ dihitung hari sewa, hari menganggur, dan
+  siapa saja yang muncul di isian pemakaian pada tanggal yang lampau.
+- **Pemakaian unik** per unit, proyek, dan tanggal. Di dua proyek pada hari yang sama, jumlahnya
+  paling banyak satu hari.
+- **Biaya menyimpan salinan tarifnya.** Tarif yang diubah belakangan tidak mengubah hari yang sudah
+  dibiayai. Hari yang belum punya tarif dihitung saat tarifnya dicatat.
+- **Biaya sewa** dicatat per periode yang bersambung, dan `charged_until` mencegah hari yang sama
+  dibiayai dua kali. Yang dibatalkan hanya periode terakhir, dengan pembalik di `cost_entries`.
+- Transaksi alat mengunci unit lebih dulu, lalu sewanya, urut `id` (`UnitLock`).
 
 ## 7. Logistics
 
@@ -878,6 +960,9 @@ dan satuan baru dapat ditambah tanpa mengubah kode.
 | `payroll_periods` | (`project_id`, `starts_on`) |
 | `payslips` | unik (`payroll_period_id`, `worker_id`) |
 | `cost_entries`, `charge_entries` | (`project_id`, `occurred_on`) |
+| `equipment_units` | (`project_id`, `status`), (`item_id`, `status`) |
+| `equipment_usages` | unik (`equipment_unit_id`, `project_id`, `used_on`), dan (`project_id`, `used_on`) |
+| `equipment_rentals` | (`project_id`, `status`), (`status`, `ends_on`) |
 | `documents` | (`project_id`, `status`) |
 | `approval_requests` | (`status`, `current_role_id`), (`approvable_type`, `approvable_id`) |
 | `audit_logs` | (`subject_type`, `subject_id`), (`project_id`, `created_at`) |

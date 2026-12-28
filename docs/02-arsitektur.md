@@ -299,7 +299,10 @@ hanya harga dan kolom yang bersifat rahasia.
 | Rekap pemakaian material | Biaya, harga klien, selisih, susut | Volume dan harga klien |
 | Rekap kehadiran | Semua pekerja: hari kerja, izin, sakit, alpa, tarif, upah | Golongan Eksternal: hari kerja dan jabatan |
 | Rekap lembur | Semua pekerja: jam aktual, pekerjaan, nomor surat, upah lembur | Golongan Eksternal: jam aktual dan jabatan |
-| Rekap alat | Kepemilikan, tarif internal, sewa | Pemakaian dan harga klien |
+| Rekap alat | Biaya, harga klien, selisih, dan hari kerja setiap unit dengan kepemilikannya | Hari dan jam pakai, dan harga klien |
+| Pemakaian alat per unit | Hari dipakai, menganggur, rusak, dan tanpa catatan | **Tidak tersedia** |
+| Pesanan sewa alat | Satu versi, dikirim ke vendor | |
+| Berita acara serah terima alat | Satu versi tanpa harga, ditandatangani kedua pihak | |
 | Rekap angkutan | Tarif dan pembayaran | Volume dan harga klien |
 | Rekap upah, rekap kasbon, rekap margin | Ada | **Tidak tersedia** |
 | Slip upah, tanda terima upah, tanda terima kasbon | Satu versi, untuk pekerja dan arsip kantor | **Tidak tersedia** |
@@ -338,8 +341,13 @@ yang tercatat saat laporan dibuat, termasuk untuk minggu yang upahnya belum diaj
 diubah dengan tanggal mundur setelah upah disetujui, slipnya tetap dan rekap kehadirannya
 berubah. Angka yang sah untuk pembayaran ada di rekap upah, yang membaca slip yang disetujui.
 
+Rekap alat memakai pemeriksaan tambahan sebelum versi eksternalnya dibuat, lewat `Report::gap()`.
+PDF ditolak selama ada hari pakai tanpa tarif internal atau masa sewa yang biayanya belum
+dicatat, karena harganya akan kurang tanpa ada yang menyadari. Halaman Laporan menyebutkan alat
+dan nomor sewanya.
+
 Yang sudah ada: Buku Material, rekap pemakaian material, rekap kehadiran, rekap lembur, rekap
-upah, dan rekap kasbon. Laporan lain dibuat bersama modulnya.
+upah, rekap kasbon, rekap alat, dan pemakaian alat per unit. Laporan lain dibuat bersama modulnya.
 
 Batas satu PDF adalah 750 baris, dan Excel 10.000 baris. Rekap kehadiran 720 baris memerlukan
 sekitar 5 detik dan tambahan memori 135 MB di server pengembangan. Slip untuk 200 pekerja sekaligus
@@ -354,12 +362,15 @@ atau mengirim event yang didengar lapisan di atasnya.
 |---|---|---|
 | Dokumen disetujui atau ditolak | Core mengirim `ApprovalCompleted` | Modul pemilik dokumen mengubah statusnya |
 | Barang diterima | Procurement memanggil `StockRecorder` milik Inventory | Stok masuk tercatat |
-| Unit alat diterima | Procurement mengirim `GoodsReceived` | Equipment membuat unit alat |
+| Unit alat diterima | Procurement mengirim `GoodsReceived` | Equipment membuat satu unit per alat, di transaksi yang sama |
+| Penerimaan alat dibatalkan | Procurement mengirim `GoodsReceiptCancelled` | Unitnya ikut batal. Ditolak bila unitnya sudah bergerak |
+| Permintaan alat dipenuhi tanpa pembelian | Equipment memanggil `FulfilsRequests` milik Procurement | Permintaan berkurang karena alat dikirim dari gudang atau disewa |
 | Barang keluar | Inventory memanggil `CostRecorder` milik Core | Biaya material tercatat |
 | Barang dikembalikan ke gudang | Inventory memanggil `CostRecorder` | Biaya material berkurang dengan nilai yang sama |
 | Upah disetujui | Workforce memanggil `CostRecorder` per jabatan, tanpa nama pekerja | Biaya tenaga kerja tercatat pada hari terakhir periodenya |
 | Upah yang disetujui dibatalkan sebelum dibayar | Workforce memanggil `reverse()` | Biaya dan potongan kasbon dibalik |
-| Pemakaian alat atau masa sewa dikonfirmasi | Equipment memanggil `CostRecorder` | Biaya alat tercatat |
+| Pemakaian alat milik sendiri dicatat | Equipment memanggil `CostRecorder` | Biaya tercatat pada hari itu. Perubahan membalik yang lama |
+| Biaya sewa dicatat | Equipment memanggil `CostRecorder` | Biaya tercatat pada hari terakhir periodenya |
 | Angkutan selesai | Logistics memanggil `CostRecorder` | Biaya angkutan tercatat |
 
 Perubahan stok dan uang diproses **langsung di transaksi database yang sama**,
@@ -391,6 +402,9 @@ Lihat [pratinjau tampilan](ui/pratinjau-ui.html). Aturannya:
 - **Warna.** Hijau petrol untuk identitas dan navigasi. Kuning keselamatan
   *hanya* untuk hal yang menunggu tindakan pengguna, supaya selalu berarti sama.
 - **Huruf.** Archivo, dengan angka tabular agar kolom rupiah dan volume sejajar.
+- **Folder proyek.** Proyek yang berkaitan, misalnya SD dan SMP dari satu sekolah, disatukan di
+  daftar proyek dan di pemilih proyek. Folder hanya menata daftar. Hak akses, biaya, dan
+  laporan tetap per proyek, jadi folder tidak pernah membuka proyek yang tidak boleh dilihat.
 - **Beranda** dibuka dengan garis waktu. Sekarang isinya jadwal proyek. Setelah
   modulnya ada, garis waktu ini memuat jam kerja per golongan, lembur, dan kiriman.
 - **Satu pola untuk fungsi yang sama**: satu komponen tabel, satu filter, satu

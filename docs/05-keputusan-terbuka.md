@@ -53,6 +53,14 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 27 | Pekerja yang bekerja di dua proyek dalam satu minggu menerima satu atau dua slip? | Dua, satu per proyek, karena penyetuju dan biayanya berbeda |
 | 28 | Apakah rekap lembur untuk klien menyebutkan pekerjaannya, misalnya "pengecoran kolom lantai 2"? | Tidak. Klien melihat nama, jabatan, tanggal, dan jam. Pekerjaannya diketik bebas untuk rekan kerja, jadi bisa memuat catatan internal |
 | 29 | Apakah klien perlu tahu alasan pekerja tidak hadir? | Tidak. Hari itu kosong di versi eksternal. Izin, sakit, dan alpa hanya ada di versi internal |
+| 30 | Apakah semua proyek harus punya folder? | Tidak. Proyek tanpa folder tampil sendiri. Folder boleh berisi satu proyek |
+| 31 | Apakah perlu rekap gabungan per folder, misalnya biaya SD dan SMP sekaligus? | Belum ada. Laporan tetap per proyek |
+| 32 | Sewa bulanan dihitung bagaimana bila alat kembali sebelum genap sebulan? | Per hari, dengan 30 hari sebulan dan 7 hari seminggu. Jumlahnya bisa diganti dengan keterangan |
+| 33 | Apakah sewa per jam punya batas minimum, misalnya 50 jam sebulan? | Belum dihitung otomatis. Petugas mengganti jumlah jamnya saat mencatat biaya |
+| 34 | Apakah klien ditagih untuk hari alat sewa menganggur? | Ya. Harga klien mengikuti biaya sewanya, jadi volume pada tabel harga bisa lebih besar daripada hari pakai. PDF tidak menjelaskan selisih itu |
+| 35 | Siapa yang menyetujui sewa dan perpanjangannya? | Sewa: Manajer Proyek, lalu Keuangan. Perpanjangan: salah satu dari keduanya, langsung berlaku |
+| 36 | Apakah biaya perbaikan dan alat hilang dibebankan ke proyek? | Belum dicatat. Perbaikan dan kehilangan baru tercatat sebagai riwayat alat |
+| 37 | Berapa tarif internal setiap alat, dan siapa yang menetapkannya? | Diisi Administrator atau Keuangan. Selama kosong, PDF rekap alat untuk klien ditolak |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
@@ -66,6 +74,13 @@ daerah, ormas, atau kelompok masyarakat. Perusahaan kontraktor tidak disebut
 sebagai pelaksana. Pada proyek pemerintah, posisi perusahaan dan boleh tidaknya
 margin perlu dipastikan dari kontrak. Karena itu proyek memiliki jenis kontrak,
 dan pada `government_swakelola` markup nonaktif sampai diizinkan admin.
+
+**Alat berat.** Peralatan tertentu, misalnya excavator dan crane, memerlukan dokumen kelayakan dan
+operator berlisensi. CONNEXIS bisa menyimpan dokumennya sebagai dokumen proyek, tetapi belum
+mengingatkan masa berlakunya. Jenis dokumen yang berlaku belum dikaji.
+
+**Pajak atas sewa alat.** PPN sewa dihitung seperti pembelian. Pemotongan PPh atas sewa tidak
+dihitung aplikasi, jadi perlu dipastikan ke konsultan pajak.
 
 **Lembur yang dipilih acak.** Lembur membutuhkan persetujuan pekerja. Pemilihan
 acak aman dipakai untuk membagi giliran, tetapi tidak bisa menggantikan

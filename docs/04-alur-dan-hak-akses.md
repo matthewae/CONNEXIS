@@ -33,18 +33,18 @@ Tabel di bawah adalah nilai awal.
 **L** lihat, **K** kelola (buat, ubah, batalkan), **S** setujui atau tolak,
 **E** ekspor dan cetak. Tanda strip berarti tanpa akses.
 
-| Peran | Proyek | Permintaan | PO | Penerimaan dan stok | Pekerja dan absensi | Lembur | Kasbon dan upah | Alat | Logistik |
-|---|---|---|---|---|---|---|---|---|---|
-| Super Administrator | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE |
-| Administrator Perusahaan | LKE | LKE | LKE | LE | LKE | LE | LE | LE | LE |
-| Manajer Proyek | LKE | LKSE | LSE | LSE | LSE | LSE | LSE | LSE | LSE |
-| Pengawas Lapangan | L | LK | - | L | LK | LK | L | LK | LK |
-| Petugas Pengadaan | L | LKE | LKE | L | - | - | - | L | L |
-| Petugas Gudang | L | LK | L | LKE | - | - | - | L | L |
-| Admin Tenaga Kerja | L | - | - | - | LKE | LKE | LKE | - | - |
-| Petugas Keuangan | L | LE | LSE | LE | LE | LE | LSE | LE | LSE |
-| Petugas Alat | L | LK | L | L | - | - | - | LKE | L |
-| Petugas Logistik | L | L | - | L | - | - | - | L | LKE |
+| Peran | Proyek | Permintaan | PO | Penerimaan dan stok | Pekerja dan absensi | Lembur | Kasbon dan upah | Alat | Sewa alat | Logistik |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Super Administrator | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE | LKSE |
+| Administrator Perusahaan | LKE | LKE | LKE | LE | LKE | LE | LE | LE | LKE | LE |
+| Manajer Proyek | LKE | LKSE | LSE | LSE | LSE | LSE | LSE | LSE | LSE | LSE |
+| Pengawas Lapangan | L | LK | - | L | LK | LK | L | LK | - | LK |
+| Petugas Pengadaan | L | LKE | LKE | L | - | - | - | L | LKE | L |
+| Petugas Gudang | L | LK | L | LKE | - | - | - | L | - | L |
+| Admin Tenaga Kerja | L | - | - | - | LKE | LKE | LKE | - | - | - |
+| Petugas Keuangan | L | LE | LSE | LE | LE | LE | LSE | LE | LSE | LSE |
+| Petugas Alat | L | LK | L | L | - | - | - | LKE | L, tanpa harga | L |
+| Petugas Logistik | L | L | - | L | - | - | - | L | - | LKE |
 
 | Peran | Harga internal | Harga klien | Atur harga | PDF internal | PDF eksternal | Data pribadi pekerja | Pengaturan |
 |---|---|---|---|---|---|---|---|
@@ -57,6 +57,14 @@ Tabel di bawah adalah nilai awal.
 | Petugas Logistik | Tarif angkutan saja | - | - | Bidangnya | - | - | - |
 | Petugas Gudang, Petugas Alat | - | - | - | Bidangnya, tanpa harga | - | - | - |
 | Pengawas Lapangan | Upah di proyeknya saja | - | - | - | - | - | - |
+
+Alat di gudang perusahaan bisa dilihat semua orang yang mengurus alat, tetapi hanya peran tingkat
+perusahaan yang bisa mengirimkannya. Menghapus alat dari daftar memerlukan izin menyetujui alat.
+Biaya sewa dicatat oleh Pengadaan, atau oleh penyetuju sewanya.
+
+Folder proyek diatur oleh peran tingkat perusahaan yang boleh mengelola proyek. Karyawan lain hanya
+melihat folder yang berisi proyeknya, dan jumlah di folder itu hanya menghitung proyek yang boleh
+ia buka.
 
 Pengawas Lapangan tidak bisa mengekspor laporan. Satu pengecualian: ia boleh mencetak surat
 perintah kerja lembur, karena ia yang mengumpulkan tanda tangan, dan surat itu tidak memuat upah.
@@ -346,25 +354,82 @@ Slip selalu menampilkan rincian ini.
 - Potongan lain didahulukan, dan kasbon memakai sisa ruangnya. Seluruh potongan bersama-sama tidak
   boleh melewati 50% pendapatan.
 
-## 6. Siklus hidup alat
+## 6. Alat
+
+### Dari permintaan sampai alat ada di proyek
+
+```mermaid
+flowchart TD
+    A["Permintaan disetujui"] --> B{"Dipenuhi dari mana"}
+    B -->|"gudang perusahaan"| C["Dikirim ke proyek"]
+    B -->|"sewa"| D["Sewa disetujui Manajer Proyek, lalu Keuangan"]
+    B -->|"beli"| E["PO dan penerimaan barang"]
+    D --> F["Kedatangan dan kondisinya dicatat"]
+    E --> G["Satu catatan dibuat untuk setiap unit"]
+    C --> H["Ada di proyek"]
+    F --> H
+    G --> H
+    H --> I["Pemakaian harian"]
+    I --> J["Biaya internal dan harga klien"]
+```
+
+Satu permintaan boleh dipenuhi dengan ketiga cara sekaligus. Jumlah seluruhnya tidak bisa melebihi
+yang disetujui. Alat habis pakai, misalnya mata bor, tetap masuk stok gudang seperti material.
+
+### Siklus hidup satu unit
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Tersedia: diterima
-    Tersedia --> Dipakai: diserahkan ke proyek
-    Dipakai --> Tersedia: kembali, kondisi baik
-    Dipakai --> Perbaikan: kembali, rusak
-    Perbaikan --> Tersedia: selesai
-    Perbaikan --> Dihapus: tidak bisa diperbaiki
-    Dipakai --> Hilang: dilaporkan hilang
+    [*] --> Tersedia: masuk
+    Tersedia --> Tersedia: pindah lokasi
+    Tersedia --> Dipakai: diserahkan ke pemakai
+    Dipakai --> Tersedia: kembali dari pemakai
+    Tersedia --> Diperbaiki
+    Dipakai --> Diperbaiki
+    Diperbaiki --> Tersedia: selesai diperbaiki
+    Tersedia --> Hilang
+    Dipakai --> Hilang
+    Diperbaiki --> Hilang
     Hilang --> Tersedia: ditemukan
-    Tersedia --> DikembalikanKeVendor: masa sewa habis
+    Tersedia --> KembaliKeVendor: khusus alat sewa
+    Diperbaiki --> KembaliKeVendor: khusus alat sewa
+    Tersedia --> Dihapus: khusus milik sendiri
+    Diperbaiki --> Dihapus: khusus milik sendiri
+    Hilang --> Dihapus
+    KembaliKeVendor --> [*]
     Dihapus --> [*]
-    DikembalikanKeVendor --> [*]
 ```
 
-Setiap perpindahan mencatat pemegang, kondisi sebelum dan sesudah, serta foto bila
-ada. Sistem mengingatkan sebelum masa sewa berakhir.
+- Lokasi dan status adalah dua hal berbeda. Alat bisa *Tersedia* di gudang perusahaan atau di proyek.
+- Setiap perpindahan menjadi berita acara bernomor, dengan kondisi sebelum dan sesudah, nama kedua
+  pihak, dan foto bila ada. Beberapa alat bisa dicatat sekaligus.
+- Tanggalnya boleh mundur, tetapi tidak lebih awal dari catatan terakhir alat itu.
+- Catatan yang salah dibatalkan dengan alasan, dimulai dari yang terbaru. Tidak ada yang dihapus.
+- Alat rusak berat tidak bisa diserahkan. Alat yang lewat tanggal janji kembali ditandai kuning.
+- Alat sewa terikat pada proyek dan vendornya, jadi tidak bisa dipindahkan ke proyek lain.
+
+### Pemakaian dan biaya
+
+| | Milik sendiri | Sewa |
+|---|---|---|
+| Dasar biaya | Tarif internal per hari atau per jam pakai | Tarif sewa per jam, hari, minggu, atau bulan |
+| Hari menganggur atau rusak | Tidak dibiayai | Ikut dibiayai, kecuali sewa per jam |
+| Kapan tercatat | Langsung saat pemakaian harian disimpan | Saat petugas memilih *Catat biaya* |
+
+- Setiap unit diisi satu dari empat: *Dipakai*, *Setengah hari*, *Menganggur*, atau *Rusak*. Jam pakai
+  wajib untuk alat yang dihitung per jam.
+- Alat yang sedang diperbaiki hanya bisa dicatat *Rusak*.
+- Tombol *Isi sisanya dipakai* mengisi semua yang masih kosong, dan alat di bengkel terisi *Rusak*.
+- Harga beli tidak dibebankan ke proyek. Yang dibebankan tarif internalnya, supaya satu alat bisa
+  dipakai banyak proyek.
+- Nilai pada sewa yang disetujui adalah perkiraan. Biaya proyek dihitung dari tanggal datang sampai
+  tanggal kembali, dan hari datang serta hari kembali ikut dihitung.
+- Seminggu dihitung 7 hari dan sebulan 30 hari. Jumlah hasil hitungan bisa diganti dengan keterangan,
+  misalnya karena ada batas jam minimum.
+- Biaya mobilisasi masuk saat alat pertama datang.
+- Sewa ditutup setelah semua alat kembali dan seluruh harinya dibiayai. Bila alat kembali terlambat,
+  masa sewanya diperpanjang dulu oleh penyetujunya.
+- Pengingat dikirim sekali, 3 hari sebelum masa sewa berakhir.
 
 ## 7. Penerbitan laporan
 
@@ -435,6 +500,10 @@ Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
 | Penyetuju selisih stok | Manajer Proyek | Perusahaan | Admin |
 | Tarif PPN dan dasar pengenaannya | 12% dari 11/12 harga, sama dengan 11% | Perusahaan | Admin |
 | PPN pembelian dihitung sebagai biaya | Ya | Perusahaan | Admin |
+| Batas mengubah pemakaian alat | 7 hari. Setelahnya hanya penyetuju alat, misalnya Manajer Proyek | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Pengingat sebelum masa sewa berakhir | 3 hari | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Penyetuju sewa alat | Manajer Proyek, lalu Petugas Keuangan | Perusahaan | Admin |
+| Tarif internal alat | Diisi admin di menu Daftar alat | Perusahaan atau proyek | Admin, Petugas Keuangan |
 | Batas beli tunai sekali belanja | Rp5.000.000. Isi 0 untuk melarang | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Bon wajib sebelum barang masuk stok | Ya | Perusahaan | Admin |
 | Format nomor dokumen | `{URUT}/{JENIS}/{PROYEK}/{BULAN}/{TAHUN}`, misalnya 001/DOK/RUKO-TS/XII/2026 | Perusahaan | Admin |

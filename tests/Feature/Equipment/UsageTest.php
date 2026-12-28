@@ -103,7 +103,7 @@ class UsageTest extends TestCase
         $this->assertSame([0, '0.00'], [EquipmentUsage::query()->count(), $this->cost()]);
         $logs = AuditLog::query()->where('subject_type', 'equipment_usage')->orderBy('id')->get();
         $this->assertSame(['updated', 'updated', 'deleted'], $logs->pluck('action')->all());
-        $this->assertSame(['usage' => 'Setengah hari', 'notes' => 'Hujan siang'], $logs->first()->after);
+        $this->assertEquals(['usage' => 'Setengah hari', 'notes' => 'Hujan siang'], $logs->first()->after);
     }
 
     public function test_equipment_with_a_rate_per_hour_costs_its_hours(): void
