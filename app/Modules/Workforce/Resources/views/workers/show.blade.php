@@ -108,6 +108,26 @@
                 </x-panel>
             @endif
 
+            @if ($canSeeWages && ($advances->isNotEmpty() || $payslips->isNotEmpty() || ! $owed->isZero()))
+                <x-panel title="Kasbon dan slip upah">
+                    <x-slot:aside><span class="text-sm">{{ $owed->isZero() ? 'Tidak punya sisa kasbon' : 'Sisa kasbon '.IndonesianNumber::rupiah($owed) }}</span></x-slot:aside>
+                    <ul class="rows">
+                        @foreach ($payslips as $payslip)
+                            <li wire:key="payslip-{{ $payslip->id }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                                <span class="min-w-0"><a href="{{ route('workforce.payroll.payslip', [$payslip->period->project, $payslip->period, $worker]) }}" class="link">Upah {{ $payslip->period->label() }}</a><span class="block text-sm text-muted">{{ $payslip->period->project->name }}</span></span>
+                                <span class="desk:text-right"><span style="font-weight: 600">{{ IndonesianNumber::rupiah($payslip->net_pay) }}</span><span class="text-sm text-muted desk:block max-desk:ml-2">{{ $payslip->paid_on ? 'Dibayar '.$payslip->paid_on->translatedFormat('j M Y') : 'Belum dibayar' }}</span></span>
+                            </li>
+                        @endforeach
+                        @foreach ($advances as $advance)
+                            <li wire:key="advance-{{ $advance->id }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                                <span class="min-w-0"><a href="{{ route('workforce.cash-advances.show', [$advance->project, $advance]) }}" class="link">Kasbon {{ $advance->requested_on->translatedFormat('j M Y') }}</a><span class="block text-sm break-words text-muted">{{ $advance->purpose }}, {{ $advance->project->name }}</span></span>
+                                <span class="desk:text-right"><span style="font-weight: 600">{{ IndonesianNumber::rupiah($advance->amount) }}</span><span class="text-sm text-muted desk:block max-desk:ml-2">{{ $advance->outstanding()->isZero() ? $advance->statusLabel() : 'Sisa '.IndonesianNumber::rupiah($advance->outstanding()) }}</span></span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-panel>
+            @endif
+
             <x-panel title="Proyek">
                 @if ($crews->isEmpty())
                     <x-empty title="Belum di proyek mana pun">Buka proyeknya, lalu tambahkan pekerja ini di menu Pekerja proyek.</x-empty>

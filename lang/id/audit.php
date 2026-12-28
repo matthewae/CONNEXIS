@@ -41,6 +41,9 @@ return [
         'attendance_sheet' => 'absensi',
         'attendance_correction' => 'koreksi absensi',
         'overtime_assignment' => 'lembur',
+        'cash_advance' => 'kasbon',
+        'payroll_period' => 'upah mingguan',
+        'holiday' => 'hari libur',
     ],
 
     'actions' => [
@@ -84,6 +87,11 @@ return [
         'declined' => 'Mengeluarkan pekerja dari :subject',
         'worker_added' => 'Menambah pekerja ke :subject',
         'hours_recorded' => 'Mengisi jam :subject',
+        'paid' => 'Mencatat pembayaran :subject',
+        'payment_cancelled' => 'Membatalkan catatan pembayaran :subject',
+        'repaid' => 'Mencatat pengembalian :subject',
+        'repayment_cancelled' => 'Membatalkan pengembalian :subject',
+        'adjusted' => 'Menyesuaikan :subject',
     ],
 
     'fields' => [
@@ -173,6 +181,17 @@ return [
         'pool' => 'Peserta undian',
         'draw_seed' => 'Nomor undian',
         'overtime_hours' => 'Jam lembur',
+        'worker' => 'Pekerja',
+        'amount' => 'Jumlah',
+        'requested_on' => 'Tanggal pengajuan',
+        'paid_on' => 'Tanggal dibayar',
+        'repaid_amount' => 'Jumlah dikembalikan',
+        'repaid_on' => 'Tanggal dikembalikan',
+        'adjustment' => 'Penyesuaian',
+        'wage_total' => 'Jumlah pendapatan',
+        'cash_advance_total' => 'Potongan kasbon',
+        'net_total' => 'Diterima pekerja',
+        'holiday_on' => 'Tanggal',
     ],
 
     'yes' => 'Ya',

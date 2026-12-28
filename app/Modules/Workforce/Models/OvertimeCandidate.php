@@ -31,11 +31,12 @@ use Illuminate\Support\Carbon;
  * @property ?Carbon $responded_at
  * @property ?string $ended_at when the worker really stopped
  * @property ?int $minutes null until the hours are recorded, and 0 when the overtime did not happen
+ * @property ?int $payslip_id the payslip that pays these minutes. They cannot change any more.
  * @property-read OvertimeAssignment $assignment
  * @property-read Worker $worker
  * @property-read ?OvertimeCandidate $replacement
  */
-#[Fillable(['overtime_assignment_id', 'worker_id', 'worker_class', 'starts_at', 'recent_count', 'draw_number', 'draw_rank', 'status', 'note', 'replaced_by_id', 'responded_at', 'ended_at', 'minutes'])]
+#[Fillable(['overtime_assignment_id', 'worker_id', 'worker_class', 'starts_at', 'recent_count', 'draw_number', 'draw_rank', 'status', 'note', 'replaced_by_id', 'responded_at', 'ended_at', 'minutes', 'payslip_id'])]
 class OvertimeCandidate extends Model
 {
     /**

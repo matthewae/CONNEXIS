@@ -14,8 +14,11 @@ use App\Modules\Workforce\Actions\SaveWorker;
 use App\Modules\Workforce\Actions\SetWorkerRate;
 use App\Modules\Workforce\Actions\WorkerFiles;
 use App\Modules\Workforce\Actions\WorkerIdentities;
+use App\Modules\Workforce\Models\Payslip;
 use App\Modules\Workforce\Models\Worker;
 use App\Modules\Workforce\Models\WorkerRate;
+use App\Modules\Workforce\PayrollStatus;
+use App\Modules\Workforce\Queries\CashAdvances;
 use App\Modules\Workforce\WorkerAccess;
 use App\Modules\Workforce\WorkerFileKind;
 use Illuminate\Contracts\View\View;
@@ -33,6 +36,8 @@ class WorkerShow extends Component
     use ShowsBusinessRules, WithFileUploads;
 
     private const RECENT_DAYS = 14;
+
+    private const RECENT_WAGES = 8;
 
     #[Locked]
     public Worker $worker;
@@ -184,6 +189,7 @@ class WorkerShow extends Component
         $canSeeWages = $access->allows($user, WorkerAccess::SEE_WAGES, $this->worker);
         $rates = $canSeeWages ? $this->visibleRates($access) : new Collection;
         $projects = $access->projects($user, WorkerAccess::VIEW);
+        $wageProjects = $access->projects($user, WorkerAccess::SEE_WAGES)->select('id');
 
         return view('workforce::workers.show', [
             'canManage' => $canManage,
@@ -197,6 +203,9 @@ class WorkerShow extends Component
             'rateProjects' => $access->holds($user, WorkerAccess::SET_WAGES) ? Project::query()->open()->orderBy('name')->get(['id', 'name']) : [],
             'crews' => $this->worker->crews()->whereIn('project_id', $projects->clone()->select('id'))->with('project')->orderByDesc('joined_on')->orderByDesc('id')->get(),
             'attendances' => $this->worker->attendances()->whereIn('project_id', $projects->clone()->select('id'))->with('project')->orderByDesc('work_date')->limit(self::RECENT_DAYS)->get(),
+            'owed' => $canSeeWages ? CashAdvances::total(app(CashAdvances::class)->open([$this->worker->id])) : null,
+            'advances' => $canSeeWages ? $this->worker->cashAdvances()->whereIn('project_id', $wageProjects->clone())->withRepaid()->with('project')->orderByDesc('requested_on')->orderByDesc('id')->limit(self::RECENT_WAGES)->get() : new Collection,
+            'payslips' => $canSeeWages ? $this->recentPayslips($wageProjects) : new Collection,
             'files' => $this->worker->files()->with('uploader')->latest('id')->get(),
             'readable' => fn (PersonalFile $file): bool => $canSeePersonal || ($canManage && $file->uploaded_by === $user->id),
             'kinds' => WorkerFileKind::cases(),
@@ -219,6 +228,20 @@ class WorkerShow extends Component
                 ->orWhereIn('project_id', $access->projects(auth()->user(), WorkerAccess::SEE_WAGES)->select('id')))
             ->orderByDesc('effective_from')
             ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * @param  Builder<Project>  $projects
+     * @return Collection<int, Payslip>
+     */
+    private function recentPayslips(Builder $projects): Collection
+    {
+        return $this->worker->payslips()
+            ->whereHas('period', fn (Builder $query) => $query->whereIn('project_id', $projects->clone())->whereNot('status', PayrollStatus::Cancelled))
+            ->with('period.project')
+            ->latest('id')
+            ->limit(self::RECENT_WAGES)
             ->get();
     }
 

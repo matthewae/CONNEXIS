@@ -36,6 +36,8 @@
         'store' => '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM9 20v-6h6v6"/>',
         'boxes' => '<path d="M4 13h7v7H4zM13 13h7v7h-7zM8.500 4h7v7h-7z"/>',
         'percent' => '<path d="M18 6L6 18"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>',
+        'cash' => '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.500"/><path d="M6 10v4M18 10v4"/>',
+        'wallet' => '<path d="M4 7.500V18h16V8H5.500A1.500 1.500 0 014 6.500 1.500 1.500 0 015.500 5H17v3M16 13h1"/>',
         'upload' => '<path d="M12 16V5M7.500 9L12 4.500 16.500 9M5 15v5h14v-5"/>',
         'lock' => '<path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/>',
     ];

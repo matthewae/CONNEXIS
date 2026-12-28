@@ -15,6 +15,7 @@ enum AttachmentKind: string
     case SitePhoto = 'site_photo';
     case AbsenceLetter = 'absence_letter';
     case OvertimeLetter = 'overtime_letter';
+    case PaymentReceipt = 'payment_receipt';
     case Calculation = 'calculation';
     case Specification = 'specification';
     case Quotation = 'quotation';
@@ -30,6 +31,7 @@ enum AttachmentKind: string
             self::SitePhoto => 'Foto lapangan',
             self::AbsenceLetter => 'Surat dokter atau surat izin',
             self::OvertimeLetter => 'Surat lembur yang ditandatangani',
+            self::PaymentReceipt => 'Tanda terima atau perjanjian yang ditandatangani',
             self::Calculation => 'Perhitungan',
             self::Specification => 'Gambar atau spesifikasi',
             self::Quotation => 'Penawaran harga',
@@ -41,7 +43,7 @@ enum AttachmentKind: string
     {
         return match ($this) {
             self::Receipt, self::TaxInvoice, self::Quotation => DocumentCategory::Receipt,
-            self::DeliveryNote, self::OvertimeLetter => DocumentCategory::Letter,
+            self::DeliveryNote, self::OvertimeLetter, self::PaymentReceipt => DocumentCategory::Letter,
             self::Photo, self::SitePhoto => DocumentCategory::Photo,
             self::AbsenceLetter => DocumentCategory::Identity,
             self::Specification => DocumentCategory::Drawing,

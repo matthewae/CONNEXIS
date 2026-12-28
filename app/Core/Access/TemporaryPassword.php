@@ -9,7 +9,19 @@ final class TemporaryPassword
      */
     private const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
+    /**
+     * Twelve random characters now and then hold no digit, and the password rules refuse those.
+     */
     public static function generate(): string
+    {
+        do {
+            $password = self::random();
+        } while (preg_match('/[a-z]/', $password) !== 1 || preg_match('/\d/', $password) !== 1);
+
+        return $password;
+    }
+
+    private static function random(): string
     {
         $groups = [];
 

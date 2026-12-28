@@ -508,8 +508,7 @@ Cara kerja Buku Material:
 
 ## 5. Workforce
 
-Tabel pekerja, absensi, dan lembur sudah dibuat. Tabel kasbon dan slip upah masih rancangan
-sampai bagian berikutnya selesai.
+Seluruh tabel di bawah sudah dibuat.
 
 ```mermaid
 erDiagram
@@ -528,11 +527,15 @@ erDiagram
     workers ||--o{ overtime_candidates : "diundi atau dipilih"
     overtime_candidates |o--o| overtime_candidates : "digantikan"
     workers ||--o{ cash_advances : "kasbon"
+    projects ||--o{ payroll_periods : "upah mingguan"
+    payroll_periods ||--o{ payroll_adjustments : "penyesuaian"
     payroll_periods ||--o{ payslips : "slip"
     workers ||--o{ payslips : "menerima"
     payslips ||--|{ payslip_lines : "rincian"
-    cash_advances ||--o{ cash_advance_deductions : "dipotong"
-    payslips ||--o{ cash_advance_deductions : "memotong"
+    payslips |o--o{ attendances : "membayar"
+    payslips |o--o{ overtime_candidates : "membayar"
+    cash_advances ||--o{ cash_advance_repayments : "dikembalikan"
+    payslips |o--o{ cash_advance_repayments : "memotong"
 
     workers {
         string code UK "PK-0001"
@@ -589,6 +592,7 @@ erDiagram
         char checked_in_at "07:00"
         char checked_out_at
         string note
+        bigint payslip_id FK "slip yang membayarnya"
     }
     attendance_corrections {
         bigint project_id FK
@@ -630,41 +634,75 @@ erDiagram
         datetime responded_at
         char ended_at
         int minutes
+        bigint payslip_id FK "slip yang membayarnya"
+    }
+    holidays {
+        date holiday_on UK
+        string name
+        bigint created_by FK
     }
     cash_advances {
-        string number UK
-        bigint worker_id FK
+        string number UK "KSB"
         bigint project_id FK
+        bigint worker_id FK
         decimal amount
+        string purpose
+        date requested_on
+        date pay_on "Rabu berikutnya"
+        string status "draft, pending, rejected, approved, paid, cancelled"
         date paid_on
-        string status
+        bigint paid_by FK
+        bigint created_by FK
     }
     payroll_periods {
+        string number UK "UPH"
+        bigint project_id FK
         date starts_on
         date ends_on
         date pay_on
-        string status
+        string status "draft, pending, rejected, approved, cancelled"
+        bigint created_by FK
+    }
+    payroll_adjustments {
+        bigint payroll_period_id FK
+        bigint worker_id FK
+        string kind "addition, overpayment, deduction, cash_advance"
+        decimal amount
+        string note
+        bigint created_by FK
     }
     payslips {
+        bigint payroll_period_id FK
+        bigint worker_id FK
         decimal attendance_earnings
         decimal overtime_earnings
         decimal other_earnings
-        decimal deductions
+        decimal other_deductions
+        decimal cash_advance_cap "persen yang berlaku"
+        decimal cash_advance_before "kasbon sebelum dipotong"
+        decimal cash_advance_deduction
         decimal net_pay
+        date paid_on
+        bigint paid_by FK
     }
     payslip_lines {
-        bigint project_id FK
-        string kind
-        decimal quantity
-        decimal rate
-        decimal amount
-        string source_type
-        bigint source_id
-    }
-    cash_advance_deductions {
-        bigint cash_advance_id FK
         bigint payslip_id FK
+        string kind "attendance, holiday, leave, overtime, addition, overpayment, deduction"
+        bigint position_id FK
+        string description
+        decimal quantity "hari atau jam"
+        decimal rate
+        decimal multiplier "1.5, 2, 3, 4"
         decimal amount
+    }
+    cash_advance_repayments {
+        bigint cash_advance_id FK
+        bigint payslip_id FK "kosong bila dikembalikan tunai"
+        decimal amount
+        date repaid_on
+        string note
+        datetime cancelled_at
+        bigint created_by FK
     }
 ```
 
@@ -699,20 +737,32 @@ Lembur:
   mengunci baris pekerjanya, karena lembur yang dibatalkan tetap tersimpan.
 - Lembur melewati tengah malam belum didukung.
 
-Satu pekerja menerima **satu slip per periode**, walaupun bekerja di dua proyek.
-Dengan begitu batas potongan dihitung dari seluruh upah yang dibayarkan. Setiap
-baris slip mencatat proyeknya, sehingga biaya tetap terbagi dengan benar. Tabel
-`holidays` menyimpan hari libur untuk perhitungan upah lembur.
+Kasbon dan upah:
+
+- **Upah dihitung per proyek.** Satu `payroll_periods` adalah upah satu proyek dalam satu minggu.
+  Rancangan awal memakai satu slip perusahaan per pekerja, tetapi penyetuju, izin, dan biaya semuanya
+  per proyek. Orang yang bekerja di dua proyek menerima dua slip. Batas potongan dihitung dari
+  setiap slip, sehingga jumlahnya sama dengan batas dari seluruh upahnya.
+- **Slip baru disimpan saat diajukan.** Sebelum itu halamannya menghitung langsung dari absensi,
+  lembur, kasbon, dan penyesuaian. Bila ditarik atau ditolak, slip usulannya dihapus dan dihitung lagi.
+  Slip yang sudah disetujui tidak pernah dihapus.
+- **`payslip_lines`** menyimpan jumlah, tarif, dan kelipatan yang dipakai. Perubahan tarif atau
+  pengaturan sesudahnya tidak mengubah slip lama.
+- **`holidays`** berlaku untuk semua proyek dan diisi per tanggal, karena tanggalnya ditetapkan
+  pemerintah setiap tahun.
+- **`pay_on`** pada kasbon adalah hari bayar yang dijadwalkan, dan `paid_on` tanggal uangnya diberikan.
 
 Pencegahan bayar ganda dan potong ganda:
 
 - `attendances` unik per pekerja, proyek, dan tanggal. Total `day_fraction`
   seorang pekerja di semua proyek tidak boleh lebih dari 1 per hari.
-- Absensi dan lembur yang sudah masuk slip dikunci lewat `payslip_id`, yang ditambahkan ke
-  `attendances` dan `overtime_candidates` bersama tabel slip.
-- `cash_advance_deductions` unik per kasbon dan slip. Sisa kasbon dihitung dari
-  nilai kasbon dikurangi seluruh potongan yang sah, bukan disimpan sebagai angka
-  yang bisa diubah.
+- Absensi dan lembur yang sudah masuk slip menunjuk ke slip itu lewat `payslip_id`. Yang sudah
+  menunjuk ke sebuah slip tidak ikut dihitung lagi dan tidak bisa diubah.
+- Periode sebuah proyek tidak boleh bertumpuk, kecuali dengan periode yang dibatalkan. Baris proyeknya
+  dikunci saat periode dibuat.
+- `cash_advance_repayments` unik per kasbon dan slip. Sisa kasbon dihitung dari
+  nilai kasbon dikurangi seluruh pengembalian yang sah, bukan disimpan sebagai angka
+  yang bisa diubah. Pengembalian yang salah dibatalkan dengan `cancelled_at`, bukan dihapus.
 
 ## 6. Equipment
 
@@ -824,6 +874,9 @@ dan satuan baru dapat ditambah tanpa mengubah kode.
 | `stock_movements` | (`warehouse_id`, `item_id`, `occurred_on`, `id`) |
 | `stock_movements`, `cost_entries` | (`source_type`, `source_id`) |
 | `attendances` | unik (`worker_id`, `project_id`, `work_date`), dan (`project_id`, `work_date`) |
+| `cash_advances` | (`project_id`, `status`), (`worker_id`, `status`) |
+| `payroll_periods` | (`project_id`, `starts_on`) |
+| `payslips` | unik (`payroll_period_id`, `worker_id`) |
 | `cost_entries`, `charge_entries` | (`project_id`, `occurred_on`) |
 | `documents` | (`project_id`, `status`) |
 | `approval_requests` | (`status`, `current_role_id`), (`approvable_type`, `approvable_id`) |

@@ -243,18 +243,67 @@ flowchart TD
 
 ## 5. Kasbon dan upah mingguan
 
+### Kasbon
+
 ```mermaid
 flowchart TD
-    A["Absensi dan lembur minggu ini"] --> B["Periode ditutup"]
-    K["Kasbon disetujui, dibayar hari Rabu"] --> C
-    B --> C["Slip dihitung"]
-    C --> D["Potongan dibatasi persentase maksimum"]
-    D --> E["Sisa kasbon dibawa ke minggu berikutnya"]
-    D --> F{"Persetujuan"}
-    F -->|"dikoreksi"| C
-    F -->|"disetujui"| G["Slip dikunci, biaya proyek tercatat"]
-    G --> H["Dibayar dan ditandatangani"]
+    A["Kasbon diajukan Admin Tenaga Kerja"] --> B{"Manajer Proyek"}
+    B -->|"ditolak"| A
+    B -->|"disetujui"| C["Dibayar hari Rabu"]
+    C --> D["Dipotong dari upah mingguan"]
+    C --> E["Dikembalikan tunai"]
+    D --> F{"Sudah lunas?"}
+    E --> F
+    F -->|"belum"| G["Sisanya dibawa ke minggu berikutnya"]
+    G --> D
+    F -->|"ya"| H["Lunas"]
 ```
+
+- Kasbon dijadwalkan ke Rabu terdekat, dan harinya bisa diatur. Beberapa kasbon yang sudah disetujui
+  bisa dibayar sekaligus.
+- Formulirnya menampilkan jumlah sisa kasbon orang itu dari semua proyek, dan kira-kira berapa minggu
+  sampai lunas. Upah di proyek mana pun memotong kasbon yang sama.
+- Pembayaran kasbon dan upah dicatat oleh Admin Tenaga Kerja atau penyetujunya, dan selalu setelah
+  disetujui. Nama pencatat dan tanggalnya tersimpan di Riwayat.
+- Tanggalnya boleh mundur. Sisa kasbon dari sebelum CONNEXIS dipakai dicatat dengan cara ini.
+- Kasbon bukan biaya proyek. Yang menjadi biaya adalah upahnya.
+- Penghapusan kasbon yang tidak tertagih belum tersedia.
+
+### Upah mingguan
+
+```mermaid
+flowchart TD
+    A["Absensi dan lembur minggu ini"] --> C["Upah dihitung dari catatan terbaru"]
+    K["Kasbon yang sudah dibayar"] --> C
+    P["Penyesuaian dengan keterangan"] --> C
+    C --> D["Potongan dibatasi persentase maksimum"]
+    D --> F{"Manajer Proyek, lalu Keuangan"}
+    F -->|"ditolak atau ditarik"| C
+    F -->|"disetujui"| G["Slip dikunci, biaya proyek tercatat"]
+    G --> H["Dibayar per orang atau sekaligus"]
+    G --> E["Sisa kasbon dibawa ke minggu berikutnya"]
+```
+
+- **Per proyek dan per minggu.** Orang yang bekerja di dua proyek menerima dua slip.
+- Selama belum diajukan, jumlahnya selalu mengikuti absensi, lembur, kasbon, dan tarif terbaru. Saat
+  diajukan, slipnya disimpan. Absensi dan lembur di dalamnya tidak bisa diubah lagi.
+- Pengajuan ditolak sistem bila angkanya sudah berubah sejak halaman dibuka, bila ada pekerja tanpa
+  tarif harian, atau bila periodenya belum selesai.
+- Halamannya memberi tahu hal yang bisa membuat upah kurang: hari tanpa absensi, lembur yang jam
+  aktualnya belum dicatat, dan minggu sebelumnya yang belum dibuat.
+- Absensi atau lembur yang baru dicatat setelah periodenya disetujui dibayar di periode berikutnya,
+  dengan tulisan *periode sebelumnya* pada slip.
+- **Penyesuaian** berupa tambahan, kelebihan bayar minggu lalu, potongan lain, atau batas kasbon yang
+  lebih kecil untuk minggu itu. Semuanya memerlukan keterangan dan tercatat di Riwayat.
+- **Kasbon** yang paling lama dilunasi lebih dulu. Yang ikut dipotong hanya kasbon yang uangnya sudah
+  diberikan sampai hari pembayaran upah.
+- **Setelah disetujui** periode hanya bisa dibatalkan oleh penyetuju, dan hanya selama belum ada yang
+  dibayar. Biaya dan potongannya dibalik, bukan dihapus. Setelah ada yang dibayar, kesalahan
+  diperbaiki lewat penyesuaian di minggu berikutnya.
+- **Biaya proyek** dicatat per jabatan: hari kerja, jam lembur, dan jam kerja di hari libur, tanpa
+  nama pekerja. Potongan kasbon tidak mengurangi biaya, karena upahnya tetap dibayar penuh.
+
+### Cara menghitung
 
 Contoh perhitungan, tarif Rp150.000 per hari, 6 hari kerja seminggu:
 
@@ -269,8 +318,14 @@ Contoh perhitungan, tarif Rp150.000 per hari, 6 hari kerja seminggu:
 | **Diterima minggu ini** | Rp965.029 - Rp289.508 | **Rp675.521** |
 | Sisa kasbon | Rp600.000 - Rp289.508 | Rp310.492 |
 
-Slip selalu menampilkan rincian ini. Koreksi setelah slip dikunci dibuat sebagai
-penyesuaian pada periode berikutnya.
+Slip selalu menampilkan rincian ini.
+
+- **Hari Minggu dan hari libur nasional** dihitung sebagai lembur hari libur. Dengan 6 hari kerja
+  seminggu, 7 jam pertama dibayar 2 kali upah per jam, jam berikutnya 3 kali, lalu 4 kali. Setengah hari
+  dihitung setengah dari 7 jam. Daftar hari libur diisi di halaman Pekerja.
+- Batas potongan dibulatkan ke bawah ke rupiah utuh, supaya tidak pernah terlewati.
+- Potongan lain didahulukan, dan kasbon memakai sisa ruangnya. Seluruh potongan bersama-sama tidak
+  boleh melewati 50% pendapatan.
 
 ## 6. Siklus hidup alat
 
@@ -341,8 +396,17 @@ Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
 | Batas mengubah absensi langsung | 2 hari | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Penyetuju koreksi absensi | Manajer Proyek | Perusahaan | Admin |
 | Awal periode upah | Minggu | Perusahaan | Admin |
+| Hari pembayaran upah | Sabtu | Perusahaan | Admin |
+| Hari kerja seminggu | 6 hari | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Kerja di hari Minggu dan hari libur | Dibayar sebagai lembur hari libur | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Izin dan sakit | Tidak dibayar | Perusahaan | Admin |
+| Cara menghitung upah lembur | Kelipatan upah per jam. Pilihan lain: tarif tetap per jam | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Lembur jam pertama dan jam berikutnya | 150% dan 200% | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Hari pembayaran kasbon | Rabu | Perusahaan | Admin |
 | Batas potongan kasbon | 30% dari pendapatan periode itu | Perusahaan | Admin |
+| Batas seluruh potongan | 50% dari pendapatan periode itu | Perusahaan | Admin |
+| Penyetuju kasbon | Manajer Proyek | Perusahaan | Admin |
+| Penyetuju upah mingguan | Manajer Proyek, lalu Petugas Keuangan | Perusahaan | Admin |
 | Penyetuju dokumen proyek | Manajer Proyek, satu tahap. Bisa sampai lima tahap | Perusahaan | Admin |
 | Penyetuju permintaan barang | Manajer Proyek | Perusahaan | Admin |
 | Penyetuju PO | Manajer Proyek, lalu Petugas Keuangan | Perusahaan | Admin |

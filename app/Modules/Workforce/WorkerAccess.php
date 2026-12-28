@@ -25,6 +25,8 @@ final class WorkerAccess
 
     public const SET_WAGES = 'workforce.payroll.manage';
 
+    public const APPROVE_WAGES = 'workforce.payroll.approve';
+
     public const SEE_OVERTIME = 'workforce.overtime.view';
 
     public const MANAGE_OVERTIME = 'workforce.overtime.manage';
@@ -75,6 +77,14 @@ final class WorkerAccess
     public function holds(User $user, string $permission, ?Project $project = null): bool
     {
         return $this->access->allows($user, $permission, $project);
+    }
+
+    /**
+     * Whoever prepares wages and whoever approves them may record that the money was handed over.
+     */
+    public function canPay(User $user, Project $project): bool
+    {
+        return $this->holds($user, self::SET_WAGES, $project) || $this->holds($user, self::APPROVE_WAGES, $project);
     }
 
     public function ensure(User $user, string $permission, Worker $worker): void

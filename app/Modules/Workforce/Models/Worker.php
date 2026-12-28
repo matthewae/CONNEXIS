@@ -96,6 +96,22 @@ class Worker extends Model
     }
 
     /**
+     * @return HasMany<CashAdvance, $this>
+     */
+    public function cashAdvances(): HasMany
+    {
+        return $this->hasMany(CashAdvance::class);
+    }
+
+    /**
+     * @return HasMany<Payslip, $this>
+     */
+    public function payslips(): HasMany
+    {
+        return $this->hasMany(Payslip::class);
+    }
+
+    /**
      * @return MorphMany<PersonalFile, $this>
      */
     public function files(): MorphMany

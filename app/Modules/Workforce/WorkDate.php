@@ -15,4 +15,14 @@ final class WorkDate
 
         return $date?->toDateString() === $value ? $date : null;
     }
+
+    /**
+     * The first date with this weekday, which may be the date itself.
+     *
+     * @param  int  $weekday  1 for Monday until 7 for Sunday
+     */
+    public static function next(Carbon $date, int $weekday): Carbon
+    {
+        return $date->copy()->startOfDay()->addDays(($weekday - $date->dayOfWeekIso + 7) % 7);
+    }
 }

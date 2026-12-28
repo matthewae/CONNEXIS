@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware("can:anywhere,'workforce.attendance.view'")->prefix('pekerja')->name('workforce.')->group(function (): void {
     Route::livewire('jabatan', 'workforce::position-index')->name('positions.index');
+    Route::livewire('hari-libur', 'workforce::holiday-index')->name('holidays.index');
 
     Route::name('workers.')->group(function (): void {
         Route::livewire('/', 'workforce::worker-index')->name('index');

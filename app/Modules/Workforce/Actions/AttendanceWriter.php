@@ -67,6 +67,10 @@ final class AttendanceWriter
                 throw new BusinessRuleViolation("Absensi {$worker->name} baru saja diubah orang lain. Muat ulang halaman untuk melihat isinya.");
             }
 
+            if ($attendance?->payslip_id !== null) {
+                throw new BusinessRuleViolation("Hari itu sudah masuk slip upah {$worker->name}. Bila keliru, catat selisihnya sebagai penyesuaian di periode upah berikutnya.");
+            }
+
             if ($current === null && ! $crew->contains($worker->id)) {
                 throw new BusinessRuleViolation("{$worker->name} tidak terdaftar di proyek ini pada {$date->translatedFormat('j F Y')}.");
             }

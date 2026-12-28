@@ -282,6 +282,10 @@ cukup konfigurasi antrean dan cache.
   sebelum diubah, jadi pengawas kedua diberi tahu, bukan menimpa isian pengawas pertama.
 - Lembur mengunci pekerja yang sama. Karena itu satu orang tidak bisa masuk dua lembur, dan
   absensinya tidak bisa dihapus saat ia sedang dipilih.
+- Upah mengunci periodenya, lalu semua pekerjanya urut `id`, lalu kasbon mereka, dan menghitung
+  ulang setelah itu. Absensi, jam lembur, dan kasbon mengunci pekerja yang sama lebih dulu, jadi
+  tidak ada yang berubah di antara perhitungan dan slip. Halaman mengirim sidik jari angka yang
+  dilihat pengguna. Bila angkanya sudah lain, pengajuannya ditolak.
 
 ## 9. Dokumen dua versi
 
@@ -335,7 +339,8 @@ atau mengirim event yang didengar lapisan di atasnya.
 | Unit alat diterima | Procurement mengirim `GoodsReceived` | Equipment membuat unit alat |
 | Barang keluar | Inventory memanggil `CostRecorder` milik Core | Biaya material tercatat |
 | Barang dikembalikan ke gudang | Inventory memanggil `CostRecorder` | Biaya material berkurang dengan nilai yang sama |
-| Upah disetujui | Workforce memanggil `CostRecorder` | Biaya tenaga kerja tercatat |
+| Upah disetujui | Workforce memanggil `CostRecorder` per jabatan, tanpa nama pekerja | Biaya tenaga kerja tercatat pada hari terakhir periodenya |
+| Upah yang disetujui dibatalkan sebelum dibayar | Workforce memanggil `reverse()` | Biaya dan potongan kasbon dibalik |
 | Pemakaian alat atau masa sewa dikonfirmasi | Equipment memanggil `CostRecorder` | Biaya alat tercatat |
 | Angkutan selesai | Logistics memanggil `CostRecorder` | Biaya angkutan tercatat |
 
@@ -408,7 +413,7 @@ berjalan di hosting.
 | Unit | Rumus upah, lembur, markup, rata-rata bergerak, pembulatan |
 | Feature | Setiap Action, alur persetujuan, dan izin per peran |
 | Integritas | Pembatalan, potongan ganda, saldo dibanding pergerakan. Seluruh tes dijalankan di SQLite, MySQL, dan MariaDB |
-| Banyak orang bersamaan | Belasan proses mencatat stok, permintaan, laporan, dan absensi pada saat yang sama di MySQL dan MariaDB. Dijalankan terpisah sebelum tahap dikirim, karena tes otomatis hanya memakai satu koneksi |
+| Banyak orang bersamaan | Belasan proses mencatat stok, permintaan, laporan, absensi, lembur, kasbon, dan upah pada saat yang sama di MySQL dan MariaDB. Dijalankan terpisah sebelum tahap dikirim, karena tes otomatis hanya memakai satu koneksi |
 | Data pribadi | NIK dan KTP tidak terbaca di database, berkas, riwayat, dan halaman, sampai dibuka oleh orang yang berhak |
 | Kebocoran harga | Setiap PDF eksternal dibuat dari data contoh, lalu teksnya diperiksa tidak memuat biaya, upah, vendor, atau margin |
 | Kesamaan volume | Volume pada versi internal dan eksternal harus sama persis |

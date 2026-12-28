@@ -27,10 +27,11 @@ use Illuminate\Support\Carbon;
  * @property ?string $checked_in_at
  * @property ?string $checked_out_at
  * @property ?string $note
+ * @property ?int $payslip_id the payslip that pays this day. The day cannot change any more.
  * @property-read Project $project
  * @property-read Worker $worker
  */
-#[Fillable(['attendance_sheet_id', 'project_id', 'worker_id', 'work_date', 'worker_class', 'position_id', 'status', 'day_fraction', 'checked_in_at', 'checked_out_at', 'note'])]
+#[Fillable(['attendance_sheet_id', 'project_id', 'worker_id', 'work_date', 'worker_class', 'position_id', 'status', 'day_fraction', 'checked_in_at', 'checked_out_at', 'note', 'payslip_id'])]
 class Attendance extends Model
 {
     /**

@@ -17,3 +17,18 @@ Route::middleware('can:workforce.overtime.view,project')->prefix('lembur')->name
     Route::livewire('baru', 'workforce::overtime-form')->middleware('can:workforce.overtime.manage,project')->name('create');
     Route::livewire('{overtime}', 'workforce::overtime-show')->whereNumber('overtime')->name('show');
 });
+
+Route::middleware('can:workforce.payroll.view,project')->name('workforce.')->group(function (): void {
+    Route::prefix('kasbon')->name('cash-advances.')->group(function (): void {
+        Route::livewire('/', 'workforce::cash-advance-index')->name('index');
+        Route::livewire('baru', 'workforce::cash-advance-form')->middleware('can:workforce.payroll.manage,project')->name('create');
+        Route::livewire('{advance}', 'workforce::cash-advance-show')->whereNumber('advance')->name('show');
+        Route::livewire('{advance}/ubah', 'workforce::cash-advance-form')->whereNumber('advance')->middleware('can:workforce.payroll.manage,project')->name('edit');
+    });
+
+    Route::prefix('upah')->name('payroll.')->group(function (): void {
+        Route::livewire('/', 'workforce::payroll-index')->name('index');
+        Route::livewire('{period}', 'workforce::payroll-show')->whereNumber('period')->name('show');
+        Route::livewire('{period}/{worker}', 'workforce::payslip-show')->whereNumber(['period', 'worker'])->name('payslip');
+    });
+});

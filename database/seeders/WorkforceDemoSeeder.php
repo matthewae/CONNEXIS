@@ -9,33 +9,46 @@ use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
 use App\Modules\Workforce\Actions\ChangeCrew;
 use App\Modules\Workforce\Actions\ChangeOvertime;
+use App\Modules\Workforce\Actions\ChangePayroll;
+use App\Modules\Workforce\Actions\OpenPayroll;
+use App\Modules\Workforce\Actions\PayPayslips;
 use App\Modules\Workforce\Actions\PlanOvertime;
 use App\Modules\Workforce\Actions\RecordAttendance;
 use App\Modules\Workforce\Actions\RecordOvertimeHours;
+use App\Modules\Workforce\Actions\RequestCashAdvance;
 use App\Modules\Workforce\Actions\RequestCorrection;
 use App\Modules\Workforce\Actions\SaveWorker;
+use App\Modules\Workforce\Actions\SettleCashAdvance;
 use App\Modules\Workforce\Actions\SetWorkerRate;
 use App\Modules\Workforce\Actions\WorkerFiles;
+use App\Modules\Workforce\AdjustmentKind;
 use App\Modules\Workforce\AttendanceChange;
 use App\Modules\Workforce\AttendanceEntry;
 use App\Modules\Workforce\AttendanceStatus;
+use App\Modules\Workforce\CashAdvanceData;
 use App\Modules\Workforce\Models\Attendance;
 use App\Modules\Workforce\Models\AttendanceCorrection;
 use App\Modules\Workforce\Models\AttendanceSheet;
+use App\Modules\Workforce\Models\CashAdvance;
+use App\Modules\Workforce\Models\Holiday;
 use App\Modules\Workforce\Models\OvertimeAssignment;
+use App\Modules\Workforce\Models\PayrollPeriod;
 use App\Modules\Workforce\Models\Position;
 use App\Modules\Workforce\Models\Worker;
 use App\Modules\Workforce\OvertimePlan;
+use App\Modules\Workforce\PayrollCalculator;
+use App\Modules\Workforce\WorkDate;
 use App\Modules\Workforce\WorkerClass;
 use App\Modules\Workforce\WorkerFileKind;
+use Closure;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Sample workers with two weeks of attendance and some overtime. Everyone is made up, and the identity numbers start with
- * 99, which is not a province.
+ * Sample workers with two weeks of attendance, some overtime, cash advances, and the wages of one week.
+ * Everyone is made up, and the identity numbers start with 99, which is not a province.
  */
 class WorkforceDemoSeeder extends Seeder
 {
@@ -77,24 +90,29 @@ class WorkforceDemoSeeder extends Seeder
 
     private User $manager;
 
+    private User $finance;
+
     public function run(): void
     {
         $this->project = Project::query()->where('code', 'RUKO-TS')->firstOrFail();
         $this->administrator = $this->user('hrd');
         $this->supervisor = $this->user('pengawas');
         $this->manager = $this->user('manajer');
+        $this->finance = $this->user('keuangan');
 
         if (Worker::query()->exists()) {
-            $this->addOvertimeToEarlierSamples();
+            $this->addToEarlierSamples();
 
             return;
         }
+
+        $this->holidays();
 
         $crew = $this->workers();
 
         $days = array_values(array_filter(
             array_map(fn (int $daysAgo): Carbon => today()->subDays($daysAgo), range(1, 12)),
-            fn (Carbon $day): bool => ! $day->isSunday(),
+            fn (Carbon $day): bool => ! $day->isSunday() && Holiday::query()->where('holiday_on', $day)->doesntExist(),
         ));
 
         try {
@@ -107,6 +125,7 @@ class WorkforceDemoSeeder extends Seeder
         }
 
         $this->corrections($crew);
+        $this->wages($crew);
     }
 
     /**
@@ -187,24 +206,111 @@ class WorkforceDemoSeeder extends Seeder
     }
 
     /**
-     * Samples that were made before overtime existed get it too, unless people have changed them in the meantime.
+     * Samples that were made before overtime or wages existed get them too, unless people have changed
+     * them in the meantime.
      */
-    private function addOvertimeToEarlierSamples(): void
+    private function addToEarlierSamples(): void
     {
         $workers = Worker::query()->whereIn('name', array_column(self::CREW, 0))->get()->keyBy('name');
-        $days = AttendanceSheet::query()->whereBelongsTo($this->project)->orderByDesc('work_date')->limit(4)->get()->map(fn (AttendanceSheet $sheet): Carbon => $sheet->work_date)->values()->all();
 
-        if (OvertimeAssignment::query()->exists() || $workers->count() !== count(self::CREW) || count($days) < 4) {
+        if ($workers->count() !== count(self::CREW)) {
             return;
         }
 
+        $crew = array_map(fn (array $row): Worker => $workers[$row[0]], self::CREW);
+        $days = AttendanceSheet::query()->whereBelongsTo($this->project)->orderByDesc('work_date')->limit(4)->get()->map(fn (AttendanceSheet $sheet): Carbon => $sheet->work_date)->values()->all();
+
+        if (OvertimeAssignment::query()->doesntExist() && count($days) === 4) {
+            $this->attempt('lembur', function () use ($crew, $days): void {
+                $this->overtime($crew, $days);
+            });
+        }
+
+        if (CashAdvance::query()->doesntExist() && PayrollPeriod::query()->doesntExist()) {
+            $this->attempt('kasbon dan upah', function () use ($crew): void {
+                $this->holidays();
+                $this->wages($crew);
+            });
+        }
+    }
+
+    /**
+     * @param  Closure(): void  $add
+     */
+    private function attempt(string $sample, Closure $add): void
+    {
         try {
-            DB::transaction(fn () => $this->overtime(array_map(fn (array $row): Worker => $workers[$row[0]], self::CREW), $days));
+            DB::transaction($add);
         } catch (BusinessRuleViolation $e) {
-            $this->command->warn("Contoh lembur dilewati: {$e->getMessage()}");
+            $this->command->warn("Contoh {$sample} dilewati: {$e->getMessage()}");
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    /**
+     * Holidays that have the same date every year. The others follow from a decree of the government.
+     */
+    private function holidays(): void
+    {
+        foreach ([today()->year, today()->year + 1] as $year) {
+            foreach (['01-01' => 'Tahun Baru Masehi', '05-01' => 'Hari Buruh Internasional', '06-01' => 'Hari Lahir Pancasila', '08-17' => 'Hari Kemerdekaan', '12-25' => 'Hari Natal'] as $date => $name) {
+                Holiday::query()->firstOrCreate(['holiday_on' => Carbon::parse("{$year}-{$date}")], ['name' => $name, 'created_by' => $this->administrator->id]);
+            }
+        }
+    }
+
+    /**
+     * The first complete week is approved and paid, except for two people who still have to collect their
+     * money. Later weeks are left for whoever tries the application.
+     *
+     * @param  list<Worker>  $crew
+     */
+    private function wages(array $crew): void
+    {
+        $firstDay = AttendanceSheet::query()->whereBelongsTo($this->project)->orderBy('work_date')->firstOrFail()->work_date;
+        $saturday = WorkDate::next($firstDay, Carbon::SATURDAY);
+        $wednesday = $saturday->copy()->subDays(3)->max($firstDay);
+
+        // Nobody can be paid before everyone has a rate.
+        if ($crew[13]->rates()->doesntExist()) {
+            app(SetWorkerRate::class)->handle($this->administrator, $crew[13], '135000', $firstDay);
+        }
+
+        Carbon::setTestNow($wednesday->copy()->setTime(10, 0));
+        $this->paidAdvance($crew[6], '600000', 'Biaya sekolah anak');
+        $this->paidAdvance($crew[5], '250000', 'Memperbaiki sepeda motor');
+
+        Carbon::setTestNow($saturday->copy()->setTime(18, 30));
+        $period = app(OpenPayroll::class)->handle($this->administrator, $this->project, $saturday);
+        app(ChangePayroll::class)->adjust($this->administrator, $period, $crew[0]->id, AdjustmentKind::Addition, '75000', 'Uang makan lembur mandor');
+        app(ChangePayroll::class)->submit($this->administrator, $period, app(PayrollCalculator::class)->calculate($period)->fingerprint());
+        $request = ApprovalRequest::query()->whereMorphedTo('approvable', $period)->firstOrFail();
+        app(DecideApproval::class)->approve($this->manager, $request->id, 1);
+        app(DecideApproval::class)->approve($this->finance, $request->id, 2);
+        $absent = [$crew[11]->id, $crew[12]->id];
+        app(PayPayslips::class)->handle($this->finance, $period, array_values($period->payslips()->whereNotIn('worker_id', $absent)->pluck('id')->all()), today());
+        Carbon::setTestNow();
+
+        $this->requestAdvance($crew[7], '400000', 'Berobat orang tua', isApproved: true);
+        $this->requestAdvance($crew[8], '1500000', 'Uang muka kontrakan', isApproved: false);
+    }
+
+    private function paidAdvance(Worker $worker, string $amount, string $purpose): void
+    {
+        $advance = $this->requestAdvance($worker, $amount, $purpose, isApproved: true);
+        app(SettleCashAdvance::class)->pay($this->finance, $this->project, [$advance->id], today());
+    }
+
+    private function requestAdvance(Worker $worker, string $amount, string $purpose, bool $isApproved): CashAdvance
+    {
+        $advance = app(RequestCashAdvance::class)->handle($this->administrator, $this->project, new CashAdvanceData($worker->id, $amount, $purpose, today()));
+
+        if ($isApproved) {
+            app(DecideApproval::class)->approve($this->manager, ApprovalRequest::query()->whereMorphedTo('approvable', $advance)->firstOrFail()->id, 1);
+        }
+
+        return $advance;
     }
 
     /**

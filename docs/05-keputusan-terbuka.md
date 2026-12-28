@@ -32,23 +32,25 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 |---|---|---|
 | 7 | Biaya material diakui saat dibeli atau saat dipakai? | Saat dipakai |
 | 8 | Apakah perusahaan PKP, sehingga PPN pembelian dapat dikreditkan? | Tidak. PPN masuk ke biaya material |
-| 9 | Lembur dihitung dengan rumus peraturan atau tarif tetap? | Rumus peraturan, termasuk tarif hari libur |
+| 9 | Lembur dihitung dengan rumus peraturan atau tarif tetap? | Rumus peraturan, termasuk tarif hari libur untuk hari Minggu dan hari libur nasional. Keduanya bisa diganti di Pengaturan |
 | 10 | Hari kerja 5 atau 6 hari seminggu? Ini menentukan upah per jam untuk lembur | 6 hari |
 | 11 | Periode upah dan hari bayarnya? | Minggu sampai Sabtu, dibayar Sabtu |
-| 12 | Berapa tingkat persetujuan, dan adakah batas nilai? | Satu tingkat oleh Manajer Proyek. PO juga disetujui Keuangan. Jumlah tahap sudah bisa diatur, batas nilai belum |
+| 12 | Berapa tingkat persetujuan, dan adakah batas nilai? | Satu tingkat oleh Manajer Proyek. PO dan upah mingguan juga disetujui Keuangan. Jumlah tahap sudah bisa diatur, batas nilai belum |
 | 13 | Bagaimana biaya alat dibebankan ke proyek? | Milik sendiri: tarif internal per hari pakai. Sewa: seluruh masa sewa, termasuk hari menganggur |
 | 14 | Metode nilai stok? | Rata-rata bergerak |
-| 15 | Apakah PPh 21 dan BPJS perlu dihitung? | Belum. Tersedia tempat untuk potongan tambahan |
+| 15 | Apakah PPh 21 dan BPJS perlu dihitung? | Belum. Nilainya bisa dimasukkan per orang sebagai *Potongan lain* pada slip |
 | 16 | Paket Rumahweb dan domain yang dipakai? | Medium, dengan subdomain khusus |
 | 17 | Apakah format nomor dokumen perusahaan sudah ada? | `001/DOK/RUKO-TS/XII/2026`, urut per jenis, proyek, dan tahun |
 | 18 | Siapa yang boleh membuka KTP? | Administrator Perusahaan dan Admin Tenaga Kerja, selain pengunggahnya |
 | 19 | Di mana salinan cadangan di luar hosting disimpan? | Belum ada. Cadangan diunduh manual sampai tempatnya dipilih |
 | 20 | Berapa lama cadangan disimpan? | 14 hari di server, 90 hari di luar hosting, dokumen tidak dihapus |
 | 21 | Berapa hari absensi boleh diubah tanpa persetujuan? | 2 hari, sehingga absensi Sabtu bisa dilengkapi hari Senin |
-| 22 | Apakah izin dan sakit tetap dibayar? | Tidak. Hanya hari hadir dan setengah hari yang dihitung. Diputuskan bersama aturan upah di bagian 3 tahap 3b |
+| 22 | Apakah izin dan sakit tetap dibayar? | Tidak. Hanya hari hadir dan setengah hari yang dihitung. Bisa diganti di Pengaturan menjadi sakit saja, atau sakit dan izin |
 | 23 | Siapa yang boleh melihat tarif harian? | Peran dengan izin kasbon dan upah. Pengawas Lapangan melihat tarif pekerja di proyeknya |
 | 24 | Bolehkah pekerja yang hadir setengah hari ikut lembur? | Tidak. Hanya yang hadir seharian |
 | 25 | Berapa hari riwayat lembur yang dihitung dalam undian? | 14 hari, dari semua proyek |
+| 26 | Apakah upah yang dibayar tunai dibulatkan, misalnya ke Rp500 atau Rp1.000? | Tidak. Slip menampilkan rupiah apa adanya |
+| 27 | Pekerja yang bekerja di dua proyek dalam satu minggu menerima satu atau dua slip? | Dua, satu per proyek, karena penyetuju dan biayanya berbeda |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
@@ -82,6 +84,8 @@ ketenagakerjaan sebelum dipakai membayar upah.
 | Waktu kerja | 7 jam per hari untuk 6 hari kerja, 8 jam untuk 5 hari kerja, 40 jam per minggu | [Hukumonline, PP 35/2021](https://www.hukumonline.com/klinik/a/hitung-upah-lembur-lt4b7e3965556d3) |
 | Batas lembur | 4 jam per hari, 18 jam per minggu, dengan persetujuan tertulis atau digital | Sumber yang sama |
 | Upah lembur hari kerja | Jam pertama 1,5 kali, berikutnya 2 kali upah per jam | Sumber yang sama |
+| Upah lembur hari istirahat dan libur resmi, 6 hari kerja | Jam 1 sampai 7 dibayar 2 kali, jam 8 dibayar 3 kali, jam 9 sampai 11 dibayar 4 kali upah per jam. Bila libur resmi jatuh pada hari kerja terpendek, batasnya jam ke-5, 6, dan 9 | [Hukumonline, PP 35/2021 Pasal 31](https://www.hukumonline.com/klinik/a/lembur-pada-hari-libur-mingguan-dan-atau-libur-resmi-lt4c286f2b3a1b8/) |
+| Upah lembur hari istirahat dan libur resmi, 5 hari kerja | Jam 1 sampai 8 dibayar 2 kali, jam 9 dibayar 3 kali, jam 10 sampai 12 dibayar 4 kali upah per jam | Sumber yang sama |
 | Upah per jam pekerja harian | Upah sehari x 25 (6 hari kerja) atau x 21 (5 hari kerja), dibagi 173 | Sumber yang sama |
 | Batas potongan upah | Maksimal 50% dari setiap pembayaran upah, potongan utang berdasarkan perjanjian tertulis | [Hukumonline, PP 36/2021](https://www.hukumonline.com/klinik/a/gaji-ditahan-karena-berutang-pada-perusahaan-lt5163d1388c774/) |
 | PPh 21 harian | Upah sampai Rp450.000 per hari 0%, di atasnya sampai Rp2.500.000 0,5% | [DDTC News, PMK 168/2023](https://news.ddtc.co.id/berita/nasional/1821744/buruh-harian-lepas-kena-pph-21-ini-ketentuan-dan-cara-hitungnya) (ringkasan pencarian) |
@@ -89,8 +93,11 @@ ketenagakerjaan sebelum dipakai membayar upah.
 
 Yang belum dipastikan:
 
-- PP 36/2021 sudah diubah oleh PP 51/2023 dan PP 49/2025. Belum dicek apakah
+- PP 36/2021 sudah diubah oleh PP 51/2023 dan PP 49/2025. Belum dipastikan apakah
   batas potongan 50% ikut berubah.
+- Aturan hari kerja terpendek belum dihitung. Sistem selalu memakai 7 jam pertama untuk 6 hari kerja.
+- Upah Internal dihitung dari tarif harian untuk pukul 07.00 sampai 17.00. Jam di atas 7 atau 8 jam
+  sehari tidak dihitung sebagai lembur, sesuai jam kerja yang ditetapkan perusahaan.
 - Belum ada sumber 2026 yang menegaskan tarif PPN dan PPh 21 di atas tetap sama.
 - Kewajiban perlindungan data KTP menurut UU 27/2022 belum dikaji rinci, termasuk
   persetujuan pekerja dan berapa lama datanya boleh disimpan. NIK, alamat, dan berkas KTP

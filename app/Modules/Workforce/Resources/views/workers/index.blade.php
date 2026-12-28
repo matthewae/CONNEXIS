@@ -7,6 +7,7 @@
         <x-slot:intro>Satu orang cukup didaftarkan sekali, lalu bisa bekerja di beberapa proyek.</x-slot:intro>
         <x-slot:actions>
             <a href="{{ route('workforce.positions.index') }}" class="btn">Jabatan</a>
+            <a href="{{ route('workforce.holidays.index') }}" class="btn">Hari libur</a>
             @if ($canManage)
                 <a href="{{ route('workforce.workers.create') }}" class="btn btn-main"><x-icon name="plus" /> Daftarkan pekerja</a>
             @endif

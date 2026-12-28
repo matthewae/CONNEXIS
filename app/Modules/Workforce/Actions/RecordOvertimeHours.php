@@ -46,6 +46,8 @@ final class RecordOvertimeHours
                 throw new BusinessRuleViolation('Jam lembur baru bisa diisi setelah lemburnya disetujui.');
             }
 
+            // Payslips take overtime while they hold the workers.
+            Worker::query()->whereKey($assignment->crew()->pluck('worker_id'))->orderBy('id')->lockForUpdate()->pluck('id');
             $crew = $assignment->crew()->where('status', OvertimeCandidateStatus::Accepted)->with('worker')->get();
 
             if ($crew->contains(fn (OvertimeCandidate $candidate): bool => ! array_key_exists($candidate->id, $ends))) {
@@ -61,6 +63,11 @@ final class RecordOvertimeHours
             foreach ($crew as $candidate) {
                 $end = $ends[$candidate->id];
                 $old = $candidate->describeHours();
+
+                if ($candidate->payslip_id !== null && $end !== $candidate->ended_at) {
+                    throw new BusinessRuleViolation("Lembur ini sudah masuk slip upah {$candidate->worker->name}. Bila keliru, catat selisihnya sebagai penyesuaian di periode upah berikutnya.");
+                }
+
                 $candidate->update(['ended_at' => $end, 'minutes' => $end === null ? 0 : ClockTime::minutesBetween($candidate->starts_at, $end)]);
 
                 if ($candidate->describeHours() !== $old) {
@@ -102,7 +109,6 @@ final class RecordOvertimeHours
     private function ensurePresent(OvertimeAssignment $assignment, Collection $staying): void
     {
         $workerIds = array_values($staying->map(fn (OvertimeCandidate $candidate): int => $candidate->worker_id)->all());
-        Worker::query()->whereKey($workerIds)->orderBy('id')->lockForUpdate()->pluck('id');
         $records = Attendance::query()
             ->where('project_id', $assignment->project_id)
             ->where('work_date', $assignment->work_date)

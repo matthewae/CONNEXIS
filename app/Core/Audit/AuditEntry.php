@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Lang;
  */
 final readonly class AuditEntry
 {
+    /** Fields that hold an amount of money. */
+    private const AMOUNTS = ['price', 'daily_rate', 'amount', 'repaid_amount', 'wage_total', 'cash_advance_total', 'net_total'];
+
     public function __construct(public AuditLog $log) {}
 
     public function who(): string
@@ -61,7 +64,7 @@ final readonly class AuditEntry
             is_array($value) => implode(in_array($field, ['attendance', 'overtime_hours'], true) ? '; ' : ', ', array_map(strval(...), $value)),
             is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => Carbon::parse($value)->translatedFormat('j M Y'),
             is_string($value) && preg_match('/^\d{2}:\d{2}$/', $value) === 1 => str_replace(':', '.', $value),
-            is_string($value) && preg_match('/^-?\d+\.\d+$/', $value) === 1 => in_array($field, ['price', 'daily_rate'], true) ? IndonesianNumber::rupiah($value) : IndonesianNumber::format($value),
+            is_string($value) && preg_match('/^-?\d+\.\d+$/', $value) === 1 => in_array($field, self::AMOUNTS, true) ? IndonesianNumber::rupiah($value) : IndonesianNumber::format($value),
             default => (string) $value,
         };
     }
