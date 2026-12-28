@@ -326,8 +326,8 @@ margin dicegah oleh struktur data, bukan hanya disembunyikan di templat.
 Aturan harga yang paling spesifik menang, dengan urutan tetap: proyek + barang,
 proyek + kategori, proyek + modul, perusahaan + barang, perusahaan + kategori,
 perusahaan + modul. Setiap aturan hanya mengisi satu dari `module`,
-`item_category_id`, atau `item_id`. Aturan untuk jabatan dan jenis angkutan
-ditambahkan bersama modulnya.
+`item_category_id`, atau `item_id`. Upah dan angkutan memakai aturan modulnya, karena belum ada
+kebutuhan margin yang berbeda per jabatan atau per jenis angkutan.
 
 Ketiga tabel ini hanya bisa ditambah:
 
@@ -919,35 +919,57 @@ erDiagram
     units ||--o{ transport_lines : "dasar hitung"
     transport_orders ||--o{ transport_payments : "dibayar"
 
+    transport_types {
+        string name UK
+        boolean is_active
+    }
     transport_orders {
         string number UK
         bigint project_id FK
+        bigint transport_type_id FK
+        bigint vendor_id FK "kosong untuk kendaraan sendiri"
         string origin
         string destination
-        date transported_on
+        date transported_on "rencana"
         string vehicle_number
         string responsible_name
         string purchase_order_reference "teks bebas, opsional"
-        string status
+        string status "requested, draft, pending, rejected, approved, completed, cancelled"
+        decimal estimated_total "yang disetujui"
+        date completed_on "tanggal biaya proyek"
+        decimal actual_total
     }
     transport_lines {
         string description
-        decimal planned_quantity
-        decimal actual_quantity
         bigint unit_id FK
-        decimal rate
+        decimal planned_quantity
+        decimal actual_quantity "kosong sampai diangkut"
+        decimal rate "kosong pada permintaan"
         decimal total
     }
     transport_payments {
         date paid_on
-        decimal amount
-        string method
+        decimal amount "negatif untuk uang kembali"
+        string method "transfer, cash"
+        datetime cancelled_at
+        string cancel_reason
     }
 ```
 
 Per rit, per volume, per jumlah, dan per unit semuanya adalah volume dikali tarif
 dengan satuan berbeda. Karena itu dasar hitung cukup diambil dari tabel `units`,
-dan satuan baru dapat ditambah tanpa mengubah kode.
+dan satuan baru dapat ditambah tanpa mengubah kode. Satu order boleh memuat beberapa
+muatan dengan satuan yang berbeda.
+
+- **Biaya mengikuti volume aktual.** `estimated_total` adalah nilai yang disetujui. Biaya proyek baru
+  ditulis saat `actual_quantity` diisi, dengan `transport_orders` sebagai sumbernya.
+- **Catatan volume yang salah dibatalkan, bukan ditimpa.** Biayanya dibalik di `cost_entries`, lalu
+  ordernya kembali ke `approved`. Angka lamanya tetap ada di riwayat.
+- **Sisa pembayaran selalu dihitung** dari `transport_payments` yang tidak dibatalkan, tidak disimpan
+  sebagai kolom. Uang kembali adalah baris negatif.
+- Semua perubahan pada satu order mengunci barisnya lebih dulu, jadi dua orang tidak bisa membayar
+  bagian yang sama.
+- Logistics tidak punya hubungan ke tabel Procurement. Nomor PO di order hanya teks untuk dibaca.
 
 ## 8. Indeks utama
 
@@ -963,6 +985,8 @@ dan satuan baru dapat ditambah tanpa mengubah kode.
 | `equipment_units` | (`project_id`, `status`), (`item_id`, `status`) |
 | `equipment_usages` | unik (`equipment_unit_id`, `project_id`, `used_on`), dan (`project_id`, `used_on`) |
 | `equipment_rentals` | (`project_id`, `status`), (`status`, `ends_on`) |
+| `transport_orders` | (`project_id`, `status`), (`project_id`, `completed_on`) |
+| `transport_payments` | (`transport_order_id`, `paid_on`) |
 | `documents` | (`project_id`, `status`) |
 | `approval_requests` | (`status`, `current_role_id`), (`approvable_type`, `approvable_id`) |
 | `audit_logs` | (`subject_type`, `subject_id`), (`project_id`, `created_at`) |

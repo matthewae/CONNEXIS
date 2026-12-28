@@ -54,6 +54,8 @@ class DemoSeeder extends Seeder
 
         $this->account('Teguh Santoso', 'alat@connexis.test')->syncRoles([Role::fromDefault(DefaultRole::EquipmentOfficer)]);
 
+        $this->account('Fajar Nugroho', 'logistik@connexis.test')->syncRoles([Role::fromDefault(DefaultRole::LogisticsOfficer)]);
+
         $manager = $this->account('Bagus Setiawan', 'manajer@connexis.test');
         $supervisor = $this->account('Yusuf Anwar', 'pengawas@connexis.test');
         $warehouse = $this->account('Dewi Lestari', 'gudang@connexis.test');
@@ -99,16 +101,18 @@ class DemoSeeder extends Seeder
             $this->catalog($owner, $shophouses);
         }
 
-        // Added later than the other margins, so a computer that was seeded before gets it too.
-        if (PricingRule::query()->whereNull('project_id')->where('module', 'workforce')->doesntExist()) {
-            app(SetPricingRule::class)->handle($owner, null, PricingTarget::module('workforce'), PricingMethod::Percentage, '12', today()->startOfYear());
+        // Added later than the other margins, so a computer that was seeded before gets them too.
+        foreach (['workforce' => '12', 'logistics' => '10'] as $module => $margin) {
+            if (PricingRule::query()->whereNull('project_id')->where('module', $module)->doesntExist()) {
+                app(SetPricingRule::class)->handle($owner, null, PricingTarget::module($module), PricingMethod::Percentage, $margin, today()->startOfYear());
+            }
         }
 
         if (Document::query()->doesntExist()) {
             $this->documents($shophouses, $owner, $manager, $supervisor);
         }
 
-        $this->call([MaterialDemoSeeder::class, WorkforceDemoSeeder::class, EquipmentDemoSeeder::class]);
+        $this->call([MaterialDemoSeeder::class, WorkforceDemoSeeder::class, EquipmentDemoSeeder::class, LogisticsDemoSeeder::class]);
     }
 
     /**

@@ -5,7 +5,7 @@ import { ONE, divide, format, multiply, parse, rupiah } from './decimal';
  * removing, and typing need no requests. Facts about each item come from the same JSON as the picker.
  *
  * @param {object} config
- * @param {string} config.source  id of the JSON script tag
+ * @param {string} config.source  id of the JSON script tag, or nothing for rows that people type themselves
  * @param {string} config.id      field of a row that refers to an option, for example "item_id"
  * @param {object} config.blank   fields of a new row
  */
@@ -13,7 +13,7 @@ export default ({ source, id = 'item_id', blank = {} }) => ({
     facts: {},
 
     init() {
-        for (const option of JSON.parse(document.getElementById(source).textContent)) {
+        for (const option of source ? JSON.parse(document.getElementById(source).textContent) : []) {
             this.facts[option.id] = option;
         }
 
@@ -34,7 +34,7 @@ export default ({ source, id = 'item_id', blank = {} }) => ({
 
         if (existing === -1) {
             this.lines.push({
-                key: crypto.randomUUID?.() ?? String(Math.random()),
+                key: newKey(),
                 ...blank,
                 unit_id: String(option.units?.[0]?.id ?? ''),
                 ...(option.defaults ?? {}),
@@ -43,6 +43,11 @@ export default ({ source, id = 'item_id', blank = {} }) => ({
         }
 
         this.focusOn(existing === -1 ? this.lines.length - 1 : existing);
+    },
+
+    addBlank() {
+        this.lines.push({ key: newKey(), ...blank });
+        this.focusOn(this.lines.length - 1);
     },
 
     remove(index) {
@@ -116,3 +121,5 @@ export default ({ source, id = 'item_id', blank = {} }) => ({
         return { gross, discount: gross - total, tax, grand: mode === 'exclusive' ? total + tax : total };
     },
 });
+
+const newKey = () => crypto.randomUUID?.() ?? String(Math.random());

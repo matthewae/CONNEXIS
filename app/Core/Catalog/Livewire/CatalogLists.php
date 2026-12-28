@@ -96,7 +96,7 @@ class CatalogLists extends Component
     {
         $this->authorize('catalog.manage');
         $unit = Unit::query()->findOrFail($id);
-        $this->deleteUnused($unit, 'Satuan ini masih dipakai barang.');
+        $this->deleteUnused($unit, 'Satuan ini masih dipakai barang atau catatan angkutan.');
 
         $this->toast("Satuan {$unit->symbol} dihapus.");
     }

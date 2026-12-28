@@ -15,6 +15,7 @@
         .intro { color: #556462; margin: 0 0 14pt; }
         table { width: 100%; border-collapse: collapse; }
         thead { display: table-header-group; }
+        thead tr { page-break-after: avoid; }
         th { text-align: left; font-size: 8.5pt; color: #556462; border-bottom: 1pt solid #a9b9b6; padding: 5pt 8pt 5pt 0; }
         td { border-bottom: 0.5pt solid #d3dcda; padding: 6pt 8pt 6pt 0; vertical-align: top; }
         tr { page-break-inside: avoid; }

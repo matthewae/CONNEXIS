@@ -11,7 +11,7 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | Jam kerja Internal 07.00 sampai 17.00, Eksternal 08.00 sampai 16.00, lembur sampai 18.00 | Dipakai apa adanya sebagai jam normal. Lembur dihitung setelah jam selesai |
 | Batas potongan kasbon 30%, bisa diubah dari sistem | Nilai awal pengaturan, lihat [alur bagian 9](04-alur-dan-hak-akses.md#9-pengaturan-yang-bisa-diubah-dari-sistem) |
 | Margin keuntungan bisa diubah dari sistem | Aturan margin per perusahaan, proyek, modul, kategori, atau barang |
-| Utang ke vendor tidak dicatat | Tidak ada tagihan vendor, jatuh tempo, atau pembayaran. PO dan bon hanya dipakai untuk barang, stok, dan biaya |
+| Utang ke vendor tidak dicatat | Tidak ada tagihan vendor, jatuh tempo, atau rekap utang. PO dan bon hanya dipakai untuk barang, stok, dan biaya. Pembayaran hanya dicatat pada order angkutan, karena diminta di spesifikasi |
 | Rekap biaya untuk klien menghitung semua pekerja, Internal dan Eksternal | Dijumlahkan per jabatan tanpa nama. Rekap kehadiran untuk klien hanya memuat golongan Eksternal (nomor 1), jadi jumlah harinya bisa lebih kecil |
 | Hosting memakai shared hosting Rumahweb | Lihat [arsitektur bagian 8](02-arsitektur.md#8-penyesuaian-untuk-shared-hosting-rumahweb) |
 
@@ -64,7 +64,12 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 37 | Berapa tarif internal setiap alat, dan siapa yang menetapkannya? | Diisi Administrator atau Keuangan. Selama kosong, PDF rekap alat untuk klien ditolak |
 | 38 | Upah satu minggu yang melewati pergantian bulan masuk ke rekap biaya bulan mana? | Bulan yang memuat hari terakhir minggu itu, sama seperti rekap upah |
 | 39 | Apakah selisih dihitung setelah biaya yang ditanggung perusahaan, misalnya barang hilang, tambahan upah, dan sakit yang dibayar? | Ya. Selisih adalah harga klien dikurangi seluruh biaya. Jumlah yang ditanggung perusahaan ditampilkan terpisah |
-| 40 | Berapa margin untuk tenaga kerja? | Belum diatur. Selama kosong, PDF rekap biaya untuk klien ditolak. Angka 12% di data contoh hanya contoh |
+| 40 | Berapa margin untuk tenaga kerja dan angkutan? | Belum diatur. Selama kosong, PDF rekap biaya untuk klien ditolak. Angka 12% dan 10% di data contoh hanya contoh |
+| 41 | Apakah tarif angkutan sudah termasuk pajak? | Ya, tarif adalah yang dibayar ke pelaksana. PPN dan PPh tidak dihitung terpisah |
+| 42 | Berapa kelebihan volume angkutan yang masih wajar tanpa penyetuju? | 10% dari nilai yang disetujui |
+| 43 | Siapa yang menyetujui order angkutan? | Manajer Proyek, lalu Keuangan. Tidak ada batas nilai, jadi order kecil pun melewati keduanya |
+| 44 | Apakah klien perlu melihat rute, pelaksana, dan nomor kendaraan? | Tidak. Klien melihat tanggal, jenis, muatan, volume, dan harga |
+| 45 | Angkutan yang berlangsung berhari-hari dicatat bagaimana? | Satu order per minggu atau per hari. Satu order punya satu tanggal selesai, dan seluruh biayanya masuk di tanggal itu |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
@@ -85,6 +90,10 @@ mengingatkan masa berlakunya. Jenis dokumen yang berlaku belum dikaji.
 
 **Pajak atas sewa alat.** PPN sewa dihitung seperti pembelian. Pemotongan PPh atas sewa tidak
 dihitung aplikasi, jadi perlu dipastikan ke konsultan pajak.
+
+**Pajak dan izin angkutan.** Pemotongan PPh atas jasa angkutan tidak dihitung aplikasi. Izin buang tanah
+dan puing, serta batas muatan kendaraan, juga tidak diperiksa. Suratnya bisa dilampirkan pada order.
+Ketentuan yang berlaku belum dikaji.
 
 **Lembur yang dipilih acak.** Lembur membutuhkan persetujuan pekerja. Pemilihan
 acak aman dipakai untuk membagi giliran, tetapi tidak bisa menggantikan

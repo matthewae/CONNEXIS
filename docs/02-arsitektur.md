@@ -170,7 +170,7 @@ final class LogisticsModule extends ModuleDefinition
         return [new PermissionGroup('logistics', 'Logistik',
             view: [DefaultRole::ProjectManager, DefaultRole::LogisticsOfficer],
             manage: [DefaultRole::LogisticsOfficer],
-            approve: [DefaultRole::ProjectManager],
+            approve: [DefaultRole::ProjectManager, DefaultRole::FinanceOfficer],
         )];
     }
 
@@ -305,7 +305,8 @@ hanya harga dan kolom yang bersifat rahasia.
 | Pemakaian alat per unit | Hari dipakai, menganggur, rusak, dan tanpa catatan | **Tidak tersedia** |
 | Pesanan sewa alat | Satu versi, dikirim ke vendor | |
 | Berita acara serah terima alat | Satu versi tanpa harga, ditandatangani kedua pihak | |
-| Rekap angkutan | Tarif dan pembayaran | Volume dan harga klien |
+| Order angkutan | Satu versi untuk pelaksana, dan satu lembar tanpa tarif untuk sopir | |
+| Rekap angkutan | Rute, pelaksana, tarif, biaya, dan pembayaran. Tanpa harga klien dan margin | Tanggal, jenis, muatan, volume, dan harga klien |
 | Rekap upah, rekap kasbon, rekap margin | Ada | **Tidak tersedia** |
 | Slip upah, tanda terima upah, tanda terima kasbon | Satu versi, untuk pekerja dan arsip kantor | **Tidak tersedia** |
 | Surat perintah kerja lembur | Satu versi tanpa upah, ditandatangani pekerja | |
@@ -348,6 +349,10 @@ PDF ditolak selama ada hari pakai tanpa tarif internal atau masa sewa yang biaya
 dicatat, karena harganya akan kurang tanpa ada yang menyadari. Halaman Laporan menyebutkan alat
 dan nomor sewanya.
 
+Rekap angkutan memakai pemeriksaan yang sama. PDF eksternalnya ditolak selama ada order yang sudah
+lewat tanggalnya tetapi volumenya belum dicatat. Asal dan tujuan tidak ikut ke versi eksternal,
+karena lokasi muat sering kali gudang pemasok.
+
 ### Rekap biaya proyek
 
 Rekap ini milik Core (`App\Core\Costing`), karena menjumlahkan biaya semua modul. Modul baru
@@ -361,8 +366,8 @@ barang, atau baru dicatat belakangan, modul itu menambahkan `costSource()`.
 - Saringan kategori dan nama tidak tersedia, karena upah tidak punya kategori barang dan akan hilang
   dari jumlahnya tanpa ada yang menyadari.
 - Biaya modul yang sudah dimatikan tetap dihitung.
-- PDF eksternal ditolak selama ada upah yang belum disetujui, biaya sewa yang belum dicatat, hari
-  pakai alat tanpa tarif, atau biaya tanpa harga klien. Versi internal tetap bisa dibuka dan
+- PDF eksternal ditolak selama ada upah yang belum disetujui, biaya sewa atau volume angkutan yang
+  belum dicatat, hari pakai alat tanpa tarif, atau biaya tanpa harga klien. Versi internal tetap bisa dibuka dan
   menyebutkan apa yang belum masuk.
 
 Rekap biaya folder (`FolderCosts`) hanya memuat proyek yang boleh dibuka pembacanya, dan mengatakan
@@ -370,7 +375,7 @@ bila daftarnya dibatasi. Setiap proyek punya kontrak, nomor, dan arsip sendiri, 
 tetap diterbitkan per proyek.
 
 Yang sudah ada: rekap biaya proyek, rekap biaya folder, Buku Material, rekap pemakaian material, rekap kehadiran, rekap lembur, rekap
-upah, rekap kasbon, rekap alat, dan pemakaian alat per unit. Laporan lain dibuat bersama modulnya.
+upah, rekap kasbon, rekap alat, pemakaian alat per unit, dan rekap angkutan. Laporan lain dibuat bersama modulnya.
 
 Batas satu PDF adalah 750 baris, dan Excel 10.000 baris. Rekap kehadiran 720 baris memerlukan
 sekitar 5 detik dan tambahan memori 135 MB di server pengembangan. Slip untuk 200 pekerja sekaligus
@@ -394,7 +399,8 @@ atau mengirim event yang didengar lapisan di atasnya.
 | Upah yang disetujui dibatalkan sebelum dibayar | Workforce memanggil `reverse()` | Biaya dan potongan kasbon dibalik |
 | Pemakaian alat milik sendiri dicatat | Equipment memanggil `CostRecorder` | Biaya tercatat pada hari itu. Perubahan membalik yang lama |
 | Biaya sewa dicatat | Equipment memanggil `CostRecorder` | Biaya tercatat pada hari terakhir periodenya |
-| Angkutan selesai | Logistics memanggil `CostRecorder` | Biaya angkutan tercatat |
+| Volume angkutan dicatat | Logistics memanggil `CostRecorder` per muatan | Biaya tercatat pada hari selesainya, menurut volume aktual |
+| Catatan volume dibatalkan | Logistics memanggil `reverse()` | Biaya dan harga kliennya dibalik di tanggal yang sama |
 
 Perubahan stok dan uang diproses **langsung di transaksi database yang sama**,
 sehingga semuanya berhasil atau semuanya batal. Notifikasi dan email diproses

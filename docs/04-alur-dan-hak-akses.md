@@ -71,8 +71,12 @@ Folder proyek diatur oleh peran tingkat perusahaan yang boleh mengelola proyek. 
 melihat folder yang berisi proyeknya, dan jumlah di folder itu hanya menghitung proyek yang boleh
 ia buka.
 
-Pengawas Lapangan tidak bisa mengekspor laporan. Satu pengecualian: ia boleh mencetak surat
-perintah kerja lembur, karena ia yang mengumpulkan tanda tangan, dan surat itu tidak memuat upah.
+Pengawas Lapangan tidak bisa mengekspor laporan. Pengecualiannya dua lembar yang tidak memuat uang: surat
+perintah kerja lembur, karena ia yang mengumpulkan tanda tangan, dan order angkutan untuk sopir.
+
+Tarif dan pembayaran angkutan punya izin sendiri, *Tarif dan pembayaran angkutan*. Dengan izin itu
+Petugas Logistik mengurus tarif angkutan tanpa bisa melihat harga material, upah, atau margin. Yang
+memilikinya secara bawaan: Administrator Perusahaan, Manajer Proyek, Keuangan, dan Petugas Logistik.
 
 Peran tanpa izin harga internal tetap bisa bekerja dengan dokumen terkait, tetapi
 kolom harga tidak dikirim ke layarnya. Contohnya, Petugas Gudang melihat barang dan
@@ -452,12 +456,13 @@ flowchart TD
 Rekap upah, rekap kasbon, dan rekap biaya folder hanya punya versi internal, jadi alur eksternal di
 atas tidak berlaku untuk ketiganya.
 
-**Rekap biaya proyek** menggabungkan material, tenaga kerja, dan alat dalam satu PDF. Sebelum versi
+**Rekap biaya proyek** menggabungkan material, tenaga kerja, alat, dan angkutan dalam satu PDF. Sebelum versi
 eksternalnya bisa dibuat:
 
 1. Upah semua minggu yang berakhir di periode itu sudah disetujui.
 2. Biaya sewa alat sudah dicatat, dan alat yang dipakai punya tarif internal.
-3. Semua biaya yang ditagihkan punya harga klien.
+3. Volume semua angkutan yang tanggalnya sudah lewat sudah dicatat.
+4. Semua biaya yang ditagihkan punya harga klien.
 
 Bila ada yang belum, halaman Laporan menyebutkan apa yang kurang dan di halaman mana
 menyelesaikannya. Rekap satu folder dibuka dari daftar proyek, tombol **Rekap biaya** di dalam folder.
@@ -477,10 +482,41 @@ tanggal itu.
 
 ## 8. Logistik
 
-Order dibuat, disetujui, dijalankan, lalu volume aktual dicatat dan diselesaikan.
-Biaya tercatat saat order selesai berdasarkan volume aktual. Pembayaran boleh
-bertahap. Bila angkutan membawa barang dari sebuah PO, nomor PO dapat dicantumkan
-sebagai rujukan tanpa membuat kedua modul saling bergantung.
+```mermaid
+flowchart TD
+    A["Pengawas meminta angkutan, tanpa tarif"] --> B["Petugas Logistik mengisi pelaksana dan tarif"]
+    B --> C{"Manajer Proyek, lalu Keuangan"}
+    C -->|"ditolak"| B
+    C -->|"disetujui"| D["Order dicetak dan diangkut"]
+    C -->|"disetujui"| E["Uang muka, bila ada"]
+    D --> F["Pengawas mencatat volume aktual"]
+    F --> G["Biaya internal dan harga klien"]
+    F --> H["Sisa dibayar bertahap sampai lunas"]
+    E --> H
+```
+
+Petugas Logistik juga bisa membuat order sendiri tanpa permintaan. Permintaan yang masuk langsung
+diberitahukan kepadanya.
+
+**Muatan dan tarif.** Setiap muatan punya volume, satuan, dan tarif per satuan: rit, m³, ton, atau
+satuan lain di Katalog. Tarif diisi menurut yang dibayar ke pelaksana. Untuk kendaraan sendiri, isinya
+biaya solar dan sopir. Bila angkutan membawa barang dari sebuah PO, nomor PO dapat dicantumkan
+sebagai rujukan.
+
+**Volume aktual.** Yang disetujui adalah perkiraan. Setelah diangkut, volume dicatat dari surat jalan
+dan biaya proyek mengikuti volume itu, pada tanggal selesainya.
+
+- Bila biayanya melebihi yang disetujui, alasannya wajib ditulis.
+- Bila melebihinya lebih dari 10%, hanya penyetuju angkutan yang bisa mencatatnya. Batas ini ada di Pengaturan.
+- Order yang tanggalnya sudah lewat tanpa catatan volume ditandai di daftar, dan menahan PDF untuk klien.
+- Volume yang salah dibatalkan oleh penyetuju dengan alasan, lalu dicatat ulang.
+
+**Pembayaran.** Uang muka bisa dicatat setelah order disetujui, paling banyak sebesar nilai yang
+disetujui. Setelah volume dicatat, sisanya dihitung dari biaya aktual dan boleh dibayar beberapa kali.
+Bila sudah telanjur lebih, uang yang kembali dicatat sebagai baris sendiri. Order yang sudah dibayar
+baru bisa dibatalkan setelah uangnya tercatat kembali. Catatan pembayaran yang salah hanya bisa
+dibatalkan oleh penyetuju, dan tetap terlihat. Ini catatan per order, bukan buku utang vendor: tidak
+ada jatuh tempo atau rekap utang.
 
 ## 9. Pengaturan yang bisa diubah dari sistem
 
@@ -519,6 +555,8 @@ Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
 | Pengingat sebelum masa sewa berakhir | 3 hari | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Penyetuju sewa alat | Manajer Proyek, lalu Petugas Keuangan | Perusahaan | Admin |
 | Tarif internal alat | Diisi admin di menu Daftar alat | Perusahaan atau proyek | Admin, Petugas Keuangan |
+| Batas kelebihan volume angkutan | 10% di atas nilai yang disetujui | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Penyetuju order angkutan | Manajer Proyek, lalu Petugas Keuangan | Perusahaan | Admin |
 | Batas beli tunai sekali belanja | Rp5.000.000. Isi 0 untuk melarang | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Bon wajib sebelum barang masuk stok | Ya | Perusahaan | Admin |
 | Format nomor dokumen | `{URUT}/{JENIS}/{PROYEK}/{BULAN}/{TAHUN}`, misalnya 001/DOK/RUKO-TS/XII/2026 | Perusahaan | Admin |

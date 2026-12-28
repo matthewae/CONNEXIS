@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Lang;
 final readonly class AuditEntry
 {
     /** Fields that hold an amount of money. */
-    private const AMOUNTS = ['price', 'daily_rate', 'amount', 'repaid_amount', 'wage_total', 'cash_advance_total', 'net_total'];
+    private const AMOUNTS = ['price', 'daily_rate', 'amount', 'repaid_amount', 'wage_total', 'cash_advance_total', 'net_total', 'estimated_total', 'actual_total'];
 
     public function __construct(public AuditLog $log) {}
 
@@ -61,7 +61,7 @@ final readonly class AuditEntry
         return match (true) {
             $value === null, $value === '', $value === [] => __('audit.empty'),
             is_bool($value) => $value ? __('audit.yes') : __('audit.no'),
-            is_array($value) => implode(in_array($field, ['attendance', 'overtime_hours'], true) ? '; ' : ', ', array_map(strval(...), $value)),
+            is_array($value) => implode(in_array($field, ['attendance', 'overtime_hours', 'loads'], true) ? '; ' : ', ', array_map(strval(...), $value)),
             is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => Carbon::parse($value)->translatedFormat('j M Y'),
             is_string($value) && preg_match('/^\d{2}:\d{2}$/', $value) === 1 => str_replace(':', '.', $value),
             is_string($value) && preg_match('/^-?\d+\.\d+$/', $value) === 1 => in_array($field, self::AMOUNTS, true) ? IndonesianNumber::rupiah($value) : IndonesianNumber::format($value),

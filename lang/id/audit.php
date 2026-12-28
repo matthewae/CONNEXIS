@@ -50,6 +50,8 @@ return [
         'equipment_rate' => 'tarif internal alat',
         'equipment_usage' => 'pemakaian alat',
         'equipment_rental' => 'sewa alat',
+        'transport_type' => 'jenis angkutan',
+        'transport_order' => 'order angkutan',
     ],
 
     'actions' => [
@@ -100,6 +102,9 @@ return [
         'adjusted' => 'Menyesuaikan :subject',
         'extended' => 'Memperpanjang :subject',
         'charge_voided' => 'Membatalkan biaya :subject',
+        'completed' => 'Mencatat volume :subject',
+        'reopened' => 'Membatalkan catatan volume :subject',
+        'refunded' => 'Mencatat uang kembali dari :subject',
     ],
 
     'fields' => [
@@ -215,6 +220,18 @@ return [
         'rate_basis' => 'Dihitung',
         'usage' => 'Pemakaian',
         'mobilization_cost' => 'Biaya mobilisasi',
+        'transport_type_id' => 'Jenis angkutan',
+        'origin' => 'Dari',
+        'destination' => 'Ke',
+        'transported_on' => 'Tanggal angkut',
+        'vehicle_number' => 'Nomor kendaraan',
+        'responsible_name' => 'Penanggung jawab',
+        'purchase_order_reference' => 'Nomor PO',
+        'loads' => 'Muatan',
+        'estimated_total' => 'Perkiraan biaya',
+        'completed_on' => 'Selesai diangkut',
+        'actual_total' => 'Biaya aktual',
+        'payment_method' => 'Cara bayar',
     ],
 
     'yes' => 'Ya',
