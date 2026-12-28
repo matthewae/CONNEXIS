@@ -20,6 +20,10 @@ use App\Modules\Workforce\Models\CashAdvance;
 use App\Modules\Workforce\Models\OvertimeAssignment;
 use App\Modules\Workforce\Models\PayrollPeriod;
 use App\Modules\Workforce\Models\Worker;
+use App\Modules\Workforce\Reports\AttendanceReport;
+use App\Modules\Workforce\Reports\CashAdvanceReport;
+use App\Modules\Workforce\Reports\OvertimeReport;
+use App\Modules\Workforce\Reports\PayrollReport;
 
 final class WorkforceModule extends ModuleDefinition
 {
@@ -112,6 +116,11 @@ final class WorkforceModule extends ModuleDefinition
             new ApprovalType(CashAdvance::APPROVAL_TYPE, 'Kasbon', WorkerAccess::APPROVE_WAGES, [DefaultRole::ProjectManager]),
             new ApprovalType(PayrollPeriod::APPROVAL_TYPE, 'Upah mingguan', WorkerAccess::APPROVE_WAGES, [DefaultRole::ProjectManager, DefaultRole::FinanceOfficer]),
         ];
+    }
+
+    public function reports(): array
+    {
+        return [AttendanceReport::class, OvertimeReport::class, PayrollReport::class, CashAdvanceReport::class];
     }
 
     public function settings(): array

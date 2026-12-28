@@ -56,8 +56,8 @@ class ReportIndex extends Component
         $reports = $catalog->for(auth()->user(), $this->project);
         abort_if($reports === [], 404);
 
-        $filter = ReportFilter::fromQuery($request->query());
         $this->report = $request->string('laporan')->toString();
+        $filter = isset($reports[$this->report]) ? $reports[$this->report]->filter($request->query()) : ReportFilter::fromQuery($request->query());
         $this->from = $filter?->from->toDateString() ?? today()->startOfMonth()->toDateString();
         $this->until = $filter?->until->toDateString() ?? today()->toDateString();
         $this->category = (string) $filter?->categoryId;
@@ -74,8 +74,9 @@ class ReportIndex extends Component
 
     public function prepare(ReportCatalog $catalog): void
     {
+        $reports = $catalog->for(auth()->user(), $this->project);
         $this->validate([
-            'report' => ['required', 'in:'.implode(',', array_keys($catalog->for(auth()->user(), $this->project)))],
+            'report' => ['required', 'in:'.implode(',', array_keys($reports))],
             'from' => ['required', 'date_format:Y-m-d'],
             'until' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
             'category' => ['nullable', 'integer'],
@@ -84,14 +85,11 @@ class ReportIndex extends Component
             'report.required' => 'Pilih laporannya dulu.',
             'until.after_or_equal' => 'Tanggal akhir tidak bisa sebelum tanggal awal.',
             'date_format' => 'Tulis tanggal sebagai hari/bulan/tahun, misalnya 04/01/2027.',
-        ], ['report' => 'laporan', 'from' => 'tanggal awal', 'until' => 'tanggal akhir', 'search' => 'nama atau kode barang']);
+        ], ['report' => 'laporan', 'from' => 'tanggal awal', 'until' => 'tanggal akhir', 'search' => 'nama atau kode']);
 
-        $this->open([
-            'laporan' => $this->report,
-            'dari' => $this->from,
-            'sampai' => $this->until,
-            ...array_filter(['kategori' => $this->category, 'barang' => trim($this->search)], fn (string $value): bool => $value !== ''),
-        ]);
+        $filter = $reports[$this->report]->filter(['dari' => $this->from, 'sampai' => $this->until, 'kategori' => $this->category, 'cari' => $this->search]);
+
+        $this->open(['laporan' => $this->report, ...$filter?->toQuery() ?? []]);
     }
 
     public function issue(IssueReport $issue): void
@@ -134,6 +132,7 @@ class ReportIndex extends Component
 
         return view('reports.index', [
             'reports' => $reports,
+            'byCategory' => array_keys(array_filter($reports, fn (Report $option): bool => $option->hasCategories())),
             'categories' => ItemCategory::query()->orderBy('name')->get(['id', 'name']),
             'current' => $report,
             'filter' => $filter,
@@ -177,7 +176,7 @@ class ReportIndex extends Component
     {
         $report = app(ReportCatalog::class)->for(auth()->user(), $this->project)[$this->prepared] ?? null;
 
-        return [$report, $report === null ? null : ReportFilter::fromQuery($this->query)];
+        return [$report, $report?->filter($this->query)];
     }
 
     /**

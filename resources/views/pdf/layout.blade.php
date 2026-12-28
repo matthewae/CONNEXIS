@@ -24,14 +24,24 @@
         .good { color: #0f5a33; }
         h2 { font-size: 11pt; margin: 16pt 0 3pt; }
         p { margin: 0 0 8pt; }
-        .number { text-align: right; white-space: nowrap; }
+        .number { text-align: right; }
+        td.number { white-space: nowrap; }
         th:last-child, td:last-child { padding-right: 0; }
         .mark { color: #b3261e; font-weight: bold; margin: 0 0 6pt; }
         .before td { color: #556462; }
+        .sum { page-break-before: avoid; }
         .sum td { border-top: 1pt solid #0e3a39; border-bottom: 0; font-weight: bold; }
         .dense th, .dense td { padding-top: 4pt; padding-bottom: 4pt; font-size: 8.5pt; }
         .nowrap { white-space: nowrap; }
         .fixed { table-layout: fixed; }
+        .days th, .days td { padding-left: 1pt; padding-right: 1pt; }
+        .center { text-align: center; }
+        .off { background: #edf1f0; }
+        .own { page-break-after: avoid; }
+        .own td { border-bottom: 0; font-weight: bold; padding-top: 6pt; }
+        .own .label { font-weight: normal; }
+        .detail td { padding-top: 0; padding-bottom: 4pt; border-bottom: 0; }
+        .detail td:first-child { padding-left: 12pt; }
         .item { margin-top: 14pt; page-break-after: avoid; }
         .label { color: #556462; font-size: 8.5pt; }
         .facts { margin-bottom: 14pt; }
@@ -39,12 +49,14 @@
         .totals { width: 52%; margin-left: 48%; margin-top: 6pt; page-break-inside: avoid; }
         .totals td { border: 0; padding: 3pt 0; }
         .totals .grand td { border-top: 1pt solid #0e3a39; font-size: 11pt; font-weight: bold; padding-top: 5pt; }
+        .signing td { height: 23pt; }
         .signatures { margin-top: 28pt; page-break-inside: avoid; }
         .signatures td { border: 0; }
         .signatures .space { height: 46pt; }
     </style>
 </head>
 <body>
+    @section('masthead')
     <table class="masthead">
         <tr>
             <td class="brand">
@@ -59,6 +71,7 @@
             <td class="meta">Dibuat {{ now()->translatedFormat('j F Y, H.i') }}</td>
         </tr>
     </table>
+    @show
 
     @yield('content')
 </body>

@@ -105,6 +105,7 @@ class PayslipShow extends Component
             'adjustments' => $this->period->adjustments()->whereBelongsTo($this->worker)->orderBy('id')->get(),
             'kinds' => AdjustmentKind::cases(),
             'canChange' => $canChange,
+            'canPrint' => $payslip !== null && $this->period->status === PayrollStatus::Approved && $access->holds($user, WorkerAccess::EXPORT_WAGES, $this->project),
             'canUndoPayment' => $payslip?->paid_on !== null && $this->period->status === PayrollStatus::Approved && $access->canPay($user, $this->project),
             'canOpenWorkers' => $access->holds($user, WorkerAccess::VIEW, $this->project),
             'canOpenAdvance' => fn (int $projectId): bool => $projectId === $this->project->id,

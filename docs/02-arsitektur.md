@@ -207,7 +207,7 @@ final class LogisticsModule extends ModuleDefinition
   |---|---|
   | `settings()` | Aturan yang bisa diubah dari halaman Pengaturan |
   | `approvalTypes()` | Dokumen yang perlu disetujui, dengan peran awalnya |
-  | `reports()` | Laporan proyek yang bisa dicetak dalam dua versi |
+  | `reports()` | Laporan proyek yang bisa dicetak, dalam dua versi atau internal saja |
   | `companyNavigation()` | Menu untuk halaman yang tidak terikat satu proyek |
   | `morphMap()` | Nama singkat model di database, supaya kelas bisa dipindah |
   | `listeners()` | Reaksi terhadap event dari Core atau modul yang dibutuhkannya |
@@ -297,11 +297,13 @@ hanya harga dan kolom yang bersifat rahasia.
 | Rekap biaya proyek | Biaya, harga klien, selisih | Harga klien |
 | Buku Material | Volume, vendor, nilai stok | Volume saja |
 | Rekap pemakaian material | Biaya, harga klien, selisih, susut | Volume dan harga klien |
-| Rekap kehadiran | Hari kerja, tarif, upah | Hari kerja dan jabatan |
-| Rekap lembur | Jam aktual dan upah lembur | Jam aktual |
+| Rekap kehadiran | Semua pekerja: hari kerja, izin, sakit, alpa, tarif, upah | Golongan Eksternal: hari kerja dan jabatan |
+| Rekap lembur | Semua pekerja: jam aktual, pekerjaan, nomor surat, upah lembur | Golongan Eksternal: jam aktual dan jabatan |
 | Rekap alat | Kepemilikan, tarif internal, sewa | Pemakaian dan harga klien |
 | Rekap angkutan | Tarif dan pembayaran | Volume dan harga klien |
-| Slip upah, kasbon, rekap margin | Ada | **Tidak tersedia** |
+| Rekap upah, rekap kasbon, rekap margin | Ada | **Tidak tersedia** |
+| Slip upah, tanda terima upah, tanda terima kasbon | Satu versi, untuk pekerja dan arsip kantor | **Tidak tersedia** |
+| Surat perintah kerja lembur | Satu versi tanpa upah, ditandatangani pekerja | |
 | Permintaan barang | Ada | Tidak tersedia |
 | Purchase order | Satu versi, dikirim ke vendor | |
 
@@ -324,8 +326,24 @@ margin.
 Excel hanya tersedia untuk versi internal, karena isinya mudah diubah setelah
 dikirim.
 
-Yang sudah ada: Buku Material dan rekap pemakaian material. Laporan lain dibuat bersama
-modulnya.
+Laporan yang tidak punya versi eksternal memakai kelas dasar `InternalReport`. Versi
+eksternalnya tidak bisa diminta lewat alamat mana pun, oleh peran apa pun.
+
+Teks bebas yang diketik untuk rekan kerja, misalnya keterangan absensi dan pekerjaan lembur,
+tidak ikut ke versi eksternal. Alasan tidak hadir juga tidak, karena menyangkut kesehatan.
+
+Upah di rekap kehadiran dan rekap lembur dihitung kelas yang sama dengan slip upah
+(`WageBases` dan `PayslipLineSet`), jadi rumus dan pembulatannya sama. Rekap itu memakai tarif
+yang tercatat saat laporan dibuat, termasuk untuk minggu yang upahnya belum diajukan. Bila tarif
+diubah dengan tanggal mundur setelah upah disetujui, slipnya tetap dan rekap kehadirannya
+berubah. Angka yang sah untuk pembayaran ada di rekap upah, yang membaca slip yang disetujui.
+
+Yang sudah ada: Buku Material, rekap pemakaian material, rekap kehadiran, rekap lembur, rekap
+upah, dan rekap kasbon. Laporan lain dibuat bersama modulnya.
+
+Batas satu PDF adalah 750 baris, dan Excel 10.000 baris. Rekap kehadiran 720 baris memerlukan
+sekitar 5 detik dan tambahan memori 135 MB di server pengembangan. Slip untuk 200 pekerja sekaligus
+menjadi 100 halaman, dengan waktu dan memori yang hampir sama.
 
 ## 10. Titik integrasi
 

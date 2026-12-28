@@ -181,6 +181,7 @@ class OvertimeShow extends Component
             'joinable' => $canChange && ! $this->overtime->isDrawn() ? $this->joinable($options, $crew) : collect(),
             'others' => OvertimeAssignment::query()->whereBelongsTo($this->project)->where('work_date', $this->overtime->work_date)->whereKeyNot($this->overtime->id)->orderBy('id')->get(),
             'canChange' => $canChange,
+            'canPrint' => $status->takesHours() && $user->canAny([WorkerAccess::EXPORT_OVERTIME, WorkerAccess::MANAGE_OVERTIME], $this->project),
             'canCancel' => $canManage && ($status->isEditable() || $status === OvertimeStatus::Approved),
             'canRecordHours' => $canManage && $status->takesHours(),
             'isRecordingHours' => $canManage && ($status === OvertimeStatus::Approved || ($status === OvertimeStatus::Completed && $this->editing_hours)),

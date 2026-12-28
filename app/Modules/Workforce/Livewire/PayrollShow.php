@@ -108,6 +108,7 @@ class PayrollShow extends Component
             'checks' => $status->isEditable() ? $checks->for($this->period, $calculator->rules($this->period)) : null,
             'isOver' => ! $this->period->ends_on->isAfter(today()),
             'canChange' => $canChange,
+            'canPrint' => $status === PayrollStatus::Approved && $access->holds($user, WorkerAccess::EXPORT_WAGES, $this->project),
             'unpaid' => $unpaid,
             'canPay' => $unpaid !== null && $unpaid->payslips->isNotEmpty() && $access->canPay($user, $this->project),
             'canCancel' => match ($status) {

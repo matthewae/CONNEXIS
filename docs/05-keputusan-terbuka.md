@@ -51,6 +51,8 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 25 | Berapa hari riwayat lembur yang dihitung dalam undian? | 14 hari, dari semua proyek |
 | 26 | Apakah upah yang dibayar tunai dibulatkan, misalnya ke Rp500 atau Rp1.000? | Tidak. Slip menampilkan rupiah apa adanya |
 | 27 | Pekerja yang bekerja di dua proyek dalam satu minggu menerima satu atau dua slip? | Dua, satu per proyek, karena penyetuju dan biayanya berbeda |
+| 28 | Apakah rekap lembur untuk klien menyebutkan pekerjaannya, misalnya "pengecoran kolom lantai 2"? | Tidak. Klien melihat nama, jabatan, tanggal, dan jam. Pekerjaannya diketik bebas untuk rekan kerja, jadi bisa memuat catatan internal |
+| 29 | Apakah klien perlu tahu alasan pekerja tidak hadir? | Tidak. Hari itu kosong di versi eksternal. Izin, sakit, dan alpa hanya ada di versi internal |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 

@@ -115,9 +115,7 @@ class WageRulesTest extends TestCase
         $set = new PayslipLineSet;
 
         foreach (range(1, 2) as $day) {
-            foreach ($rules->overtime('150000.00', 60, false) as $part) {
-                $set->addHours(PayslipLineKind::Overtime, $part, 7);
-            }
+            $set->addOvertime($rules, 60, '150000.00', false, 7);
         }
 
         foreach (range(1, 6) as $day) {

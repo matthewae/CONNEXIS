@@ -15,6 +15,9 @@
     <x-page-head :title="'Lembur '.$overtime->work_date->translatedFormat('l, j F Y')" :back="route('workforce.overtime.index', $project)" back-label="Lembur">
         <x-slot:intro>{{ $overtime->purpose }}</x-slot:intro>
         <x-slot:actions>
+            @if ($canPrint)
+                <a href="{{ route('workforce.overtime.pdf', [$project, $overtime]) }}" target="_blank" rel="noopener" class="btn"><x-icon name="print" /> Cetak surat lembur</a>
+            @endif
             @if ($canChange)
                 <button type="button" class="btn" x-on:click="$dispatch('open-dialog', { name: 'plan' })">Ubah rencana</button>
                 <button type="button" class="btn btn-main" wire:click="submitForApproval" wire:loading.attr="disabled" wire:target="submitForApproval" @disabled($unasked > 0 || $crew->isEmpty())>Ajukan persetujuan</button>

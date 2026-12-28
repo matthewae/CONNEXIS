@@ -1,13 +1,21 @@
 @php
     use App\Modules\Workforce\ClockTime;
     use App\Modules\Workforce\OvertimeStatus;
+    use App\Modules\Workforce\Reports\OvertimeReport;
 @endphp
 
 <div>
     <x-page-head title="Lembur">
         <x-slot:intro>Orang yang bekerja setelah jam kerjanya selesai. Yang dibayar hanya jam yang benar-benar dikerjakan.</x-slot:intro>
-        @if ($canManage)
-            <x-slot:actions><a href="{{ route('workforce.overtime.create', $project) }}" class="btn btn-main"><x-icon name="plus" /> Atur lembur</a></x-slot:actions>
+        @if ($canPrint || $canManage)
+            <x-slot:actions>
+                @if ($canPrint)
+                    <a href="{{ route('projects.reports.index', [$project, 'laporan' => OvertimeReport::KEY]) }}" class="btn"><x-icon name="print" /> Cetak atau Excel</a>
+                @endif
+                @if ($canManage)
+                    <a href="{{ route('workforce.overtime.create', $project) }}" class="btn btn-main"><x-icon name="plus" /> Atur lembur</a>
+                @endif
+            </x-slot:actions>
         @endif
     </x-page-head>
 

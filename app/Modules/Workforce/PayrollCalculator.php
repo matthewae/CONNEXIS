@@ -2,12 +2,10 @@
 
 namespace App\Modules\Workforce;
 
-use App\Core\Settings\Settings;
 use App\Core\Support\IndonesianNumber;
 use App\Modules\Workforce\Models\Attendance;
 use App\Modules\Workforce\Models\CashAdvance;
 use App\Modules\Workforce\Models\CashAdvanceRepayment;
-use App\Modules\Workforce\Models\Holiday;
 use App\Modules\Workforce\Models\OvertimeCandidate;
 use App\Modules\Workforce\Models\PayrollAdjustment;
 use App\Modules\Workforce\Models\PayrollPeriod;
@@ -17,7 +15,7 @@ use App\Modules\Workforce\Models\Position;
 use App\Modules\Workforce\Models\Worker;
 use App\Modules\Workforce\Queries\CashAdvances;
 use App\Modules\Workforce\Queries\UnpaidWork;
-use App\Modules\Workforce\Queries\WorkerRates;
+use App\Modules\Workforce\Queries\WageBases;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -31,15 +29,14 @@ final class PayrollCalculator
     private const LATE = ' (periode sebelumnya)';
 
     public function __construct(
-        private readonly Settings $settings,
         private readonly UnpaidWork $work,
-        private readonly WorkerRates $rates,
+        private readonly WageBases $bases,
         private readonly CashAdvances $advances,
     ) {}
 
     public function rules(PayrollPeriod $period): WageRules
     {
-        return WageRules::on($this->settings, $period->loadMissing('project')->project, $period->ends_on);
+        return $this->bases->rules($period->loadMissing('project')->project, $period->ends_on);
     }
 
     public function calculate(PayrollPeriod $period): PayrollSheet
@@ -60,13 +57,10 @@ final class PayrollCalculator
             ->unique(fn (Carbon $date): string => $date->toDateString());
         $context = new PayrollContext(
             period: $period,
-            rules: $rules,
-            rates: $dates->mapWithKeys(fn (Carbon $date): array => [$date->toDateString() => $this->rates->on($date, $workerIds, $period->project)])->all(),
-            daysOff: $this->daysOff($rules, $dates->all()),
+            basis: $this->bases->of($period->project, $period->ends_on, $dates->all(), $workerIds),
             overtimePositions: $this->positionsOn($period, $overtime),
         );
-        // Nobody misses work on a day on which nobody works, so leave on such a day is not paid.
-        $attendances = $attendances->filter(fn (Attendance $attendance): bool => $attendance->status->isAtWork() || ! $context->isDayOff($attendance->work_date));
+        $attendances = $attendances->filter(fn (Attendance $attendance): bool => $rules->paysFor($attendance->status, $context->basis->isDayOff($attendance->work_date)));
         $advances = $this->advances->open($workerIds, $period->pay_on);
         $positions = Position::query()->get()->keyBy('id');
         $payslips = new Collection;
@@ -103,23 +97,24 @@ final class PayrollCalculator
      */
     private function payslip(PayrollContext $context, Worker $worker, Collection $attendances, Collection $overtime, Collection $adjustments, Collection $advances): array
     {
-        $rules = $context->rules;
+        $basis = $context->basis;
+        $rules = $basis->rules;
         $set = new PayslipLineSet;
         $withoutRate = [];
 
         foreach ($attendances as $attendance) {
-            $rate = $context->rateOf($worker, $attendance->work_date);
+            $rate = $basis->rateOf($worker->id, $attendance->work_date);
 
             if ($rate === null) {
                 $withoutRate[$attendance->work_date->toDateString()] = $attendance->work_date;
             } else {
-                $this->addDay($context, $set, $attendance, $rate);
+                $set->addDay($rules, $attendance->status, $attendance->day_fraction, $rate, $basis->isDayOff($attendance->work_date), $attendance->position_id, $this->suffix($context, $attendance->work_date));
             }
         }
 
         foreach ($overtime as $candidate) {
             $date = $candidate->assignment->work_date;
-            $rate = $context->rateOf($worker, $date);
+            $rate = $basis->rateOf($worker->id, $date);
 
             if ($rate === null) {
                 $withoutRate[$date->toDateString()] = $date;
@@ -127,9 +122,7 @@ final class PayrollCalculator
                 continue;
             }
 
-            foreach ($rules->overtime($rate, (int) $candidate->minutes, $context->isDayOff($date)) as $part) {
-                $set->addHours(PayslipLineKind::Overtime, $part, $context->positionOf($candidate) ?? $worker->position_id, $this->suffix($context, $date));
-            }
+            $set->addOvertime($rules, (int) $candidate->minutes, $rate, $basis->isDayOff($date), $context->positionOf($candidate) ?? $worker->position_id, $this->suffix($context, $date));
         }
 
         foreach ($adjustments as $adjustment) {
@@ -175,19 +168,6 @@ final class PayrollCalculator
         }];
     }
 
-    private function addDay(PayrollContext $context, PayslipLineSet $set, Attendance $attendance, string $rate): void
-    {
-        $suffix = $this->suffix($context, $attendance->work_date);
-
-        if (! $attendance->status->isAtWork()) {
-            $set->add(PayslipLineKind::Leave, $attendance->status->label().' tetap dibayar', '1', $rate, positionId: $attendance->position_id);
-        } elseif ($context->rules->paysHolidayRates && $context->isDayOff($attendance->work_date)) {
-            $set->addHours(PayslipLineKind::Holiday, $context->rules->holidayWork($rate, $attendance->day_fraction), $attendance->position_id, $suffix);
-        } else {
-            $set->add(PayslipLineKind::Attendance, "Kehadiran{$suffix}", $attendance->day_fraction, $rate, positionId: $attendance->position_id);
-        }
-    }
-
     /**
      * The oldest advances are repaid first.
      *
@@ -212,20 +192,6 @@ final class PayrollCalculator
         }
 
         return $repayments;
-    }
-
-    /**
-     * Rest days and public holidays among these dates.
-     *
-     * @param  array<int, Carbon>  $dates
-     * @return array<string, true>
-     */
-    private function daysOff(WageRules $rules, array $dates): array
-    {
-        $holidays = Holiday::query()->whereIn('holiday_on', $dates)->get()->map(fn (Holiday $holiday): string => $holiday->holiday_on->toDateString())->all();
-        $daysOff = array_filter($dates, fn (Carbon $date): bool => $rules->isRestDay($date) || in_array($date->toDateString(), $holidays, true));
-
-        return array_fill_keys(array_map(fn (Carbon $date): string => $date->toDateString(), $daysOff), true);
     }
 
     /**

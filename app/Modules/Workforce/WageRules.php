@@ -78,6 +78,15 @@ final readonly class WageRules
     }
 
     /**
+     * Whether a recorded day earns anything. Nobody misses work on a day on which nobody works, so leave
+     * on such a day is not paid.
+     */
+    public function paysFor(AttendanceStatus $status, bool $isDayOff): bool
+    {
+        return $status->isAtWork() || (! $isDayOff && in_array($status, $this->paidLeave->statuses(), true));
+    }
+
+    /**
      * The hourly wage of someone who is paid by the day: the daily rate times the working days of a
      * month, divided by its hours.
      */

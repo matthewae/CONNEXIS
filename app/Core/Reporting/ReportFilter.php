@@ -33,7 +33,7 @@ final readonly class ReportFilter
             return null;
         }
 
-        return new self($from, $until, (int) ($values['kategori'] ?? '') ?: null, mb_substr($values['barang'] ?? '', 0, 100));
+        return new self($from, $until, (int) ($values['kategori'] ?? '') ?: null, mb_substr($values['cari'] ?? '', 0, 100));
     }
 
     /**
@@ -47,7 +47,7 @@ final readonly class ReportFilter
             'dari' => $this->from->toDateString(),
             'sampai' => $this->until->toDateString(),
             'kategori' => (string) $this->categoryId,
-            'barang' => $this->search,
+            'cari' => $this->search,
         ], fn (string $value): bool => $value !== '');
     }
 
@@ -86,11 +86,26 @@ final readonly class ReportFilter
                     $items->where('item_category_id', $this->categoryId);
                 }
 
-                foreach ($this->words() as $word) {
-                    $like = '%'.addcslashes($word, '%_\\').'%';
-                    $items->where(fn (Builder $either) => $either->whereLike('name', $like)->orWhereLike('code', $like));
-                }
+                $this->matching($items);
             });
+        }
+
+        return $query;
+    }
+
+    /**
+     * Keep only the rows whose name or code holds every word of the search.
+     *
+     * @template TQuery of Builder|EloquentBuilder<*>
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    public function matching(Builder|EloquentBuilder $query, string $name = 'name', string $code = 'code'): Builder|EloquentBuilder
+    {
+        foreach ($this->words() as $word) {
+            $like = '%'.addcslashes($word, '%_\\').'%';
+            $query->where(fn (Builder|EloquentBuilder $either) => $either->whereLike($name, $like)->orWhereLike($code, $like));
         }
 
         return $query;

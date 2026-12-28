@@ -9,13 +9,16 @@
 <div>
     <x-page-head :title="'Kasbon '.$worker->name" :back="route('workforce.cash-advances.index', $project)" back-label="Kasbon">
         <x-slot:intro>{{ $advance->purpose }}</x-slot:intro>
-        @if ($canEdit || $canPay || $canRepay)
+        @if ($canPrint || $canEdit || $canPay || $canRepay)
             <x-slot:actions>
+                @if ($canPrint)
+                    <a href="{{ route('workforce.cash-advances.pdf', [$project, $advance]) }}" target="_blank" rel="noopener" class="btn"><x-icon name="print" /> Cetak tanda terima</a>
+                @endif
                 @if ($canEdit)
                     <a href="{{ route('workforce.cash-advances.edit', [$project, $advance]) }}" class="btn btn-main">Ubah dan ajukan lagi</a>
                 @elseif ($canPay)
                     <button type="button" class="btn btn-main" x-on:click="$dispatch('open-dialog', { name: 'pay' })">Catat sudah dibayar</button>
-                @elseif (! $advance->isSettled())
+                @elseif ($canRepay && ! $advance->isSettled())
                     <button type="button" class="btn" x-on:click="$dispatch('open-dialog', { name: 'repay' })">Catat pengembalian tunai</button>
                 @endif
             </x-slot:actions>

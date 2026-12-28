@@ -17,8 +17,11 @@
 <div>
     <x-page-head :title="'Slip upah '.$worker->name" :back="route('workforce.payroll.show', [$project, $period])" :back-label="'Upah '.$period->label()">
         <x-slot:intro>{{ $worker->code }}, {{ $worker->position->name }}, {{ $worker->class->label() }}</x-slot:intro>
-        @if ($previous || $next)
+        @if ($canPrint || $previous || $next)
             <x-slot:actions>
+                @if ($canPrint)
+                    <a href="{{ route('workforce.payroll.payslip.pdf', [$project, $period, $worker]) }}" target="_blank" rel="noopener" class="btn max-desk:basis-full!"><x-icon name="print" /> Cetak slip</a>
+                @endif
                 @foreach (['left' => $previous, 'right' => $next] as $icon => $other)
                     @if ($other)
                         <a href="{{ route('workforce.payroll.payslip', [$project, $period, $other]) }}" class="btn min-w-0" aria-label="{{ $icon === 'left' ? 'Slip sebelumnya' : 'Slip berikutnya' }}, {{ $other->name }}">

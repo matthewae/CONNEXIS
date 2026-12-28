@@ -3,10 +3,12 @@
 namespace App\Modules\Workforce\Livewire;
 
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\ReportCatalog;
 use App\Modules\Workforce\Models\OvertimeAssignment;
 use App\Modules\Workforce\Models\ProjectWorker;
 use App\Modules\Workforce\Queries\OvertimeLoad;
 use App\Modules\Workforce\Queries\OvertimeOptions;
+use App\Modules\Workforce\Reports\OvertimeReport;
 use App\Modules\Workforce\WorkerAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -21,7 +23,7 @@ class OvertimeIndex extends Component
     #[Locked]
     public Project $project;
 
-    public function render(WorkerAccess $access, OvertimeOptions $options, OvertimeLoad $load): View
+    public function render(WorkerAccess $access, OvertimeOptions $options, OvertimeLoad $load, ReportCatalog $reports): View
     {
         $days = $options->lookbackDays($this->project, today());
 
@@ -35,6 +37,7 @@ class OvertimeIndex extends Component
             'days' => $days,
             'turns' => $days === 0 ? collect() : $this->turns($load, $days),
             'canManage' => $this->project->status->isOpen() && $access->holds(auth()->user(), WorkerAccess::MANAGE_OVERTIME, $this->project),
+            'canPrint' => isset($reports->for(auth()->user(), $this->project)[OvertimeReport::KEY]),
         ])->title('Lembur');
     }
 

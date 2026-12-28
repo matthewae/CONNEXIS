@@ -3,12 +3,14 @@
 namespace App\Modules\Workforce\Livewire;
 
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\ReportCatalog;
 use App\Core\Settings\Settings;
 use App\Core\Support\BusinessRuleViolation;
 use App\Core\Support\Livewire\ShowsBusinessRules;
 use App\Modules\Workforce\Actions\OpenPayroll;
 use App\Modules\Workforce\Models\PayrollPeriod;
 use App\Modules\Workforce\Queries\UnpaidWork;
+use App\Modules\Workforce\Reports\PayrollReport;
 use App\Modules\Workforce\WorkDate;
 use App\Modules\Workforce\WorkerAccess;
 use Illuminate\Contracts\View\View;
@@ -31,7 +33,7 @@ class PayrollIndex extends Component
         $this->redirectRoute('workforce.payroll.show', [$this->project, $period]);
     }
 
-    public function render(WorkerAccess $access, UnpaidWork $work, Settings $settings): View
+    public function render(WorkerAccess $access, UnpaidWork $work, Settings $settings, ReportCatalog $reports): View
     {
         return view('workforce::payroll.index', [
             'weeks' => $work->weeks($this->project, (int) $settings->get('workforce.payroll.week_start', $this->project)),
@@ -42,6 +44,7 @@ class PayrollIndex extends Component
                 ->orderByDesc('id')
                 ->paginate(20),
             'canManage' => $access->holds(auth()->user(), WorkerAccess::SET_WAGES, $this->project),
+            'canPrint' => isset($reports->for(auth()->user(), $this->project)[PayrollReport::KEY]),
         ])->title('Upah mingguan');
     }
 }

@@ -1,11 +1,15 @@
 @php
     use App\Core\Support\IndonesianNumber;
     use App\Modules\Workforce\PayrollStatus;
+    use App\Modules\Workforce\Reports\PayrollReport;
 @endphp
 
 <div>
     <x-page-head title="Upah mingguan">
         <x-slot:intro>Upah dihitung dari absensi dan jam lembur, lalu dikurangi kasbon. Setelah disetujui, upahnya menjadi biaya proyek dan siap dibayar.</x-slot:intro>
+        @if ($canPrint)
+            <x-slot:actions><a href="{{ route('projects.reports.index', [$project, 'laporan' => PayrollReport::KEY]) }}" class="btn"><x-icon name="print" /> Cetak atau Excel</a></x-slot:actions>
+        @endif
     </x-page-head>
 
     <div class="grid gap-5">

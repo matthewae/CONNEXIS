@@ -21,15 +21,21 @@ final class WorkerAccess
 
     public const MANAGE = 'workforce.attendance.manage';
 
+    public const EXPORT = 'workforce.attendance.export';
+
     public const SEE_WAGES = 'workforce.payroll.view';
 
     public const SET_WAGES = 'workforce.payroll.manage';
 
     public const APPROVE_WAGES = 'workforce.payroll.approve';
 
+    public const EXPORT_WAGES = 'workforce.payroll.export';
+
     public const SEE_OVERTIME = 'workforce.overtime.view';
 
     public const MANAGE_OVERTIME = 'workforce.overtime.manage';
+
+    public const EXPORT_OVERTIME = 'workforce.overtime.export';
 
     public const SEE_PERSONAL_DATA = 'personal-data.view';
 

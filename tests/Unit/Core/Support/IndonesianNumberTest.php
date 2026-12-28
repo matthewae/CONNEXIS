@@ -45,6 +45,41 @@ class IndonesianNumberTest extends TestCase
         $this->assertSame('-1.500', IndonesianNumber::format('-1500'));
     }
 
+    #[DataProvider('amounts')]
+    public function test_it_writes_amounts_in_words(string $amount, string $words): void
+    {
+        $this->assertSame($words, IndonesianNumber::rupiahInWords($amount));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function amounts(): array
+    {
+        return [
+            'nothing' => ['0', 'nol rupiah'],
+            'units' => ['7', 'tujuh rupiah'],
+            'ten' => ['10', 'sepuluh rupiah'],
+            'eleven' => ['11', 'sebelas rupiah'],
+            'teens' => ['19', 'sembilan belas rupiah'],
+            'tens' => ['20', 'dua puluh rupiah'],
+            'one hundred' => ['100', 'seratus rupiah'],
+            'one hundred and eleven' => ['111', 'seratus sebelas rupiah'],
+            'one thousand' => ['1000', 'seribu rupiah'],
+            'one thousand and one' => ['1001', 'seribu satu rupiah'],
+            'eleven thousand' => ['11000', 'sebelas ribu rupiah'],
+            'twenty-one thousand' => ['21000', 'dua puluh satu ribu rupiah'],
+            'one hundred and one thousand' => ['101000', 'seratus satu ribu rupiah'],
+            'one million' => ['1000000', 'satu juta rupiah'],
+            'everything' => ['2345678', 'dua juta tiga ratus empat puluh lima ribu enam ratus tujuh puluh delapan rupiah'],
+            'one million one hundred and one thousand one hundred' => ['1101100', 'satu juta seratus satu ribu seratus rupiah'],
+            'billions' => ['1000000001', 'satu miliar satu rupiah'],
+            'the most a column holds' => ['9999999999999.99', 'sepuluh triliun rupiah'],
+            'cents' => ['1999.50', 'dua ribu rupiah'],
+            'less than nothing' => ['-1500', 'minus seribu lima ratus rupiah'],
+        ];
+    }
+
     public function test_it_writes_file_sizes(): void
     {
         $this->assertSame('1 KB', IndonesianNumber::fileSize(12));

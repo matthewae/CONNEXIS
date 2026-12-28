@@ -4,6 +4,7 @@ namespace App\Modules\Workforce\Livewire;
 
 use App\Core\Approval\ApprovalStatus;
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\ReportCatalog;
 use App\Core\Settings\Settings;
 use App\Modules\Workforce\AttendanceStatus;
 use App\Modules\Workforce\AttendanceWeekDay;
@@ -12,6 +13,7 @@ use App\Modules\Workforce\Models\Attendance;
 use App\Modules\Workforce\Models\AttendanceCorrection;
 use App\Modules\Workforce\Models\ProjectWorker;
 use App\Modules\Workforce\Queries\CrewAttendance;
+use App\Modules\Workforce\Reports\AttendanceReport;
 use App\Modules\Workforce\WorkDate;
 use App\Modules\Workforce\WorkerAccess;
 use App\Modules\Workforce\WorkWeek;
@@ -35,7 +37,7 @@ class AttendanceWeek extends Component
     #[Url(as: 'minggu')]
     public string $week = '';
 
-    public function render(CrewAttendance $attendance, AttendanceWindow $window, WorkerAccess $access, Settings $settings): View
+    public function render(CrewAttendance $attendance, AttendanceWindow $window, WorkerAccess $access, Settings $settings, ReportCatalog $reports): View
     {
         $from = WorkWeek::firstDay(WorkDate::parse($this->week) ?? today(), (int) $settings->get('workforce.payroll.week_start'));
         $until = $from->copy()->addDays(6);
@@ -60,6 +62,7 @@ class AttendanceWeek extends Component
             'corrections' => $corrections,
             'statuses' => AttendanceStatus::cases(),
             'canManage' => $this->project->status->isOpen() && $access->holds(auth()->user(), WorkerAccess::MANAGE, $this->project),
+            'canPrint' => isset($reports->for(auth()->user(), $this->project)[AttendanceReport::KEY]),
         ])->title('Absensi');
     }
 

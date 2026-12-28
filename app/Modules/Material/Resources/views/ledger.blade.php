@@ -12,7 +12,7 @@
         <x-slot:intro>Semua barang yang masuk dan keluar. Sisa stok dihitung dari catatannya, jadi tidak bisa diketik.</x-slot:intro>
         @if ($canPrint)
             <x-slot:actions>
-                <a href="{{ route('projects.reports.index', [$project, ...array_filter(['laporan' => StockBookReport::KEY, 'dari' => $from, 'sampai' => $until, 'kategori' => $category, 'barang' => trim($search)])]) }}" class="btn"><x-icon name="print" /> Cetak atau Excel</a>
+                <a href="{{ route('projects.reports.index', [$project, ...array_filter(['laporan' => StockBookReport::KEY, 'dari' => $from, 'sampai' => $until, 'kategori' => $category, 'cari' => trim($search)])]) }}" class="btn"><x-icon name="print" /> Cetak atau Excel</a>
             </x-slot:actions>
         @endif
     </x-page-head>

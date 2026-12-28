@@ -58,6 +58,9 @@ Tabel di bawah adalah nilai awal.
 | Petugas Gudang, Petugas Alat | - | - | - | Bidangnya, tanpa harga | - | - | - |
 | Pengawas Lapangan | Upah di proyeknya saja | - | - | - | - | - | - |
 
+Pengawas Lapangan tidak bisa mengekspor laporan. Satu pengecualian: ia boleh mencetak surat
+perintah kerja lembur, karena ia yang mengumpulkan tanda tangan, dan surat itu tidak memuat upah.
+
 Peran tanpa izin harga internal tetap bisa bekerja dengan dokumen terkait, tetapi
 kolom harga tidak dikirim ke layarnya. Contohnya, Petugas Gudang melihat barang dan
 jumlah pada PO saat menerima barang, tanpa harganya. Foto bon dan faktur yang sudah
@@ -303,6 +306,22 @@ flowchart TD
 - **Biaya proyek** dicatat per jabatan: hari kerja, jam lembur, dan jam kerja di hari libur, tanpa
   nama pekerja. Potongan kasbon tidak mengurangi biaya, karena upahnya tetap dibayar penuh.
 
+### Yang dicetak
+
+| Dokumen | Dibuka dari | Bisa dicetak sejak |
+|---|---|---|
+| Surat perintah kerja lembur (SPKL) | Halaman lembur | Lembur disetujui. Setelah jam aktual diisi, jam itu ikut tercetak |
+| Tanda terima kasbon | Halaman kasbon | Kasbon disetujui |
+| Slip upah, satu orang atau semua orang | Halaman upah dan halaman slip | Upah disetujui penuh |
+| Tanda terima upah seminggu, dengan kolom tanda tangan | Halaman upah | Upah disetujui penuh |
+| Rekap kehadiran, lembur, upah, dan kasbon | Halaman masing-masing, lalu menu Laporan | Kapan saja. Rekap upah hanya memuat upah yang sudah disetujui |
+
+- Slip dicetak sampai tiga lembar per halaman A4, dengan garis potong.
+- Satu minggu upah masuk ke rekap bulan yang memuat **hari terakhirnya**, supaya tidak terhitung dua
+  kali.
+- Rekap kasbon berjalan seperti buku kas: sisa sebelum periode, kasbon baru, potongan dari upah,
+  pengembalian tunai, lalu sisa di akhir periode.
+
 ### Cara menghitung
 
 Contoh perhitungan, tarif Rp150.000 per hari, 6 hari kerja seminggu:
@@ -353,12 +372,15 @@ ada. Sistem mengingatkan sebelum masa sewa berakhir.
 flowchart TD
     A["Pilih laporan, proyek, dan periode"] --> B{"Pilih versi"}
     B -->|"internal"| C["Biaya, upah, dan selisih ditampilkan"]
-    B -->|"eksternal"| D["Hanya volume dan harga klien"]
+    B -->|"eksternal"| D["Hanya volume, hari kerja, jam, dan harga klien"]
     C --> E["PDF bertanda Internal, tidak untuk diedarkan"]
     D --> F["Pratinjau diperiksa petugas"]
     F --> G["Diterbitkan dengan nomor dan masuk arsip"]
     G --> H["Dikirim ke klien di luar aplikasi"]
 ```
+
+Rekap upah dan rekap kasbon hanya punya versi internal, jadi alur eksternal di atas tidak berlaku
+untuk keduanya.
 
 Bila data berubah setelah PDF eksternal terbit, dokumen lama tidak ikut berubah.
 Petugas menerbitkan revisi dengan nomor baru yang merujuk ke dokumen sebelumnya. Satu PDF

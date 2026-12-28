@@ -53,6 +53,37 @@ final class IndonesianNumber
     }
 
     /**
+     * An amount in words for receipts, for example "dua ratus lima puluh ribu rupiah". Cents are rounded.
+     */
+    public static function rupiahInWords(string|int|float|BigDecimal $value): string
+    {
+        $amount = BigDecimal::of((string) $value)->toScale(0, RoundingMode::HalfUp);
+        $words = $amount->isZero() ? 'nol' : self::words($amount->abs()->toInt());
+
+        return ($amount->isNegative() ? 'minus ' : '')."{$words} rupiah";
+    }
+
+    private static function words(int $number): string
+    {
+        foreach ([1_000_000_000_000 => 'triliun', 1_000_000_000 => 'miliar', 1_000_000 => 'juta', 1000 => 'ribu', 100 => 'ratus', 10 => 'puluh'] as $size => $name) {
+            $count = intdiv($number, $size);
+
+            if ($count === 0 || ($size === 10 && $number < 20)) {
+                continue;
+            }
+
+            // Only the small units join with one: seratus and seribu, but satu juta.
+            $head = $count === 1 && $size <= 1000 ? "se{$name}" : self::words($count)." {$name}";
+
+            return trim("{$head} ".self::words($number % $size));
+        }
+
+        $small = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+
+        return $small[$number] ?? $small[$number - 10].' belas';
+    }
+
+    /**
      * The size of a file in KB or MB. Even the smallest file counts as 1 KB.
      */
     public static function fileSize(int $bytes): string

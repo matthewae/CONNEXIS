@@ -110,6 +110,7 @@ class CashAdvanceShow extends Component
         return view('workforce::cash-advances.show', [
             'repayments' => $this->advance->repayments()->with('payslip.period.project')->orderBy('repaid_on')->orderBy('id')->get(),
             'canEdit' => $status->isEditable() && $this->project->status->isOpen() && $access->holds($user, WorkerAccess::SET_WAGES, $this->project),
+            'canPrint' => in_array($status, [CashAdvanceStatus::Approved, CashAdvanceStatus::Paid], true) && $access->holds($user, WorkerAccess::EXPORT_WAGES, $this->project),
             'canPay' => $canPay && $status === CashAdvanceStatus::Approved,
             'canRepay' => $canPay && $status === CashAdvanceStatus::Paid,
             'canCancel' => match ($status) {

@@ -38,10 +38,13 @@ use Livewire\Livewire;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use Tests\ReadsPdf;
 use Tests\TestCase;
 
 class ReportTest extends TestCase
 {
+    use ReadsPdf;
+
     private const JUNE = ['dari' => '2026-06-01', 'sampai' => '2026-06-30'];
 
     private Project $project;
@@ -107,40 +110,6 @@ class ReportTest extends TestCase
         $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
         return $this->textOf((string) $response->getContent());
-    }
-
-    /**
-     * The words in a PDF file, read from its compressed pages.
-     */
-    private function textOf(string $pdf): string
-    {
-        preg_match_all('/stream\n(.*?)\nendstream/s', $pdf, $streams);
-        $text = '';
-
-        foreach ($streams[1] as $stream) {
-            preg_match_all('/\(((?:\\\\.|[^\\\\()])*)\)/s', (string) @gzuncompress($stream), $words);
-            $text .= implode(' ', array_map(stripslashes(...), $words[1])).' ';
-        }
-
-        return $text;
-    }
-
-    /**
-     * @param  list<string>  $words
-     */
-    private function assertLacks(array $words, string $text): void
-    {
-        foreach ($words as $word) {
-            $this->assertStringNotContainsStringIgnoringCase($word, $text);
-        }
-    }
-
-    /**
-     * Looks at the start of words only, because a made-up name such as "Narpati" contains "rp" too.
-     */
-    private function assertLacksAmounts(string $text): void
-    {
-        $this->assertDoesNotMatchRegularExpression('/\bRp/i', $text);
     }
 
     public function test_both_versions_of_the_usage_report_show_the_same_volume_but_only_one_shows_the_cost(): void
@@ -344,7 +313,7 @@ class ReportTest extends TestCase
         $this->get(route('projects.reports.sheet', [$this->project, 'pemakaian-material', ...self::JUNE]))->assertNotFound();
         $this->get(route('projects.reports.index', $this->project))->assertOk()->assertSee('Buku Material')->assertDontSee('Rekap pemakaian material')->assertDontSee('PDF yang sudah diterbitkan');
 
-        $this->actingAs($this->memberOf($this->project, DefaultRole::WorkforceAdministrator))->get(route('projects.reports.index', $this->project))->assertNotFound();
+        $this->actingAs($this->memberOf($this->project, DefaultRole::SiteSupervisor))->get(route('projects.reports.index', $this->project))->assertNotFound();
         $this->actingAs($this->memberOf(Project::factory()->withModules()->create(), DefaultRole::FinanceOfficer))->get($url('pemakaian-material', 'internal'))->assertNotFound();
 
         $this->expectException(AuthorizationException::class);
@@ -428,7 +397,7 @@ class ReportTest extends TestCase
         $this->actingAs($this->finance);
 
         $byCategory = $this->textOf((string) $this->get(route('projects.reports.pdf', [$this->project, 'buku-material', 'eksternal', ...self::JUNE, 'kategori' => $sand->item_category_id]))->getContent());
-        $bySearch = $this->textOf((string) $this->get(route('projects.reports.pdf', [$this->project, 'buku-material', 'eksternal', ...self::JUNE, 'barang' => 'semen']))->getContent());
+        $bySearch = $this->textOf((string) $this->get(route('projects.reports.pdf', [$this->project, 'buku-material', 'eksternal', ...self::JUNE, 'cari' => 'semen']))->getContent());
 
         $this->assertStringContainsString("kategori {$sand->category->name}", $byCategory);
         $this->assertStringContainsString('Pasir Beton', $byCategory);
@@ -455,7 +424,7 @@ class ReportTest extends TestCase
 
     public function test_the_stock_book_links_to_its_printed_version_with_the_same_filter(): void
     {
-        $url = route('projects.reports.index', [$this->project, 'laporan' => 'buku-material', ...self::JUNE, 'barang' => 'semen']);
+        $url = route('projects.reports.index', [$this->project, 'laporan' => 'buku-material', ...self::JUNE, 'cari' => 'semen']);
 
         $this->actingAs($this->keeper)->get(route('material.ledger', [$this->project, ...self::JUNE, 'cari' => 'semen']))->assertOk()->assertSee($url);
         $this->actingAs($this->memberOf($this->project, DefaultRole::SiteSupervisor))->get(route('material.ledger', $this->project))->assertOk()->assertDontSee('Cetak atau Excel');

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Core\Projects\Models\Project;
 use App\Core\Reporting\ReportCatalog;
-use App\Core\Reporting\ReportFilter;
 use App\Core\Reporting\ReportPrinter;
 use App\Core\Reporting\ReportVersion;
 use App\Core\Reporting\SheetExport;
@@ -21,7 +20,7 @@ class ReportSheetController extends Controller
     public function __invoke(Request $request, Project $project, string $report, ReportCatalog $catalog, ReportPrinter $printer, Excel $excel): BinaryFileResponse|RedirectResponse
     {
         $found = $catalog->find($request->user(), $project, $report, ReportVersion::Internal) ?? abort(404);
-        $filter = ReportFilter::fromQuery($request->query()) ?? abort(404);
+        $filter = $found->filter($request->query()) ?? abort(404);
 
         if (! $printer->fitsInSheet($found, $project, $filter)) {
             return to_route('projects.reports.index', [$project, 'laporan' => $report, ...$filter->toQuery()]);

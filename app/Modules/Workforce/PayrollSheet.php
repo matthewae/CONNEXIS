@@ -28,17 +28,25 @@ final readonly class PayrollSheet
 
     public function otherDeductions(): BigDecimal
     {
-        return $this->sum(fn (Payslip $payslip): BigDecimal => BigDecimal::of($payslip->other_deductions));
+        return $this->total('other_deductions');
     }
 
     public function cashAdvances(): BigDecimal
     {
-        return $this->sum(fn (Payslip $payslip): BigDecimal => BigDecimal::of($payslip->cash_advance_deduction));
+        return $this->total('cash_advance_deduction');
     }
 
     public function netPay(): BigDecimal
     {
-        return $this->sum(fn (Payslip $payslip): BigDecimal => BigDecimal::of($payslip->net_pay));
+        return $this->total('net_pay');
+    }
+
+    /**
+     * @param  string  $column  of the payslips
+     */
+    public function total(string $column): BigDecimal
+    {
+        return $this->sum(fn (Payslip $payslip): BigDecimal => BigDecimal::of($payslip->getAttribute($column)));
     }
 
     public function unpaid(): self

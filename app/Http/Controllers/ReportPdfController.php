@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Core\Projects\Models\Project;
 use App\Core\Reporting\PdfRenderer;
 use App\Core\Reporting\ReportCatalog;
-use App\Core\Reporting\ReportFilter;
 use App\Core\Reporting\ReportPrinter;
 use App\Core\Reporting\ReportVersion;
 use Illuminate\Http\RedirectResponse;
@@ -21,7 +20,7 @@ class ReportPdfController extends Controller
     public function __invoke(Request $request, Project $project, string $report, ReportVersion $version, ReportCatalog $catalog, ReportPrinter $printer): Response|RedirectResponse
     {
         $found = $catalog->find($request->user(), $project, $report, $version) ?? abort(404);
-        $filter = ReportFilter::fromQuery($request->query()) ?? abort(404);
+        $filter = $found->filter($request->query()) ?? abort(404);
 
         // The page of the report explains the reason and offers a way out.
         if ($printer->obstacle($found, $version, $project, $filter) !== null) {

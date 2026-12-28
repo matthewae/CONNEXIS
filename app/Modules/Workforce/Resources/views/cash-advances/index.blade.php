@@ -1,13 +1,21 @@
 @php
     use App\Core\Support\IndonesianNumber;
     use App\Modules\Workforce\CashAdvanceStatus;
+    use App\Modules\Workforce\Reports\CashAdvanceReport;
 @endphp
 
 <div>
     <x-page-head title="Kasbon">
         <x-slot:intro>Dibayar setiap {{ $payday->translatedFormat('l') }}, berikutnya {{ $payday->translatedFormat('j F Y') }}. Potongannya paling banyak {{ IndonesianNumber::format($cap) }}% dari pendapatan seminggu, sisanya dibawa ke minggu berikutnya.</x-slot:intro>
-        @if ($canRequest)
-            <x-slot:actions><a href="{{ route('workforce.cash-advances.create', $project) }}" class="btn btn-main"><x-icon name="plus" /> Ajukan kasbon</a></x-slot:actions>
+        @if ($canPrint || $canRequest)
+            <x-slot:actions>
+                @if ($canPrint)
+                    <a href="{{ route('projects.reports.index', [$project, 'laporan' => CashAdvanceReport::KEY]) }}" class="btn"><x-icon name="print" /> Cetak atau Excel</a>
+                @endif
+                @if ($canRequest)
+                    <a href="{{ route('workforce.cash-advances.create', $project) }}" class="btn btn-main"><x-icon name="plus" /> Ajukan kasbon</a>
+                @endif
+            </x-slot:actions>
         @endif
     </x-page-head>
 

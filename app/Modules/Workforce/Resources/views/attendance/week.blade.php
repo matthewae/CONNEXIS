@@ -1,5 +1,6 @@
 @php
     use App\Core\Support\IndonesianNumber;
+    use App\Modules\Workforce\Reports\AttendanceReport;
 
     $dayUrl = fn ($date) => route('workforce.attendance.day', [$project, $date->toDateString()]);
     $weekUrl = fn ($date) => route('workforce.attendance.index', [$project, 'minggu' => $date->toDateString()]);
@@ -14,8 +15,11 @@
             @if (! $isCurrentWeek)
                 <a href="{{ $weekUrl($from->copy()->addWeek()) }}" class="btn">Minggu berikutnya <x-icon name="right" /></a>
             @endif
+            @if ($canPrint)
+                <a href="{{ route('projects.reports.index', [$project, 'laporan' => AttendanceReport::KEY, 'dari' => $from->toDateString(), 'sampai' => $until->toDateString()]) }}" class="btn"><x-icon name="print" /> Cetak atau Excel</a>
+            @endif
             @if ($canManage)
-                <a href="{{ $dayUrl(today()) }}" class="btn btn-main max-desk:basis-full"><x-icon name="clipboard" /> Isi absensi hari ini</a>
+                <a href="{{ $dayUrl(today()) }}" class="btn btn-main max-desk:basis-full!"><x-icon name="clipboard" /> Isi absensi hari ini</a>
             @endif
         </x-slot:actions>
     </x-page-head>

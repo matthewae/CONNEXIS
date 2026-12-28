@@ -8,7 +8,7 @@ use App\Core\Projects\Models\Project;
 use App\Models\User;
 
 /**
- * A report of one project in two versions.
+ * A report of one project in two versions. See InternalReport for those that no client may have.
  *
  * The versions are built by separate methods, and those use separate query classes. The one for a client
  * never reads a cost, a wage, a cash advance, a vendor, or a margin, so none of these can end up in its
@@ -44,7 +44,7 @@ abstract class Report
     abstract public function confidentiality(): DocumentConfidentiality;
 
     /**
-     * Zero when there is nothing to print.
+     * Rows in the PDF. Zero when there is nothing to print.
      */
     abstract public function countRows(ReportVersion $version, Project $project, ReportFilter $filter): int;
 
@@ -53,6 +53,44 @@ abstract class Report
     abstract public function external(Project $project, ReportFilter $filter): ReportContent;
 
     abstract public function sheet(User $reader, Project $project, ReportFilter $filter): ReportSheet;
+
+    /**
+     * The versions in which this report exists.
+     *
+     * @return list<ReportVersion>
+     */
+    public function versions(): array
+    {
+        return ReportVersion::cases();
+    }
+
+    /**
+     * Whether the report can be limited to one category of the catalog.
+     */
+    public function hasCategories(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Rows in the Excel file, for reports that list more there than on paper.
+     */
+    public function countSheetRows(Project $project, ReportFilter $filter): int
+    {
+        return $this->countRows(ReportVersion::Internal, $project, $filter);
+    }
+
+    /**
+     * Read a filter from an address, without the parts that this report does not know.
+     *
+     * @param  array<array-key, mixed>  $query
+     */
+    public function filter(array $query): ?ReportFilter
+    {
+        $filter = ReportFilter::fromQuery($query);
+
+        return $filter === null || $this->hasCategories() ? $filter : new ReportFilter($filter->from, $filter->until, search: $filter->search);
+    }
 
     /**
      * The module whose costs need a client price before the external version can be printed.
@@ -64,6 +102,10 @@ abstract class Report
 
     public function isAllowed(User $user, Project $project, ReportVersion $version): bool
     {
+        if (! in_array($version, $this->versions(), true)) {
+            return false;
+        }
+
         $needed = $this->permissions($version);
 
         if ($version === ReportVersion::External) {

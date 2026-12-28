@@ -20,7 +20,7 @@
             <td>
                 @if ($project->location)<span class="label">Lokasi</span> {{ $project->location }}<br>@endif
                 @if ($category || $filter->search !== '')
-                    <span class="label">Hanya sebagian barang</span> {{ implode(', ', array_filter([$category ? "kategori {$category}" : null, $filter->search !== '' ? "pencarian \"{$filter->search}\"" : null])) }}
+                    <span class="label">Hanya sebagian</span> {{ implode(', ', array_filter([$category ? "kategori {$category}" : null, $filter->search !== '' ? "pencarian \"{$filter->search}\"" : null])) }}
                 @endif
             </td>
         </tr>

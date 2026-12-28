@@ -3,6 +3,7 @@
 namespace App\Modules\Workforce\Livewire;
 
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\ReportCatalog;
 use App\Core\Settings\Settings;
 use App\Core\Support\Livewire\ShowsBusinessRules;
 use App\Modules\Workforce\Actions\RequestCashAdvance;
@@ -11,6 +12,7 @@ use App\Modules\Workforce\CashAdvanceStatus;
 use App\Modules\Workforce\Models\CashAdvance;
 use App\Modules\Workforce\Models\ProjectWorker;
 use App\Modules\Workforce\Queries\CashAdvances;
+use App\Modules\Workforce\Reports\CashAdvanceReport;
 use App\Modules\Workforce\WorkerAccess;
 use Brick\Math\BigDecimal;
 use Illuminate\Contracts\View\View;
@@ -65,7 +67,7 @@ class CashAdvanceIndex extends Component
         $this->redirectRoute('workforce.cash-advances.index', $this->project);
     }
 
-    public function render(WorkerAccess $access, CashAdvances $advances, Settings $settings, RequestCashAdvance $request): View
+    public function render(WorkerAccess $access, CashAdvances $advances, Settings $settings, RequestCashAdvance $request, ReportCatalog $reports): View
     {
         $user = auth()->user();
         $canPay = $access->canPay($user, $this->project);
@@ -89,6 +91,7 @@ class CashAdvanceIndex extends Component
             'cap' => (string) $settings->get('workforce.cash_advance.deduction_cap', $this->project),
             'payday' => $request->payday($this->project, today()),
             'canRequest' => $this->project->status->isOpen() && $access->holds($user, WorkerAccess::SET_WAGES, $this->project),
+            'canPrint' => isset($reports->for(auth()->user(), $this->project)[CashAdvanceReport::KEY]),
         ])->title('Kasbon');
     }
 

@@ -39,7 +39,7 @@ final class ReportPrinter
 
         return match (true) {
             $rows === 0 => 'Tidak ada catatan pada periode ini.',
-            $rows > self::MAX_ROWS => 'Terlalu banyak baris untuk satu PDF. Perpendek periodenya atau pilih satu kategori.',
+            $rows > self::MAX_ROWS => 'Terlalu banyak baris untuk satu PDF. Perpendek periodenya'.($report->hasCategories() ? ' atau pilih satu kategori.' : '.'),
             // A client must never receive a report from which a part is silently missing.
             $version === ReportVersion::External && $this->countUnpriced($report, $project, $filter) > 0 => 'Masih ada pemakaian tanpa harga klien. Hitung harganya dulu.',
             default => null,
@@ -57,7 +57,7 @@ final class ReportPrinter
 
     public function fitsInSheet(Report $report, Project $project, ReportFilter $filter): bool
     {
-        $rows = $report->countRows(ReportVersion::Internal, $project, $filter);
+        $rows = $report->countSheetRows($project, $filter);
 
         return $rows > 0 && $rows <= self::MAX_SHEET_ROWS;
     }

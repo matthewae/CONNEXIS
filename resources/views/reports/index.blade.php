@@ -6,26 +6,28 @@
 
 <div>
     <x-page-head title="Laporan" :back="route('projects.show', $project)" :back-label="$project->name">
-        <x-slot:intro>{{ $canIssue ? 'Setiap laporan ada dalam dua versi dengan volume dan tanggal yang sama. Yang berbeda hanya harga dan keterangan rahasia.' : 'Pilih laporan dan periodenya, lalu cetak PDF atau unduh Excel.' }}</x-slot:intro>
+        <x-slot:intro>{{ $canIssue ? 'Laporan untuk klien ada dalam dua versi dengan volume, tanggal, dan jam yang sama. Yang berbeda hanya harga dan keterangan rahasia.' : 'Pilih laporan dan periodenya, lalu cetak PDF atau unduh Excel.' }}</x-slot:intro>
     </x-page-head>
 
     <x-panel class="mb-5">
-        <form novalidate wire:submit="prepare" class="grid grid-cols-2 items-start gap-x-3 gap-y-4 p-[18px] desk:grid-cols-3 wide:grid-cols-[minmax(236px,1.6fr)_148px_148px_minmax(0,1fr)_minmax(0,1.2fr)_auto]">
-            <x-select label="Laporan" name="report" wire:model="report" field-class="max-desk:col-span-2">
+        <form novalidate wire:submit="prepare" x-data="{ byCategory: @js($byCategory) }" class="grid grid-cols-2 items-start gap-x-3 gap-y-4 p-[18px] desk:flex desk:flex-wrap">
+            <x-select label="Laporan" name="report" wire:model="report" field-class="max-desk:col-span-2 desk:flex-[1.6_1_220px]">
                 <option value="">Pilih laporan</option>
                 @foreach ($reports as $key => $option)
                     <option value="{{ $key }}">{{ $option->title() }}</option>
                 @endforeach
             </x-select>
-            <x-date-input label="Dari tanggal" name="from" wire:model="from" />
-            <x-date-input label="Sampai tanggal" name="until" wire:model="until" />
-            <x-select label="Kategori" name="category" wire:model="category">
-                <option value="">Semua</option>
-                @foreach ($categories as $option)
-                    <option value="{{ $option->id }}">{{ $option->name }}</option>
-                @endforeach
-            </x-select>
-            <x-input label="Nama atau kode barang" name="search" type="search" wire:model="search" maxlength="100" placeholder="Semua barang" />
+            <x-date-input label="Dari tanggal" name="from" wire:model="from" field-class="desk:w-[148px]" />
+            <x-date-input label="Sampai tanggal" name="until" wire:model="until" field-class="desk:w-[148px]" />
+            <div class="max-desk:col-span-2 desk:flex-[1_1_130px]" x-show="byCategory.includes($wire.report)" @style(['display: none' => ! in_array($report, $byCategory, true)])>
+                <x-select label="Kategori" name="category" wire:model="category">
+                    <option value="">Semua</option>
+                    @foreach ($categories as $option)
+                        <option value="{{ $option->id }}">{{ $option->name }}</option>
+                    @endforeach
+                </x-select>
+            </div>
+            <x-input label="Nama atau kode" name="search" type="search" wire:model="search" maxlength="100" placeholder="Semua" field-class="max-desk:col-span-2 desk:flex-[1.2_1_140px]" />
             <button type="submit" class="btn btn-main max-desk:col-span-2 desk:mt-[23px]" wire:loading.attr="disabled" wire:target="prepare">Siapkan laporan</button>
         </form>
     </x-panel>
@@ -92,6 +94,10 @@
                     </x-panel>
                 @endforeach
             </div>
+
+            @unless (in_array(ReportVersion::External, $current->versions(), true))
+                <p class="mt-4 text-muted">{{ $current->title() }} hanya untuk internal dan tidak punya versi untuk klien.</p>
+            @endunless
 
             @if ($showsPrices && $canPrice && $unpriced === 0 && in_array(null, $obstacles, true))
                 <p class="mt-4 text-muted">

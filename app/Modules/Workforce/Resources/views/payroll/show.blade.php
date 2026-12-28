@@ -16,7 +16,12 @@
         @if ($status->isEditable())
             <x-slot:intro>Angkanya mengikuti absensi, lembur, dan kasbon sampai Anda mengajukannya.</x-slot:intro>
         @endif
-        @if ($canChange && $payslips->isNotEmpty())
+        @if ($canPrint)
+            <x-slot:actions>
+                <a href="{{ route('workforce.payroll.payslips.pdf', [$project, $period]) }}" target="_blank" rel="noopener" class="btn"><x-icon name="print" /> Cetak semua slip</a>
+                <a href="{{ route('workforce.payroll.receipt', [$project, $period]) }}" target="_blank" rel="noopener" class="btn"><x-icon name="print" /> Cetak tanda terima</a>
+            </x-slot:actions>
+        @elseif ($canChange && $payslips->isNotEmpty())
             <x-slot:actions>
                 <button type="button" class="btn btn-main" wire:click="submitForApproval('{{ $sheet->fingerprint() }}')" wire:loading.attr="disabled" wire:target="submitForApproval" @disabled(! $isOver || $sheet->problems !== [])>Ajukan persetujuan</button>
             </x-slot:actions>

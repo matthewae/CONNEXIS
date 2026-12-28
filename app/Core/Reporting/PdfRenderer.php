@@ -42,9 +42,12 @@ final class PdfRenderer
         return $pdf->output();
     }
 
+    /**
+     * @param  string  $name  may hold a document number, whose slashes become dashes
+     */
     public static function response(string $content, string $name): Response
     {
-        return self::file($content, Str::slug($name).'.pdf');
+        return self::file($content, Str::slug(str_replace('/', '-', $name)).'.pdf');
     }
 
     /**
