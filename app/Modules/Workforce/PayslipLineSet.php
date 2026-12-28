@@ -31,12 +31,15 @@ final class PayslipLineSet
     }
 
     /**
+     * By kind, and within a kind in the order in which the work was added. So the first hour of
+     * overtime comes before the later hours, and an old rate before the new one.
+     *
      * @return Collection<int, PayslipLine> not stored yet
      */
     public function lines(): Collection
     {
         $rows = $this->rows;
-        uksort($rows, strnatcmp(...));
+        uasort($rows, fn (array $a, array $b): int => $a['kind']->position() <=> $b['kind']->position());
 
         return new Collection(array_values(array_map(fn (array $row): PayslipLine => new PayslipLine([
             'kind' => $row['kind'],

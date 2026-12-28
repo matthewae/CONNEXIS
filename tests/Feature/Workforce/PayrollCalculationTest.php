@@ -64,6 +64,19 @@ class PayrollCalculationTest extends TestCase
         $this->assertSame('310492.00', (string) $slip->cashAdvanceAfter());
     }
 
+    public function test_a_payslip_lists_the_first_hour_of_overtime_before_the_later_hours(): void
+    {
+        $this->attend($this->budi, '2026-12-22');
+        $this->attend($this->budi, '2026-12-23');
+        $this->overtime($this->budi, '2026-12-22', 120);
+        $this->overtime($this->budi, '2026-12-23', 90);
+
+        $this->assertSame(
+            [['Kehadiran', '2', '300000'], ['Lembur jam pertama', '2', '65029'], ['Lembur jam berikutnya', '1.5', '65029']],
+            $this->lines($this->slip($this->period(), $this->budi)),
+        );
+    }
+
     public function test_half_a_day_earns_half_and_absence_earns_nothing(): void
     {
         $this->attend($this->budi, '2026-12-21', AttendanceStatus::HalfDay);
@@ -96,7 +109,7 @@ class PayrollCalculationTest extends TestCase
 
         $slip = $this->slip($this->period(), $this->budi);
 
-        $this->assertEqualsCanonicalizing(
+        $this->assertSame(
             [['150000.00', 'Tukang batu'], ['160000.00', 'Tukang batu'], ['160000.00', 'Mandor']],
             $slip->lines->map(fn ($line): array => [$line->rate, $line->position?->name])->all(),
         );
@@ -223,8 +236,8 @@ class PayrollCalculationTest extends TestCase
         $this->attend($this->budi, '2026-12-21');
 
         $this->assertSame(
-            [['Kehadiran', '1'], ['Kehadiran (periode sebelumnya)', '1'], ['Lembur jam pertama (periode sebelumnya)', '1']],
-            collect($this->lines($this->slip($this->period(), $this->budi)))->map(fn (array $line): array => [$line[0], $line[1]])->sort()->values()->all(),
+            [['Kehadiran (periode sebelumnya)', '1'], ['Kehadiran', '1'], ['Lembur jam pertama (periode sebelumnya)', '1']],
+            collect($this->lines($this->slip($this->period(), $this->budi)))->map(fn (array $line): array => [$line[0], $line[1]])->all(),
         );
     }
 

@@ -126,12 +126,14 @@ class ReportTest extends TestCase
     }
 
     /**
+     * No word starts with these. A made-up name such as "Narpati" may still contain "rp".
+     *
      * @param  list<string>  $words
      */
     private function assertLacks(array $words, string $text): void
     {
         foreach ($words as $word) {
-            $this->assertStringNotContainsStringIgnoringCase($word, $text);
+            $this->assertDoesNotMatchRegularExpression('/\b'.preg_quote($word, '/').'/i', $text);
         }
     }
 
