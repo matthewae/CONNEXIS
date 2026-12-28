@@ -59,9 +59,9 @@ final class MaterialUsageReport extends Report
         return DocumentConfidentiality::ClientPrices;
     }
 
-    public function pricedModule(): string
+    public function pricedModules(): array
     {
-        return InternalUsage::MODULE;
+        return [InternalUsage::MODULE];
     }
 
     /**

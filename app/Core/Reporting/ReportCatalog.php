@@ -2,15 +2,19 @@
 
 namespace App\Core\Reporting;
 
+use App\Core\Costing\ProjectCostReport;
 use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\Projects\Models\Project;
 use App\Models\User;
 
 /**
- * Reports of the modules that a project uses.
+ * Reports about a whole project, and those of the modules that it uses.
  */
 final class ReportCatalog
 {
+    /** @var list<class-string<Report>> */
+    private const PROJECT_REPORTS = [ProjectCostReport::class];
+
     public function __construct(private readonly ModuleActivation $modules) {}
 
     /**
@@ -22,13 +26,11 @@ final class ReportCatalog
     {
         $reports = [];
 
-        foreach ($this->modules->activeModules($project) as $module) {
-            foreach ($module->reports() as $class) {
-                $report = app($class);
+        foreach ($this->classes($project) as $class) {
+            $report = app($class);
 
-                if (array_any(ReportVersion::cases(), fn (ReportVersion $version): bool => $report->isAllowed($user, $project, $version))) {
-                    $reports[$report->key()] = $report;
-                }
+            if (array_any(ReportVersion::cases(), fn (ReportVersion $version): bool => $report->isAllowed($user, $project, $version))) {
+                $reports[$report->key()] = $report;
             }
         }
 
@@ -43,5 +45,19 @@ final class ReportCatalog
         $report = $this->for($user, $project)[$key] ?? null;
 
         return $report?->isAllowed($user, $project, $version) ? $report : null;
+    }
+
+    /**
+     * @return list<class-string<Report>>
+     */
+    private function classes(Project $project): array
+    {
+        $classes = self::PROJECT_REPORTS;
+
+        foreach ($this->modules->activeModules($project) as $module) {
+            $classes = [...$classes, ...$module->reports()];
+        }
+
+        return $classes;
     }
 }

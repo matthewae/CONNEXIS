@@ -2,6 +2,7 @@
 
 namespace App\Modules\Equipment\Reports;
 
+use App\Core\Costing\CostLabel;
 use App\Core\Documents\DocumentConfidentiality;
 use App\Core\Projects\Models\Project;
 use App\Core\Reporting\Report;
@@ -11,16 +12,14 @@ use App\Core\Reporting\ReportSheet;
 use App\Core\Reporting\ReportVersion;
 use App\Core\Reporting\SheetColumn;
 use App\Models\User;
-use App\Modules\Equipment\Actions\UsageCosts;
-use App\Modules\Equipment\CostLabel;
 use App\Modules\Equipment\EquipmentAccess;
+use App\Modules\Equipment\EquipmentCostSource;
 use App\Modules\Equipment\EquipmentModule;
 use App\Modules\Equipment\Queries\ClientEquipment;
 use App\Modules\Equipment\Queries\EquipmentCosts;
 use App\Modules\Equipment\Queries\RentalProposals;
 use App\Modules\Equipment\Queries\UnitRecap;
 use App\Modules\Equipment\RentalProposal;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Equipment that worked in a period, with costs for the company or with prices for the client.
@@ -34,6 +33,7 @@ final class EquipmentRecapReport extends Report
         private readonly UnitRecap $units,
         private readonly ClientEquipment $client,
         private readonly RentalProposals $proposals,
+        private readonly EquipmentCostSource $source,
     ) {}
 
     public function key(): string
@@ -71,9 +71,9 @@ final class EquipmentRecapReport extends Report
         return DocumentConfidentiality::ClientPrices;
     }
 
-    public function pricedModule(): string
+    public function pricedModules(): array
     {
-        return EquipmentModule::KEY;
+        return [EquipmentModule::KEY];
     }
 
     /**
@@ -91,19 +91,9 @@ final class EquipmentRecapReport extends Report
         return $this->costs->entries($project, $filter)->count();
     }
 
-    /**
-     * Days without a rate and rent that nobody recorded have no cost yet, so no client price either.
-     */
     public function gap(Project $project, ReportFilter $filter): ?string
     {
-        $days = $this->countDaysWithoutRate($project, $filter);
-        $rent = $this->proposals->dueIn($project, $filter);
-
-        return match (true) {
-            $days > 0 => "Ada {$days} hari pakai alat yang belum punya tarif internal. Atur tarifnya dulu di Daftar alat.",
-            $rent !== [] => "Biaya sewa {$rent[0]->line->item->name} belum dicatat untuk periode ini. Catat dulu di {$rent[0]->line->rental->number}.",
-            default => null,
-        };
+        return $this->source->gaps($project, $filter)[0] ?? null;
     }
 
     public function internal(User $reader, Project $project, ReportFilter $filter): ReportContent
@@ -111,7 +101,7 @@ final class EquipmentRecapReport extends Report
         return new ReportContent('equipment::pdf.recap-internal', [
             'costs' => $this->costs->rows($project, $filter)->get()->map(fn (object $row): array => [...(array) $row, ...CostLabel::split($row->label)]),
             'units' => $this->units->rows($project, $filter),
-            'daysWithoutRate' => $this->countDaysWithoutRate($project, $filter),
+            'daysWithoutRate' => $this->source->countDaysWithoutRate($project, $filter),
             'unrecorded' => array_map(fn (RentalProposal $proposal): string => "{$proposal->line->item->name} ({$proposal->line->rental->number})", $this->proposals->dueIn($project, $filter)),
         ], isLandscape: true);
     }
@@ -147,15 +137,5 @@ final class EquipmentRecapReport extends Report
             'reference' => $row->unit_code ?? $row->rental_number,
             'difference' => $row->total_price === null ? null : (float) $row->total_price - (float) $row->total_cost,
         ]));
-    }
-
-    private function countDaysWithoutRate(Project $project, ReportFilter $filter): int
-    {
-        return UsageCosts::missing()
-            ->whereBelongsTo($project)
-            ->whereHas('unit.item', fn (Builder $items) => $filter->amongItems($items))
-            ->whereDate('used_on', '>=', $filter->from)
-            ->whereDate('used_on', '<=', $filter->until)
-            ->count();
     }
 }

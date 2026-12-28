@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Modules\Equipment;
+namespace App\Core\Costing;
 
 /**
- * How equipment is written in the costs of a project, for example "Molen beton, hari". Clients read it
- * too, so it never says who owns the equipment.
+ * How a cost is written that is not counted in the unit of an item, for example "Molen beton, hari".
+ * Clients read it too, so it never says who owns the equipment or what somebody earns.
  */
 final class CostLabel
 {

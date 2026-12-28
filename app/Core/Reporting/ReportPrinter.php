@@ -43,7 +43,7 @@ final class ReportPrinter
             $rows === 0 => 'Tidak ada catatan pada periode ini.',
             $rows > self::MAX_ROWS => 'Terlalu banyak baris untuk satu PDF. Perpendek periodenya'.($report->hasCategories() ? ' atau pilih satu kategori.' : '.'),
             // A client must never receive a report from which a part is silently missing.
-            $version === ReportVersion::External && $this->countUnpriced($report, $project, $filter) > 0 => 'Masih ada pemakaian tanpa harga klien. Hitung harganya dulu.',
+            $version === ReportVersion::External && $this->countUnpriced($report, $project, $filter) !== [] => 'Masih ada biaya tanpa harga klien. Hitung harganya dulu.',
             default => null,
         };
     }
@@ -64,9 +64,12 @@ final class ReportPrinter
         return $rows > 0 && $rows <= self::MAX_SHEET_ROWS;
     }
 
-    public function countUnpriced(Report $report, Project $project, ReportFilter $filter): int
+    /**
+     * @return array<string, int> number of costs without a client price per module, for modules that have any
+     */
+    public function countUnpriced(Report $report, Project $project, ReportFilter $filter): array
     {
-        return $report->pricedModule() === null ? 0 : $this->unpriced->query($project, $report->pricedModule(), $filter)->count();
+        return $report->pricedModules() === [] ? [] : $this->unpriced->count($project, $report->pricedModules(), $filter);
     }
 
     /**

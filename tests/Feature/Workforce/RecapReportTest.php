@@ -4,6 +4,9 @@ namespace Tests\Feature\Workforce;
 
 use App\Core\Access\DefaultRole;
 use App\Core\Access\Models\Role;
+use App\Core\Costing\CostLine;
+use App\Core\Costing\CostRecorder;
+use App\Core\Costing\ProjectCostReport;
 use App\Core\Documents\Models\DocumentVersion;
 use App\Core\Projects\Models\Project;
 use App\Core\Reporting\Livewire\ReportIndex;
@@ -514,5 +517,50 @@ class RecapReportTest extends TestCase
         foreach (['workforce.attendance.index', 'workforce.overtime.index'] as $page) {
             $this->get(route($page, $this->project))->assertOk()->assertDontSee('Cetak atau Excel');
         }
+    }
+
+    public function test_the_recap_of_all_costs_waits_for_wages_that_nobody_approved(): void
+    {
+        $this->attendWeek($this->budi);
+        $gap = fn (string $from = '2026-12-01', string $until = '2026-12-26'): ?string => app(ProjectCostReport::class)
+            ->gap($this->project, new ReportFilter(CarbonImmutable::parse($from), CarbonImmutable::parse($until)));
+
+        $this->assertSame('Upah 20 sampai 26 Desember 2026 belum disetujui. Selesaikan dulu di Upah mingguan, atau pilih periode tanpa minggu itu.', $gap());
+        $this->assertStringContainsString('Upah 20 sampai 26 Desember 2026 belum disetujui', $this->pdf('rekap-biaya', 'internal', $this->withOtherCost()));
+
+        // Wages count on the last day of the week, so a period that ends before misses nothing.
+        $this->assertNull($gap(until: '2026-12-25'));
+
+        $this->attend($this->budi, '2026-12-08');
+        $this->assertStringStartsWith('Upah 2 minggu belum disetujui, yang paling awal 6 sampai 12 Desember 2026.', (string) $gap());
+
+        $this->approved($this->period('2026-12-08'));
+        $this->approved($this->period());
+        $this->assertNull($gap());
+
+        // Found out later, this day is paid and dated with the next week.
+        $this->attend($this->sari, '2026-12-22');
+        $this->assertNull($gap());
+        $text = $this->pdf('rekap-biaya', 'internal');
+        $this->assertStringContainsString('6 hari kerja', $text);
+        $this->assertLacks(['Budi', 'belum disetujui'], $text);
+    }
+
+    public function test_overtime_without_approved_wages_is_missing_too(): void
+    {
+        $this->overtime($this->budi, '2026-12-22', 120);
+
+        $this->assertStringStartsWith('Upah 20 sampai 26 Desember 2026 belum disetujui.', (string) app(ProjectCostReport::class)
+            ->gap($this->project, new ReportFilter(CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-31'))));
+    }
+
+    /**
+     * A report without a single cost has nothing to print, so there is one that has nothing to do with wages.
+     */
+    private function withOtherCost(): User
+    {
+        app(CostRecorder::class)->record($this->finance, $this->project, 'material', $this->project, CarbonImmutable::parse('2026-12-21'), [new CostLine('Paku', '1', '20000')]);
+
+        return $this->finance;
     }
 }

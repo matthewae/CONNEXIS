@@ -94,7 +94,7 @@ class ClientPriceTest extends TestCase
         $this->cost('3', '100', isChargeable: false);
 
         $this->assertSame([], $this->prices());
-        $this->assertSame(0, app(CalculatePrices::class)->missing($this->finance, $this->project, 'material', $this->june()));
+        $this->assertSame(0, app(CalculatePrices::class)->missing($this->finance, $this->project, ['material'], $this->june()));
     }
 
     public function test_a_company_margin_does_not_apply_to_self_managed_government_work(): void
@@ -147,8 +147,8 @@ class ClientPriceTest extends TestCase
         $this->margin('20', from: '2026-06-01');
         $calculate = app(CalculatePrices::class);
 
-        $this->assertSame(1, $calculate->missing($this->finance, $this->project, 'material', $this->june()));
-        $this->assertSame(0, $calculate->missing($this->finance, $this->project, 'material', $this->june()));
+        $this->assertSame(1, $calculate->missing($this->finance, $this->project, ['material'], $this->june()));
+        $this->assertSame(0, $calculate->missing($this->finance, $this->project, ['material'], $this->june()));
 
         $this->assertSame([['10.0000', '120.00', '1200.00']], $this->prices());
         $entry = AuditLog::query()->where('action', 'calculated')->firstOrFail();
@@ -161,7 +161,7 @@ class ClientPriceTest extends TestCase
         $this->cost('-4', '-400', on: '2026-07-05', reverses: $issue);
         $this->margin('20', from: '2026-06-01');
 
-        app(CalculatePrices::class)->missing($this->finance, $this->project, 'material', new ReportFilter(CarbonImmutable::parse('2026-07-01'), CarbonImmutable::parse('2026-07-31')));
+        app(CalculatePrices::class)->missing($this->finance, $this->project, ['material'], new ReportFilter(CarbonImmutable::parse('2026-07-01'), CarbonImmutable::parse('2026-07-31')));
 
         $this->assertSame([['10.0000', '120.00', '1200.00'], ['-4.0000', '120.00', '-480.00']], $this->prices());
     }
@@ -177,7 +177,7 @@ class ClientPriceTest extends TestCase
 
         $this->assertSame([['10.0000', '110.00', '1100.00'], ['-4.0000', '110.00', '-440.00'], ['4.0000', '110.00', '440.00'], ['1.0000', '110.00', '110.00']], $this->prices(), 'A changed margin must not change a price by itself.');
 
-        $this->assertSame(3, app(CalculatePrices::class)->again($this->finance, $this->project, 'material', $this->june()));
+        $this->assertSame(3, app(CalculatePrices::class)->again($this->finance, $this->project, ['material'], $this->june()));
 
         $this->assertSame([['1.0000', '110.00', '110.00'], ['10.0000', '130.00', '1300.00'], ['-4.0000', '130.00', '-520.00'], ['4.0000', '130.00', '520.00']], $this->prices());
         $this->assertSame(3, ChargeEntry::query()->whereNotNull('replaced_at')->count());
@@ -187,6 +187,6 @@ class ClientPriceTest extends TestCase
     {
         $this->expectException(AuthorizationException::class);
 
-        app(CalculatePrices::class)->missing($this->memberOf($this->project, DefaultRole::ProjectManager), $this->project, 'material', $this->june());
+        app(CalculatePrices::class)->missing($this->memberOf($this->project, DefaultRole::ProjectManager), $this->project, ['material'], $this->june());
     }
 }

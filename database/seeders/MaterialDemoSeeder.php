@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Modules\Inventory\Actions\RecordStockDocument;
 use App\Modules\Inventory\Actions\SetMinimumStock;
 use App\Modules\Inventory\Models\StockBalance;
+use App\Modules\Inventory\Models\StockDocument;
 use App\Modules\Inventory\StockDocumentType;
 use App\Modules\Procurement\Actions\SaveGoodsReceipt;
 use App\Modules\Procurement\Actions\SavePurchaseOrder;
@@ -43,6 +44,8 @@ class MaterialDemoSeeder extends Seeder
 
     public function run(): void
     {
+        $this->schools();
+
         if (Requisition::query()->exists()) {
             return;
         }
@@ -67,7 +70,35 @@ class MaterialDemoSeeder extends Seeder
         $this->stock(StockDocumentType::Issue, ['Semen Portland 50 kg' => '45', 'Pasir cor' => '3'], 12, 'Lantai kerja pondasi');
         $this->receive($first, ['Semen Portland 50 kg' => '150', 'Besi beton ulir D13, 12 m' => '180']);
         $this->stock(StockDocumentType::Issue, ['Semen Portland 50 kg' => '80', 'Besi beton ulir D13, 12 m' => '96'], 0, 'Pengecoran kolom lantai 1');
-        app(SetMinimumStock::class)->handle($this->keeper, StockBalance::query()->whereRelation('item', 'name', 'Pasir cor')->firstOrFail(), '6');
+        app(SetMinimumStock::class)->handle($this->keeper, StockBalance::query()
+            ->whereRelation('warehouse', 'project_id', $this->project->id)
+            ->whereRelation('item', 'name', 'Pasir cor')
+            ->firstOrFail(), '6');
+    }
+
+    /**
+     * Costs in both projects of the school folder, so that its recap has something to compare. It also runs
+     * on a computer that was seeded before, where the sample items may have been renamed or removed.
+     */
+    private function schools(): void
+    {
+        $this->keeper = $this->user('admin');
+
+        foreach ([
+            'ALAM-SD' => [['Semen Portland 50 kg' => '120', 'Pasir cor' => '14'], ['Semen Portland 50 kg' => '86', 'Pasir cor' => '9.5'], 'Perbaikan lantai kelas'],
+            'ALAM-SMP' => [['Semen Portland 50 kg' => '60', 'Paku 7 cm' => '20'], ['Semen Portland 50 kg' => '22', 'Paku 7 cm' => '6.5'], 'Pagar sementara'],
+        ] as $code => [$opening, $used, $workArea]) {
+            $project = Project::query()->where('code', $code)->firstOrFail();
+            $names = array_keys($opening);
+
+            if (StockDocument::query()->whereBelongsTo($project)->exists() || Item::query()->whereIn('name', $names)->where('is_active', true)->count() !== count($names)) {
+                continue;
+            }
+
+            $this->project = $project;
+            $this->stock(StockDocumentType::Opening, $opening, 14);
+            $this->stock(StockDocumentType::Issue, $used, 6, $workArea);
+        }
     }
 
     /**

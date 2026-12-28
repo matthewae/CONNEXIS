@@ -58,6 +58,11 @@ Tabel di bawah adalah nilai awal.
 | Petugas Gudang, Petugas Alat | - | - | - | Bidangnya, tanpa harga | - | - | - |
 | Pengawas Lapangan | Upah di proyeknya saja | - | - | - | - | - | - |
 
+Rekap biaya proyek versi internal memuat jumlah upah setiap jabatan, jadi izinnya terpisah: *Rekap
+biaya proyek, termasuk jumlah upah*. Secara bawaan izin itu dimiliki Administrator Perusahaan, Manajer
+Proyek, dan Keuangan. Pembacanya juga harus boleh melihat harga internal dan harga klien. Rekap biaya
+folder memakai syarat yang sama untuk setiap proyek di dalamnya.
+
 Alat di gudang perusahaan bisa dilihat semua orang yang mengurus alat, tetapi hanya peran tingkat
 perusahaan yang bisa mengirimkannya. Menghapus alat dari daftar memerlukan izin menyetujui alat.
 Biaya sewa dicatat oleh Pengadaan, atau oleh penyetuju sewanya.
@@ -444,19 +449,29 @@ flowchart TD
     G --> H["Dikirim ke klien di luar aplikasi"]
 ```
 
-Rekap upah dan rekap kasbon hanya punya versi internal, jadi alur eksternal di atas tidak berlaku
-untuk keduanya.
+Rekap upah, rekap kasbon, dan rekap biaya folder hanya punya versi internal, jadi alur eksternal di
+atas tidak berlaku untuk ketiganya.
+
+**Rekap biaya proyek** menggabungkan material, tenaga kerja, dan alat dalam satu PDF. Sebelum versi
+eksternalnya bisa dibuat:
+
+1. Upah semua minggu yang berakhir di periode itu sudah disetujui.
+2. Biaya sewa alat sudah dicatat, dan alat yang dipakai punya tarif internal.
+3. Semua biaya yang ditagihkan punya harga klien.
+
+Bila ada yang belum, halaman Laporan menyebutkan apa yang kurang dan di halaman mana
+menyelesaikannya. Rekap satu folder dibuka dari daftar proyek, tombol **Rekap biaya** di dalam folder.
 
 Bila data berubah setelah PDF eksternal terbit, dokumen lama tidak ikut berubah.
 Petugas menerbitkan revisi dengan nomor baru yang merujuk ke dokumen sebelumnya. Satu PDF
 hanya direvisi satu kali. Koreksi berikutnya dibuat dari revisi terbarunya.
 
-**Harga klien** dihitung otomatis saat barang keluar, memakai margin yang berlaku pada
+**Harga klien** dihitung otomatis saat biaya dicatat, misalnya saat barang keluar atau upah disetujui, memakai margin yang berlaku pada
 tanggal itu.
 
-- Bila marginnya belum diatur, halaman Laporan menyebutkan barangnya, dan PDF berharga
+- Bila marginnya belum diatur, halaman Laporan menyebutkan bidangnya, dan PDF berharga
   belum bisa dibuat. Setelah margin diatur, pilih **Hitung harga**.
-- Bila margin diubah setelah barang keluar, harga lama tetap berlaku sampai petugas
+- Bila margin diubah setelah biaya dicatat, harga lama tetap berlaku sampai petugas
   memilih **Hitung ulang harga klien** untuk periode itu. PDF yang sudah terbit tidak berubah.
 - Barang yang kembali memakai harga saat keluar.
 

@@ -4,6 +4,7 @@ namespace App\Core\Reporting\Livewire;
 
 use App\Core\Catalog\Models\ItemCategory;
 use App\Core\Costing\Actions\CalculatePrices;
+use App\Core\Costing\CostSources;
 use App\Core\Projects\Models\Project;
 use App\Core\Reporting\Actions\IssueReport;
 use App\Core\Reporting\Models\IssuedReport;
@@ -106,40 +107,43 @@ class ReportIndex extends Component
     public function calculateMissing(CalculatePrices $calculate): void
     {
         [$report, $filter] = $this->pricedReport();
-        $priced = $calculate->missing(auth()->user(), $this->project, (string) $report->pricedModule(), $filter);
+        $priced = $calculate->missing(auth()->user(), $this->project, $report->pricedModules(), $filter);
 
         $this->toast($priced === 0
-            ? 'Belum ada margin yang berlaku pada tanggal pemakaiannya. Atur margin dengan tanggal mulai yang lebih awal.'
-            : "{$priced} pemakaian sudah punya harga klien.");
+            ? 'Belum ada margin yang berlaku pada tanggal biayanya. Atur margin dengan tanggal mulai yang lebih awal.'
+            : "{$priced} biaya sudah punya harga klien.");
     }
 
     public function calculateAgain(CalculatePrices $calculate): void
     {
         [$report, $filter] = $this->pricedReport();
-        $priced = $calculate->again(auth()->user(), $this->project, (string) $report->pricedModule(), $filter);
+        $priced = $calculate->again(auth()->user(), $this->project, $report->pricedModules(), $filter);
 
-        $this->toast("Harga klien untuk {$priced} pemakaian dihitung ulang.");
+        $this->toast("Harga klien untuk {$priced} biaya dihitung ulang.");
     }
 
-    public function render(ReportCatalog $catalog, ReportPrinter $printer): View
+    public function render(ReportCatalog $catalog, ReportPrinter $printer, CostSources $sources): View
     {
         $user = auth()->user();
         $reports = $catalog->for($user, $this->project);
         abort_if($reports === [], 404);
 
         [$report, $filter] = $this->preparedReport();
+        $unpriced = $report === null || $filter === null ? [] : $printer->countUnpriced($report, $this->project, $filter);
         $issuable = array_keys(array_filter($reports, fn (Report $option): bool => $option->isAllowed($user, $this->project, ReportVersion::External)));
 
         return view('reports.index', [
             'reports' => $reports,
             'byCategory' => array_keys(array_filter($reports, fn (Report $option): bool => $option->hasCategories())),
+            'bySearch' => array_keys(array_filter($reports, fn (Report $option): bool => $option->hasSearch())),
             'categories' => ItemCategory::query()->orderBy('name')->get(['id', 'name']),
             'current' => $report,
             'filter' => $filter,
             'obstacles' => $report === null || $filter === null ? [] : $this->obstacles($report, $filter, $printer),
             'offersSheet' => $report !== null && $filter !== null && $printer->fitsInSheet($report, $this->project, $filter),
-            'unpriced' => $report === null || $filter === null ? 0 : $printer->countUnpriced($report, $this->project, $filter),
-            'showsPrices' => $report?->pricedModule() !== null && $user->can('client-prices.view', $this->project),
+            'unpriced' => array_sum($unpriced),
+            'unpricedModules' => array_map(fn (string $module): string => $sources->nameOf($module), array_keys($unpriced)),
+            'showsPrices' => $report !== null && $report->pricedModules() !== [] && $user->can('client-prices.view', $this->project),
             'canPrice' => $user->can('client-prices.manage', $this->project),
             'revised' => $this->replaces === null ? null : IssuedReport::query()->find($this->replaces),
             'canIssue' => $issuable !== [],
@@ -185,7 +189,7 @@ class ReportIndex extends Component
     private function pricedReport(): array
     {
         [$report, $filter] = $this->preparedReport();
-        abort_if($report === null || $filter === null || $report->pricedModule() === null, 404);
+        abort_if($report === null || $filter === null || $report->pricedModules() === [], 404);
 
         return [$report, $filter];
     }

@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\DocumentFileController;
+use App\Http\Controllers\FolderCostPdfController;
+use App\Http\Controllers\FolderCostSheetController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ReportPdfController;
 use App\Http\Controllers\ReportSheetController;
@@ -61,6 +63,12 @@ Route::middleware('auth')->group(function (): void {
         Route::livewire('dokumen/{document}', 'documents::document-show')->middleware('can:documents.view,project')->whereNumber('document')->name('documents.show');
         Route::livewire('dokumen/{document}/ubah', 'documents::document-form')->middleware('can:documents.manage,project')->whereNumber('document')->name('documents.edit');
         Route::get('dokumen/{document}/berkas/{version}', DocumentFileController::class)->middleware('can:documents.view,project')->whereNumber(['document', 'version'])->name('documents.file');
+    });
+
+    Route::prefix('folder/{folder}/rekap-biaya')->whereNumber('folder')->name('folders.costs.')->group(function (): void {
+        Route::livewire('/', 'costs::folder-cost-page')->name('index');
+        Route::get('pdf', FolderCostPdfController::class)->name('pdf');
+        Route::get('excel', FolderCostSheetController::class)->name('sheet');
     });
 
     Route::livewire('persetujuan', 'approvals::approval-index')->name('approvals.index');

@@ -3,7 +3,9 @@
 namespace App\Modules\Workforce\Queries;
 
 use App\Core\Projects\Models\Project;
+use App\Core\Reporting\ReportFilter;
 use App\Modules\Workforce\Models\Attendance;
+use App\Modules\Workforce\Models\OvertimeAssignment;
 use App\Modules\Workforce\Models\OvertimeCandidate;
 use App\Modules\Workforce\Models\PayrollPeriod;
 use App\Modules\Workforce\OvertimeCandidateStatus;
@@ -101,6 +103,42 @@ final class UnpaidWork
                 'until' => $from->copy()->addDays(6),
                 'workers' => $work->clone()->whereBetween('work_date', [$from, $from->copy()->addDays(6)])->distinct()->count('worker_id'),
             ])
+            ->values()
+            ->toBase();
+    }
+
+    /**
+     * Weeks that end in a period and in which people worked, but whose wages nobody approved yet. What was
+     * recorded too late for an approved week does not count, because it is paid and dated with the next one.
+     *
+     * @return BaseCollection<int, Carbon> first days, earliest first
+     */
+    public function unapprovedWeeks(Project $project, ReportFilter $filter, int $weekStart): BaseCollection
+    {
+        [$from, $until] = [$filter->from->subDays(6), $filter->until];
+        $days = Attendance::query()
+            ->where('project_id', $project->id)
+            ->where('day_fraction', '>', 0)
+            ->whereDate('work_date', '>=', $from)
+            ->whereDate('work_date', '<=', $until)
+            ->whereNotExists($this->approvedPeriod('attendances.project_id', 'attendances.work_date'))
+            ->distinct()
+            ->pluck('work_date');
+        $evenings = OvertimeAssignment::query()
+            ->where('project_id', $project->id)
+            ->where('status', OvertimeStatus::Completed)
+            ->whereDate('work_date', '>=', $from)
+            ->whereDate('work_date', '<=', $until)
+            ->whereHas('candidates', fn (Builder $query) => $query->where('status', OvertimeCandidateStatus::Accepted)->where('minutes', '>', 0))
+            ->whereNotExists($this->approvedPeriod('overtime_assignments.project_id', 'overtime_assignments.work_date'))
+            ->distinct()
+            ->pluck('work_date');
+
+        return $days->concat($evenings)
+            ->map(fn (Carbon $date): Carbon => WorkWeek::firstDay($date, $weekStart))
+            ->unique(fn (Carbon $first): string => $first->toDateString())
+            ->filter(fn (Carbon $first): bool => $first->copy()->addDays(6)->betweenIncluded($filter->from, $filter->until))
+            ->sortBy(fn (Carbon $first): string => $first->toDateString())
             ->values()
             ->toBase();
     }

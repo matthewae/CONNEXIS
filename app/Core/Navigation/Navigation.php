@@ -90,7 +90,7 @@ final class Navigation
     {
         $links = [
             $this->link('Beranda', 'home', 'home', ['home']),
-            $this->link('Semua proyek', 'cube', 'projects.index', ['projects.index', 'projects.create']),
+            $this->link('Semua proyek', 'cube', 'projects.index', ['projects.index', 'projects.create', 'folders.*']),
             $this->link('Persetujuan', 'stamp', 'approvals.index', ['approvals.index'], waiting: $this->approvals->waitingFor($user)->count()),
             $this->link('Notifikasi', 'bell', 'notifications.index', ['notifications.index'], unread: $user->unreadNotifications()->count()),
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Workforce\Actions;
 
+use App\Core\Costing\CostLabel;
 use App\Core\Costing\CostLine;
 use App\Core\Costing\CostRecorder;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Modules\Workforce\Models\Payslip;
 use App\Modules\Workforce\Models\PayslipLine;
 use App\Modules\Workforce\PayrollSheet;
 use App\Modules\Workforce\PayslipLineKind;
+use App\Modules\Workforce\WorkforceCostSource;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -97,10 +99,10 @@ final class PayrollWriter
         $position = (string) $lines->firstOrFail()->position?->name;
 
         return match ($kind) {
-            PayslipLineKind::Attendance => new CostLine("{$position}, hari kerja", $sum('quantity'), $sum('amount')),
-            PayslipLineKind::Holiday => new CostLine("{$position}, jam kerja di hari libur", $sum('quantity'), $sum('amount')),
-            PayslipLineKind::Overtime => new CostLine("{$position}, jam lembur", $sum('quantity'), $sum('amount')),
-            PayslipLineKind::Leave => new CostLine("{$position}, izin atau sakit yang dibayar", $sum('quantity'), $sum('amount'), isChargeable: false),
+            PayslipLineKind::Attendance => new CostLine(CostLabel::of($position, 'hari kerja'), $sum('quantity'), $sum('amount')),
+            PayslipLineKind::Holiday => new CostLine(CostLabel::of($position, 'jam kerja di hari libur'), $sum('quantity'), $sum('amount')),
+            PayslipLineKind::Overtime => new CostLine(CostLabel::of($position, 'jam lembur'), $sum('quantity'), $sum('amount')),
+            PayslipLineKind::Leave => new CostLine(CostLabel::of($position, WorkforceCostSource::PAID_LEAVE), $sum('quantity'), $sum('amount'), isChargeable: false),
             PayslipLineKind::Addition, PayslipLineKind::Deduction => new CostLine('Tambahan upah', '1', $sum('amount'), isChargeable: false),
             PayslipLineKind::Overpayment => new CostLine('Kelebihan bayar upah yang ditarik kembali', '-1', (string) BigDecimal::of($sum('amount'))->negated(), isChargeable: false),
         };

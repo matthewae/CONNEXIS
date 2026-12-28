@@ -208,6 +208,7 @@ final class LogisticsModule extends ModuleDefinition
   | `settings()` | Aturan yang bisa diubah dari halaman Pengaturan |
   | `approvalTypes()` | Dokumen yang perlu disetujui, dengan peran awalnya |
   | `reports()` | Laporan proyek yang bisa dicetak, dalam dua versi atau internal saja |
+  | `costSource()` | Penjelasan biaya modul ini untuk rekap biaya proyek: nama dan satuannya, hari pencatatannya, dan apa yang belum tercatat |
   | `companyNavigation()` | Menu untuk halaman yang tidak terikat satu proyek |
   | `morphMap()` | Nama singkat model di database, supaya kelas bisa dipindah |
   | `listeners()` | Reaksi terhadap event dari Core atau modul yang dibutuhkannya |
@@ -294,7 +295,8 @@ hanya harga dan kolom yang bersifat rahasia.
 
 | Dokumen | Versi internal | Versi eksternal |
 |---|---|---|
-| Rekap biaya proyek | Biaya, harga klien, selisih | Harga klien |
+| Rekap biaya proyek, semua bidang | Biaya, yang ditanggung perusahaan, harga klien, selisih | Volume dan harga klien |
+| Rekap biaya folder | Semua proyek dalam satu folder berdampingan | **Tidak tersedia** |
 | Buku Material | Volume, vendor, nilai stok | Volume saja |
 | Rekap pemakaian material | Biaya, harga klien, selisih, susut | Volume dan harga klien |
 | Rekap kehadiran | Semua pekerja: hari kerja, izin, sakit, alpa, tarif, upah | Golongan Eksternal: hari kerja dan jabatan |
@@ -346,7 +348,28 @@ PDF ditolak selama ada hari pakai tanpa tarif internal atau masa sewa yang biaya
 dicatat, karena harganya akan kurang tanpa ada yang menyadari. Halaman Laporan menyebutkan alat
 dan nomor sewanya.
 
-Yang sudah ada: Buku Material, rekap pemakaian material, rekap kehadiran, rekap lembur, rekap
+### Rekap biaya proyek
+
+Rekap ini milik Core (`App\Core\Costing`), karena menjumlahkan biaya semua modul. Modul baru
+otomatis ikut begitu mencatat biaya lewat `CostRecorder`. Bila biayanya tidak dihitung dalam satuan
+barang, atau baru dicatat belakangan, modul itu menambahkan `costSource()`.
+
+- Versi internal dibaca `ProjectCosts`, dan versi eksternal dibaca `ClientCharges`, yang hanya
+  membuka `charge_entries`.
+- Satu barang atau pekerjaan menjadi satu baris. Harga satuan tidak ditampilkan karena bisa berubah
+  di tengah periode. Harga satuan ada di Excel dan di rekap setiap bidang.
+- Saringan kategori dan nama tidak tersedia, karena upah tidak punya kategori barang dan akan hilang
+  dari jumlahnya tanpa ada yang menyadari.
+- Biaya modul yang sudah dimatikan tetap dihitung.
+- PDF eksternal ditolak selama ada upah yang belum disetujui, biaya sewa yang belum dicatat, hari
+  pakai alat tanpa tarif, atau biaya tanpa harga klien. Versi internal tetap bisa dibuka dan
+  menyebutkan apa yang belum masuk.
+
+Rekap biaya folder (`FolderCosts`) hanya memuat proyek yang boleh dibuka pembacanya, dan mengatakan
+bila daftarnya dibatasi. Setiap proyek punya kontrak, nomor, dan arsip sendiri, jadi PDF untuk klien
+tetap diterbitkan per proyek.
+
+Yang sudah ada: rekap biaya proyek, rekap biaya folder, Buku Material, rekap pemakaian material, rekap kehadiran, rekap lembur, rekap
 upah, rekap kasbon, rekap alat, dan pemakaian alat per unit. Laporan lain dibuat bersama modulnya.
 
 Batas satu PDF adalah 750 baris, dan Excel 10.000 baris. Rekap kehadiran 720 baris memerlukan
@@ -466,7 +489,7 @@ Setiap tahap menghasilkan sesuatu yang bisa dicoba.
 | 3a | Pricing, Reporting dua versi, Procurement, Inventory, Material | Permintaan sampai Buku Material berjalan utuh, dan PDF kedua versi terbit |
 | 3b | Workforce | Absensi sampai slip upah mingguan berjalan utuh |
 | 3c | Equipment | Siklus hidup alat berjalan utuh |
-| 3d | Logistics dan rekap biaya proyek | Order angkutan sampai pembayaran, dan rekap gabungan terbit dalam dua versi |
+| 3d | Rekap biaya proyek, lalu Logistics | Order angkutan sampai pembayaran, dan rekap gabungan terbit dalam dua versi |
 | 4 dan 5 | Integrasi dan QA | Lihat bagian 14 |
 
 Uji pasang sengaja ditempatkan di tahap 2c. Masalah hosting lebih murah

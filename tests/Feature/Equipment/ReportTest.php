@@ -6,6 +6,7 @@ use App\Core\Access\DefaultRole;
 use App\Core\Catalog\ItemTracking;
 use App\Core\Catalog\Models\Item;
 use App\Core\Catalog\Models\Vendor;
+use App\Core\Costing\ProjectCostReport;
 use App\Core\Pricing\Models\PricingRule;
 use App\Core\Pricing\PricingMethod;
 use App\Core\Projects\Models\Project;
@@ -159,6 +160,21 @@ class ReportTest extends TestCase
 
         $this->chargeRent();
         $this->assertNull($this->obstacle());
+    }
+
+    public function test_the_recap_of_all_costs_waits_for_the_same_things(): void
+    {
+        $gap = fn (): string => (string) app(ProjectCostReport::class)->gap($this->project, $this->filter());
+        $this->assertStringContainsString('2 hari pakai alat yang belum punya tarif internal', $gap());
+        $this->assertStringContainsString('Biaya sewa Ekskavator PC200 belum dicatat', $gap());
+
+        $this->setRate();
+        $this->chargeRent();
+        $this->assertSame('', $gap());
+        $external = $this->pdf('rekap-biaya', 'eksternal');
+        $this->assertStringContainsString('Rp24.629.000', $external);
+        $this->assertStringContainsString('1 kali', $external);
+        $this->assertLacks(['rahasia', 'milik', 'sewa', $this->rental->number], $external);
     }
 
     public function test_the_recap_per_unit_tells_how_the_days_were_spent_without_prices(): void

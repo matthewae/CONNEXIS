@@ -20,6 +20,7 @@ use App\Core\Documents\DocumentCategory;
 use App\Core\Documents\Models\Document;
 use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\Pricing\Actions\SetPricingRule;
+use App\Core\Pricing\Models\PricingRule;
 use App\Core\Pricing\PricingMethod;
 use App\Core\Pricing\PricingTarget;
 use App\Core\Projects\ClientType;
@@ -96,6 +97,11 @@ class DemoSeeder extends Seeder
 
         if (Item::query()->doesntExist()) {
             $this->catalog($owner, $shophouses);
+        }
+
+        // Added later than the other margins, so a computer that was seeded before gets it too.
+        if (PricingRule::query()->whereNull('project_id')->where('module', 'workforce')->doesntExist()) {
+            app(SetPricingRule::class)->handle($owner, null, PricingTarget::module('workforce'), PricingMethod::Percentage, '12', today()->startOfYear());
         }
 
         if (Document::query()->doesntExist()) {

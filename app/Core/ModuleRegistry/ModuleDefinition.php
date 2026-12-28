@@ -4,6 +4,7 @@ namespace App\Core\ModuleRegistry;
 
 use App\Core\Access\PermissionGroup;
 use App\Core\Approval\ApprovalType;
+use App\Core\Costing\CostSource;
 use App\Core\Reporting\Report;
 use App\Core\Settings\SettingDefinition;
 use App\Core\System\NightlyCheck;
@@ -146,6 +147,17 @@ abstract class ModuleDefinition
     public function reports(): array
     {
         return [];
+    }
+
+    /**
+     * Explains the costs of this module to the recap of all costs. Needed when a cost is not counted in
+     * the unit of its item, or is recorded later than the work.
+     *
+     * @return ?class-string<CostSource>
+     */
+    public function costSource(): ?string
+    {
+        return null;
     }
 
     public function path(string $file = ''): string

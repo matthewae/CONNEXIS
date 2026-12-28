@@ -10,7 +10,7 @@
     </x-page-head>
 
     <x-panel class="mb-5">
-        <form novalidate wire:submit="prepare" x-data="{ byCategory: @js($byCategory) }" class="grid grid-cols-2 items-start gap-x-3 gap-y-4 p-[18px] desk:flex desk:flex-wrap">
+        <form novalidate wire:submit="prepare" x-data="{ byCategory: @js($byCategory), bySearch: @js($bySearch) }" class="grid grid-cols-2 items-start gap-x-3 gap-y-4 p-[18px] desk:flex desk:flex-wrap">
             <x-select label="Laporan" name="report" wire:model="report" field-class="max-desk:col-span-2 desk:flex-[1.6_1_220px]">
                 <option value="">Pilih laporan</option>
                 @foreach ($reports as $key => $option)
@@ -27,7 +27,9 @@
                     @endforeach
                 </x-select>
             </div>
-            <x-input label="Nama atau kode" name="search" type="search" wire:model="search" maxlength="100" placeholder="Semua" field-class="max-desk:col-span-2 desk:flex-[1.2_1_140px]" />
+            <div class="max-desk:col-span-2 desk:flex-[1.2_1_140px]" x-show="$wire.report === '' || bySearch.includes($wire.report)" @style(['display: none' => $report !== '' && ! in_array($report, $bySearch, true)])>
+                <x-input label="Nama atau kode" name="search" type="search" wire:model="search" maxlength="100" placeholder="Semua" />
+            </div>
             <button type="submit" class="btn btn-main max-desk:col-span-2 desk:mt-[23px]" wire:loading.attr="disabled" wire:target="prepare">Siapkan laporan</button>
         </form>
     </x-panel>
@@ -46,7 +48,7 @@
 
             @if ($showsPrices && $unpriced > 0)
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-panel bg-safety-wash px-[18px] py-3 text-safety-ink">
-                    <p><span class="flag" style="font-weight: 600">{{ $unpriced }} pemakaian belum punya harga klien</span><br>Harga dihitung dari margin yang berlaku pada tanggal pemakaiannya.</p>
+                    <p><span class="flag" style="font-weight: 600">{{ $unpriced }} biaya belum punya harga klien</span><br>Harga dihitung dari margin {{ implode(', ', $unpricedModules) }} yang berlaku pada tanggal biayanya.</p>
                     <div class="flex flex-wrap gap-2 max-desk:w-full max-desk:*:flex-1">
                         <a href="{{ route('projects.margins', $project) }}" class="btn">{{ $canPrice ? 'Atur margin' : 'Lihat margin' }}</a>
                         @if ($canPrice)
@@ -101,10 +103,10 @@
 
             @if ($showsPrices && $canPrice && $unpriced === 0 && in_array(null, $obstacles, true))
                 <p class="mt-4 text-muted">
-                    Margin berubah setelah barangnya dipakai?
+                    Margin berubah setelah biayanya dicatat?
                     <button type="button" class="link" x-data x-on:click="$dispatch('confirm', {
                         title: 'Hitung ulang harga klien?',
-                        message: 'Semua harga klien di laporan ini dihitung lagi dengan margin yang sekarang tersimpan untuk tanggal pemakaiannya. PDF yang sudah terbit tidak berubah.',
+                        message: 'Semua harga klien di laporan ini dihitung lagi dengan margin yang sekarang tersimpan untuk tanggal biayanya. PDF yang sudah terbit tidak berubah.',
                         action: 'Hitung ulang',
                         tone: 'main',
                         run: () => $wire.calculateAgain(),

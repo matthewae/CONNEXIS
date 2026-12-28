@@ -3,6 +3,7 @@
 namespace App\Core\Projects\Livewire;
 
 use App\Core\Access\AccessControl;
+use App\Core\Costing\FolderCosts;
 use App\Core\Projects\Actions\DeleteProjectFolder;
 use App\Core\Projects\Actions\SaveProjectFolder;
 use App\Core\Projects\Models\Project;
@@ -95,7 +96,7 @@ class ProjectIndex extends Component
         $this->toast("Folder {$folder->name} dihapus.");
     }
 
-    public function render(AccessControl $access): View
+    public function render(AccessControl $access, FolderCosts $costs): View
     {
         $user = auth()->user();
         $visible = $access->visibleProjects($user);
@@ -112,6 +113,7 @@ class ProjectIndex extends Component
             'isFiltered' => $isFiltered,
             'groups' => $this->groups($matching),
             'canManage' => $canManage,
+            'seesCosts' => fn (ProjectGroup $group): bool => $group->projects->contains(fn (Project $project): bool => $costs->isReadable($user, $project)),
             'emptyFolders' => $canManage && ! $isFiltered ? ProjectFolder::query()->doesntHave('projects')->orderBy('name')->get() : [],
             'choices' => $canManage ? $this->choices() : [],
         ])->title('Proyek');

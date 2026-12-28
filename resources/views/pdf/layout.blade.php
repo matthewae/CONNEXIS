@@ -22,7 +22,7 @@
         .bad { color: #b3261e; font-weight: bold; }
         .wait { color: #7a5c00; font-weight: bold; }
         .good { color: #0f5a33; }
-        h2 { font-size: 11pt; margin: 16pt 0 3pt; }
+        h2 { font-size: 11pt; margin: 16pt 0 3pt; page-break-after: avoid; }
         p { margin: 0 0 8pt; }
         .number { text-align: right; }
         td.number { white-space: nowrap; }

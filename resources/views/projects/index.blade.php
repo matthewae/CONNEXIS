@@ -79,18 +79,23 @@
                                 @foreach ($group->projects as $project)
                                     <x-project-row :$project is-nested x-cloak x-show="isOpen" wire:key="project-{{ $project->id }}" />
                                 @endforeach
-                                @if ($canManage)
+                                @if ($canManage || $seesCosts($group))
                                     <tr x-cloak x-show="isOpen">
                                         <td colspan="4" class="desk:pl-[52px]!">
                                             <span class="flex flex-wrap gap-2">
-                                                <a href="{{ route('projects.create', ['folder' => $group->folder->id]) }}" class="btn btn-small"><x-icon name="plus" size="16" /> Proyek di folder ini</a>
-                                                <button type="button" class="btn btn-small" wire:click="editFolder({{ $group->folder->id }})">Atur folder</button>
-                                                <button type="button" class="btn btn-small" x-on:click="$dispatch('confirm', {
-                                                    title: @js("Hapus folder {$group->folder->name}?"),
-                                                    message: 'Hanya foldernya yang dihapus. Proyek di dalamnya tetap ada dan tampil sendiri di daftar.',
-                                                    action: 'Hapus folder',
-                                                    run: () => $wire.deleteFolder({{ $group->folder->id }}),
-                                                })">Hapus folder</button>
+                                                @if ($seesCosts($group))
+                                                    <a href="{{ route('folders.costs.index', $group->folder) }}" class="btn btn-small"><x-icon name="cash" size="16" /> Rekap biaya</a>
+                                                @endif
+                                                @if ($canManage)
+                                                    <a href="{{ route('projects.create', ['folder' => $group->folder->id]) }}" class="btn btn-small"><x-icon name="plus" size="16" /> Proyek di folder ini</a>
+                                                    <button type="button" class="btn btn-small" wire:click="editFolder({{ $group->folder->id }})">Atur folder</button>
+                                                    <button type="button" class="btn btn-small" x-on:click="$dispatch('confirm', {
+                                                        title: @js("Hapus folder {$group->folder->name}?"),
+                                                        message: 'Hanya foldernya yang dihapus. Proyek di dalamnya tetap ada dan tampil sendiri di daftar.',
+                                                        action: 'Hapus folder',
+                                                        run: () => $wire.deleteFolder({{ $group->folder->id }}),
+                                                    })">Hapus folder</button>
+                                                @endif
                                             </span>
                                         </td>
                                     </tr>

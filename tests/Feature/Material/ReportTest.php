@@ -184,16 +184,16 @@ class ReportTest extends TestCase
     {
         $page = Livewire::actingAs($this->finance)->withQueryParams(['laporan' => 'pemakaian-material', ...self::JUNE])
             ->test(ReportIndex::class, ['project' => $this->project])
-            ->assertSee('1 pemakaian belum punya harga klien')->assertDontSee('Terbitkan PDF');
+            ->assertSee('1 biaya belum punya harga klien')->assertDontSee('Terbitkan PDF');
 
         $this->actingAs($this->finance)->get(route('projects.reports.pdf', [$this->project, 'pemakaian-material', 'eksternal', ...self::JUNE]))
             ->assertRedirect(route('projects.reports.index', [$this->project, 'laporan' => 'pemakaian-material', ...self::JUNE]));
         $this->assertStringContainsString('Belum ada harga klien', $this->pdf('pemakaian-material', 'internal'));
 
-        $page->call('issue')->assertDispatched('toast', message: 'Masih ada pemakaian tanpa harga klien. Hitung harganya dulu.', type: 'error');
+        $page->call('issue')->assertDispatched('toast', message: 'Masih ada biaya tanpa harga klien. Hitung harganya dulu.', type: 'error');
         $this->assertSame(0, IssuedReport::query()->count());
 
-        $page->call('calculateMissing')->assertDispatched('toast', message: 'Belum ada margin yang berlaku pada tanggal pemakaiannya. Atur margin dengan tanggal mulai yang lebih awal.', type: 'success');
+        $page->call('calculateMissing')->assertDispatched('toast', message: 'Belum ada margin yang berlaku pada tanggal biayanya. Atur margin dengan tanggal mulai yang lebih awal.', type: 'success');
         $this->margin('10');
         $page->call('calculateMissing')->assertSee('Terbitkan PDF')->assertDontSee('belum punya harga klien');
     }
@@ -216,7 +216,7 @@ class ReportTest extends TestCase
             $this->fail('A client would miss five bags without knowing it.');
         } catch (BusinessRuleViolation $exception) {
             $this->assertTrue($hasLeft);
-            $this->assertSame('Masih ada pemakaian tanpa harga klien. Hitung harganya dulu.', $exception->getMessage());
+            $this->assertSame('Masih ada biaya tanpa harga klien. Hitung harganya dulu.', $exception->getMessage());
         }
     }
 

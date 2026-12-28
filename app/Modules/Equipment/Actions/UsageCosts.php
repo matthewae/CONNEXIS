@@ -2,10 +2,10 @@
 
 namespace App\Modules\Equipment\Actions;
 
+use App\Core\Costing\CostLabel;
 use App\Core\Costing\CostLine;
 use App\Core\Costing\CostRecorder;
 use App\Models\User;
-use App\Modules\Equipment\CostLabel;
 use App\Modules\Equipment\EquipmentModule;
 use App\Modules\Equipment\Models\EquipmentRate;
 use App\Modules\Equipment\Models\EquipmentUsage;

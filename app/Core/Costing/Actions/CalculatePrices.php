@@ -41,22 +41,24 @@ final class CalculatePrices
     /**
      * Price what has no price yet.
      *
+     * @param  list<string>  $modules
      * @return int number of costs that received a price
      */
-    public function missing(User $actor, Project $project, string $module, ReportFilter $filter): int
+    public function missing(User $actor, Project $project, array $modules, ReportFilter $filter): int
     {
-        return $this->run($actor, $project, $module, $filter, fn (): Collection => $this->unpriced->query($project, $module, $filter)->oldest('id')->get());
+        return $this->run($actor, $project, $modules, $filter, fn (string $module): Collection => $this->unpriced->query($project, [$module], $filter)->oldest('id')->get());
     }
 
     /**
      * Calculate every price again with the margins as they are now. The old prices stay in the history.
      * What was returned or cancelled later follows, also when that happened after the period.
      *
+     * @param  list<string>  $modules
      * @return int number of costs that received a price
      */
-    public function again(User $actor, Project $project, string $module, ReportFilter $filter): int
+    public function again(User $actor, Project $project, array $modules, ReportFilter $filter): int
     {
-        return $this->run($actor, $project, $module, $filter, function () use ($project, $module, $filter): Collection {
+        return $this->run($actor, $project, $modules, $filter, function (string $module) use ($project, $filter): Collection {
             $costs = $filter->narrow(CostEntry::query(), 'cost_entries')
                 ->where('project_id', $project->id)
                 ->where('module', $module)
@@ -80,38 +82,43 @@ final class CalculatePrices
     }
 
     /**
-     * @param  Closure(): Collection<int, CostEntry>  $select
+     * @param  list<string>  $modules
+     * @param  Closure(string): Collection<int, CostEntry>  $select
      */
-    private function run(User $actor, Project $project, string $module, ReportFilter $filter, Closure $select): int
+    private function run(User $actor, Project $project, array $modules, ReportFilter $filter, Closure $select): int
     {
         if (! $this->access->allows($actor, 'client-prices.manage', $project)) {
             throw new AuthorizationException;
         }
 
-        return DB::transaction(function () use ($actor, $project, $module, $filter, $select): int {
+        return DB::transaction(function () use ($actor, $project, $modules, $filter, $select): int {
             // Two people who press the button at the same time must not price a cost twice.
             Project::query()->whereKey($project->id)->lockForUpdate()->firstOrFail();
-            $before = $this->total($project, $module, $filter);
-            $costs = $select();
-
-            if ($costs->count() > self::LIMIT) {
-                throw new BusinessRuleViolation('Terlalu banyak catatan untuk dihitung sekaligus. Perpendek periodenya.');
-            }
-
+            $found = 0;
             $priced = 0;
 
-            foreach ($costs as $cost) {
-                $priced += $this->charges->price($actor, $cost->setRelation('project', $project)) === null ? 0 : 1;
-            }
+            foreach ($modules as $module) {
+                $before = $this->total($project, $module, $filter);
+                $costs = $select($module);
+                $found += $costs->count();
 
-            if ($costs->isNotEmpty()) {
-                $this->audit->record(
-                    'calculated', 'client_price', null, "{$this->modules->get($module)->name()}, {$filter->period()}",
-                    before: ['charge_total' => $before],
-                    after: ['charge_total' => $this->total($project, $module, $filter)],
-                    projectId: $project->id,
-                    visibleWith: 'client-prices.view',
-                );
+                if ($found > self::LIMIT) {
+                    throw new BusinessRuleViolation('Terlalu banyak catatan untuk dihitung sekaligus. Perpendek periodenya.');
+                }
+
+                foreach ($costs as $cost) {
+                    $priced += $this->charges->price($actor, $cost->setRelation('project', $project)) === null ? 0 : 1;
+                }
+
+                if ($costs->isNotEmpty()) {
+                    $this->audit->record(
+                        'calculated', 'client_price', null, "{$this->modules->get($module)->name()}, {$filter->period()}",
+                        before: ['charge_total' => $before],
+                        after: ['charge_total' => $this->total($project, $module, $filter)],
+                        projectId: $project->id,
+                        visibleWith: 'client-prices.view',
+                    );
+                }
             }
 
             return $priced;

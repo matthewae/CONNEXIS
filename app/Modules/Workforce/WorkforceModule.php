@@ -123,6 +123,11 @@ final class WorkforceModule extends ModuleDefinition
         return [AttendanceReport::class, OvertimeReport::class, PayrollReport::class, CashAdvanceReport::class];
     }
 
+    public function costSource(): string
+    {
+        return WorkforceCostSource::class;
+    }
+
     public function settings(): array
     {
         return [

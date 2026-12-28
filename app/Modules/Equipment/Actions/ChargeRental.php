@@ -2,12 +2,12 @@
 
 namespace App\Modules\Equipment\Actions;
 
+use App\Core\Costing\CostLabel;
 use App\Core\Costing\CostLine;
 use App\Core\Costing\CostRecorder;
 use App\Core\Settings\Settings;
 use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
-use App\Modules\Equipment\CostLabel;
 use App\Modules\Equipment\EquipmentAccess;
 use App\Modules\Equipment\EquipmentModule;
 use App\Modules\Equipment\Models\EquipmentMovement;

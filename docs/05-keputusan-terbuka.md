@@ -54,13 +54,16 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 28 | Apakah rekap lembur untuk klien menyebutkan pekerjaannya, misalnya "pengecoran kolom lantai 2"? | Tidak. Klien melihat nama, jabatan, tanggal, dan jam. Pekerjaannya diketik bebas untuk rekan kerja, jadi bisa memuat catatan internal |
 | 29 | Apakah klien perlu tahu alasan pekerja tidak hadir? | Tidak. Hari itu kosong di versi eksternal. Izin, sakit, dan alpa hanya ada di versi internal |
 | 30 | Apakah semua proyek harus punya folder? | Tidak. Proyek tanpa folder tampil sendiri. Folder boleh berisi satu proyek |
-| 31 | Apakah perlu rekap gabungan per folder, misalnya biaya SD dan SMP sekaligus? | Belum ada. Laporan tetap per proyek |
+| 31 | Apakah perlu rekap gabungan per folder, misalnya biaya SD dan SMP sekaligus? | Ada, khusus internal. PDF untuk klien tetap satu per proyek, karena nomor dan kontraknya per proyek |
 | 32 | Sewa bulanan dihitung bagaimana bila alat kembali sebelum genap sebulan? | Per hari, dengan 30 hari sebulan dan 7 hari seminggu. Jumlahnya bisa diganti dengan keterangan |
 | 33 | Apakah sewa per jam punya batas minimum, misalnya 50 jam sebulan? | Belum dihitung otomatis. Petugas mengganti jumlah jamnya saat mencatat biaya |
 | 34 | Apakah klien ditagih untuk hari alat sewa menganggur? | Ya. Harga klien mengikuti biaya sewanya, jadi volume pada tabel harga bisa lebih besar daripada hari pakai. PDF tidak menjelaskan selisih itu |
 | 35 | Siapa yang menyetujui sewa dan perpanjangannya? | Sewa: Manajer Proyek, lalu Keuangan. Perpanjangan: salah satu dari keduanya, langsung berlaku |
 | 36 | Apakah biaya perbaikan dan alat hilang dibebankan ke proyek? | Belum dicatat. Perbaikan dan kehilangan baru tercatat sebagai riwayat alat |
 | 37 | Berapa tarif internal setiap alat, dan siapa yang menetapkannya? | Diisi Administrator atau Keuangan. Selama kosong, PDF rekap alat untuk klien ditolak |
+| 38 | Upah satu minggu yang melewati pergantian bulan masuk ke rekap biaya bulan mana? | Bulan yang memuat hari terakhir minggu itu, sama seperti rekap upah |
+| 39 | Apakah selisih dihitung setelah biaya yang ditanggung perusahaan, misalnya barang hilang, tambahan upah, dan sakit yang dibayar? | Ya. Selisih adalah harga klien dikurangi seluruh biaya. Jumlah yang ditanggung perusahaan ditampilkan terpisah |
+| 40 | Berapa margin untuk tenaga kerja? | Belum diatur. Selama kosong, PDF rekap biaya untuk klien ditolak. Angka 12% di data contoh hanya contoh |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 

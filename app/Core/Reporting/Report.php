@@ -73,6 +73,14 @@ abstract class Report
     }
 
     /**
+     * Whether the report can be limited to a name or code.
+     */
+    public function hasSearch(): bool
+    {
+        return true;
+    }
+
+    /**
      * Rows in the Excel file, for reports that list more there than on paper.
      */
     public function countSheetRows(Project $project, ReportFilter $filter): int
@@ -89,15 +97,22 @@ abstract class Report
     {
         $filter = ReportFilter::fromQuery($query);
 
-        return $filter === null || $this->hasCategories() ? $filter : new ReportFilter($filter->from, $filter->until, search: $filter->search);
+        return $filter === null ? null : new ReportFilter(
+            $filter->from,
+            $filter->until,
+            $this->hasCategories() ? $filter->categoryId : null,
+            $this->hasSearch() ? $filter->search : '',
+        );
     }
 
     /**
-     * The module whose costs need a client price before the external version can be printed.
+     * Modules whose costs need a client price before the external version can be printed.
+     *
+     * @return list<string>
      */
-    public function pricedModule(): ?string
+    public function pricedModules(): array
     {
-        return null;
+        return [];
     }
 
     /**

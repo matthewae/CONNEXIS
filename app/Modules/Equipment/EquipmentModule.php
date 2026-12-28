@@ -138,6 +138,11 @@ final class EquipmentModule extends ModuleDefinition
         return [EquipmentRecapReport::class, EquipmentUsageReport::class];
     }
 
+    public function costSource(): string
+    {
+        return EquipmentCostSource::class;
+    }
+
     public function navigation(): array
     {
         return [
