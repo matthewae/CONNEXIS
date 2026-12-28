@@ -18,8 +18,8 @@ enum RequisitionStatus: string
             self::Draft => 'Belum diajukan',
             self::Pending => 'Menunggu persetujuan',
             self::Rejected => 'Ditolak',
-            self::Approved => 'Disetujui, belum dibeli',
-            self::Purchasing => 'Sedang dibeli',
+            self::Approved => 'Disetujui, belum dipesan',
+            self::Purchasing => 'Sedang dipenuhi',
             self::Completed => 'Selesai',
             self::Cancelled => 'Dibatalkan',
         };

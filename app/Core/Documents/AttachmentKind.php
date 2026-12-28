@@ -16,6 +16,8 @@ enum AttachmentKind: string
     case AbsenceLetter = 'absence_letter';
     case OvertimeLetter = 'overtime_letter';
     case PaymentReceipt = 'payment_receipt';
+    case HandoverLetter = 'handover_letter';
+    case Agreement = 'agreement';
     case Calculation = 'calculation';
     case Specification = 'specification';
     case Quotation = 'quotation';
@@ -32,6 +34,8 @@ enum AttachmentKind: string
             self::AbsenceLetter => 'Surat dokter atau surat izin',
             self::OvertimeLetter => 'Surat lembur yang ditandatangani',
             self::PaymentReceipt => 'Tanda terima atau perjanjian yang ditandatangani',
+            self::HandoverLetter => 'Berita acara yang ditandatangani',
+            self::Agreement => 'Perjanjian atau surat sewa',
             self::Calculation => 'Perhitungan',
             self::Specification => 'Gambar atau spesifikasi',
             self::Quotation => 'Penawaran harga',
@@ -43,7 +47,8 @@ enum AttachmentKind: string
     {
         return match ($this) {
             self::Receipt, self::TaxInvoice, self::Quotation => DocumentCategory::Receipt,
-            self::DeliveryNote, self::OvertimeLetter, self::PaymentReceipt => DocumentCategory::Letter,
+            self::DeliveryNote, self::OvertimeLetter, self::PaymentReceipt, self::HandoverLetter => DocumentCategory::Letter,
+            self::Agreement => DocumentCategory::Contract,
             self::Photo, self::SitePhoto => DocumentCategory::Photo,
             self::AbsenceLetter => DocumentCategory::Identity,
             self::Specification => DocumentCategory::Drawing,
@@ -54,7 +59,7 @@ enum AttachmentKind: string
     public function confidentiality(): DocumentConfidentiality
     {
         return match ($this) {
-            self::DeliveryNote, self::Photo, self::SitePhoto, self::OvertimeLetter, self::Specification => DocumentConfidentiality::ProjectTeam,
+            self::DeliveryNote, self::Photo, self::SitePhoto, self::OvertimeLetter, self::HandoverLetter, self::Specification => DocumentConfidentiality::ProjectTeam,
             self::AbsenceLetter => DocumentConfidentiality::PersonalData,
             default => DocumentConfidentiality::InternalPrices,
         };

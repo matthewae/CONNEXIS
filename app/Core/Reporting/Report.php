@@ -100,6 +100,15 @@ abstract class Report
         return null;
     }
 
+    /**
+     * What is still missing from the records of the period, so that a client would receive an incomplete
+     * report. Null when nothing is.
+     */
+    public function gap(Project $project, ReportFilter $filter): ?string
+    {
+        return null;
+    }
+
     public function isAllowed(User $user, Project $project, ReportVersion $version): bool
     {
         if (! in_array($version, $this->versions(), true)) {

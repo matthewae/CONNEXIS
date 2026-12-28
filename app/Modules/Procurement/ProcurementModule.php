@@ -11,6 +11,8 @@ use App\Core\ModuleRegistry\ModuleDefinition;
 use App\Core\ModuleRegistry\NavItem;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingType;
+use App\Modules\Procurement\Actions\TrackFulfilment;
+use App\Modules\Procurement\Contracts\RequestFulfilment;
 use App\Modules\Procurement\Listeners\ApplyApproval;
 use App\Modules\Procurement\Listeners\KeepItemCounting;
 use App\Modules\Procurement\Models\GoodsReceipt;
@@ -169,6 +171,11 @@ final class ProcurementModule extends ModuleDefinition
     public function morphMap(): array
     {
         return ['requisition' => Requisition::class, 'purchase_order' => PurchaseOrder::class, 'goods_receipt' => GoodsReceipt::class];
+    }
+
+    public function bindings(): array
+    {
+        return [RequestFulfilment::class => TrackFulfilment::class];
     }
 
     public function listeners(): array

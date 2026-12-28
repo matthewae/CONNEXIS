@@ -46,7 +46,7 @@
                     <p class="text-sm text-muted" style="font-weight: 560">Jumlah harga</p>
                     <p class="flex items-center desk:min-h-10 desk:justify-end" style="font-weight: 640" x-text="rupiah(net(line))"></p>
                 </div>
-                <x-slot:footer>@include('procurement::orders.totals')</x-slot:footer>
+                <x-slot:footer><x-line-totals :$taxModes :$taxRate :$taxPortion /></x-slot:footer>
             </x-line-items>
         </x-panel>
 

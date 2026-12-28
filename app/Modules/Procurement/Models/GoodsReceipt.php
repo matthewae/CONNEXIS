@@ -3,6 +3,7 @@
 namespace App\Modules\Procurement\Models;
 
 use App\Core\Audit\Concerns\RecordsChanges;
+use App\Core\Catalog\ItemTracking;
 use App\Core\Documents\Attachable;
 use App\Core\Documents\AttachmentKind;
 use App\Core\Documents\Concerns\HasAttachments;
@@ -86,6 +87,26 @@ class GoodsReceipt extends Model implements Attachable
     public function hasPurchaseReceipt(): bool
     {
         return $this->hasAttachment(AttachmentKind::Receipt) || $this->order->hasAttachment(AttachmentKind::Receipt);
+    }
+
+    /**
+     * Whether some of the goods are followed one by one, outside the stock.
+     */
+    public function bringsUnits(): bool
+    {
+        return $this->items()->whereRelation('item', 'tracking', ItemTracking::Unit)->exists();
+    }
+
+    /**
+     * Where the goods went, for a message after they were received.
+     */
+    public function arrivalNote(): string
+    {
+        return match (true) {
+            ! $this->bringsUnits() => 'Barangnya sudah masuk stok.',
+            $this->items()->whereRelation('item', 'tracking', ItemTracking::Quantity)->exists() => 'Barangnya masuk stok, dan alatnya masuk daftar alat.',
+            default => 'Alatnya sudah masuk daftar alat.',
+        };
     }
 
     public function attachmentKinds(): array

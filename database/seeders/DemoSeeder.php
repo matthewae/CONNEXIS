@@ -50,6 +50,8 @@ class DemoSeeder extends Seeder
 
         $this->account('Nanda Permata', 'hrd@connexis.test')->syncRoles([Role::fromDefault(DefaultRole::WorkforceAdministrator)]);
 
+        $this->account('Teguh Santoso', 'alat@connexis.test')->syncRoles([Role::fromDefault(DefaultRole::EquipmentOfficer)]);
+
         $manager = $this->account('Bagus Setiawan', 'manajer@connexis.test');
         $supervisor = $this->account('Yusuf Anwar', 'pengawas@connexis.test');
         $warehouse = $this->account('Dewi Lestari', 'gudang@connexis.test');
@@ -91,7 +93,7 @@ class DemoSeeder extends Seeder
             $this->documents($shophouses, $owner, $manager, $supervisor);
         }
 
-        $this->call([MaterialDemoSeeder::class, WorkforceDemoSeeder::class]);
+        $this->call([MaterialDemoSeeder::class, WorkforceDemoSeeder::class, EquipmentDemoSeeder::class]);
     }
 
     /**
@@ -101,8 +103,8 @@ class DemoSeeder extends Seeder
     {
         $vendors = [
             'store' => Vendor::query()->create(['name' => 'TB Contoh Jaya', 'type' => VendorType::Supplier, 'contact_name' => 'Bapak Slamet', 'phone' => '021 555 0110']),
-            'rental' => Vendor::query()->create(['name' => 'CV Contoh Alat Berat', 'type' => VendorType::EquipmentRental, 'phone' => '021 555 0120']),
         ];
+        Vendor::query()->create(['name' => 'CV Contoh Alat Berat', 'type' => VendorType::EquipmentRental, 'phone' => '021 555 0120']);
         Vendor::query()->create(['name' => 'Contoh Trans', 'type' => VendorType::Transport, 'phone' => '021 555 0130']);
 
         $categories = [];
@@ -122,7 +124,6 @@ class DemoSeeder extends Seeder
             ['Besi beton ulir D13, 12 m', 'Besi dan baja', 'batang', '142500', 'store'],
             ['Pasir cor', 'Agregat', 'm³', '315000', 'store'],
             ['Paku 7 cm', 'Bahan bekisting', 'kg', '21500', 'store'],
-            ['Excavator kelas 20 ton', 'Alat berat', 'jam', '450000', 'rental'],
         ] as [$name, $category, $unit, $price, $vendor]) {
             $item = app(SaveItem::class)->handle(null, [
                 'code' => null,

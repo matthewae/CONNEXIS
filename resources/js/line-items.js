@@ -85,8 +85,15 @@ export default ({ source, id = 'item_id', blank = {} }) => ({
         this.$wire.$errors.clear(`lines.${index}.${field}`);
     },
 
+    /** Rented equipment also has a duration: 2 units for 1,5 months. */
+    gross(line) {
+        const quantity = parse(line.quantity) ?? 0n;
+
+        return multiply('duration' in line ? multiply(quantity, parse(line.duration) ?? 0n) : quantity, parse(line.unit_price) ?? 0n, 2);
+    },
+
     net(line) {
-        const gross = multiply(parse(line.quantity) ?? 0n, parse(line.unit_price) ?? 0n, 2);
+        const gross = this.gross(line);
 
         return gross - divide(gross * (parse(line.discount_rate) ?? 0n), 100n * ONE * 100n) * 100n;
     },
@@ -96,11 +103,11 @@ export default ({ source, id = 'item_id', blank = {} }) => ({
     /**
      * Mirrors PurchaseTotals on the server.
      *
-     * @param {{discount: string, mode: string, rate: string, portion: [number, number]}} terms
+     * @param {{discount?: string, extra?: string, mode: string, rate: string, portion: [number, number]}} terms
      */
-    totals({ discount, mode, rate, portion }) {
-        const lines = this.lines.reduce((sum, line) => sum + this.net(line), 0n);
-        const gross = this.lines.reduce((sum, line) => sum + multiply(parse(line.quantity) ?? 0n, parse(line.unit_price) ?? 0n, 2), 0n);
+    totals({ discount, extra, mode, rate, portion }) {
+        const lines = this.lines.reduce((sum, line) => sum + this.net(line), parse(extra) ?? 0n);
+        const gross = this.lines.reduce((sum, line) => sum + this.gross(line), parse(extra) ?? 0n);
         const total = lines - (parse(discount) ?? 0n);
         const share = (parse(rate) ?? 0n) * BigInt(portion[0]);
         const whole = 100n * ONE * BigInt(portion[1]);

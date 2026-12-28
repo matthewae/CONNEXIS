@@ -35,9 +35,11 @@ final class ReportPrinter
      */
     public function obstacle(Report $report, ReportVersion $version, Project $project, ReportFilter $filter): ?string
     {
+        $gap = $version === ReportVersion::External ? $report->gap($project, $filter) : null;
         $rows = $report->countRows($version, $project, $filter);
 
         return match (true) {
+            $gap !== null => $gap,
             $rows === 0 => 'Tidak ada catatan pada periode ini.',
             $rows > self::MAX_ROWS => 'Terlalu banyak baris untuk satu PDF. Perpendek periodenya'.($report->hasCategories() ? ' atau pilih satu kategori.' : '.'),
             // A client must never receive a report from which a part is silently missing.

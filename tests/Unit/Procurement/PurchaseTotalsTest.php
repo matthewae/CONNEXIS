@@ -2,8 +2,8 @@
 
 namespace Tests\Unit\Procurement;
 
-use App\Modules\Procurement\PurchaseTotals;
-use App\Modules\Procurement\TaxMode;
+use App\Modules\Procurement\Contracts\PurchaseTotals;
+use App\Modules\Procurement\Contracts\TaxMode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

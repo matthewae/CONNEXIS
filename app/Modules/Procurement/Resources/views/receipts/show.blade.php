@@ -57,7 +57,7 @@
                             <th class="text-right!">Diterima baik</th>
                             <th class="text-right!">Ditolak</th>
                             @if ($canSeePrices)
-                                <th class="text-right!">Nilai masuk stok</th>
+                                <th class="text-right!">Nilai barang</th>
                             @endif
                         </tr>
                     </thead>
@@ -75,7 +75,7 @@
                                 <td data-label="Diterima baik" class="desk:text-right"><span>{{ IndonesianNumber::format($line->quantity) }} {{ $unit }}@if ($line->orderItem->unit_id !== $line->item->unit_id)<span class="block text-sm text-muted">= {{ IndonesianNumber::format($line->base_quantity) }} {{ $line->item->unit->symbol }}</span>@endif</span></td>
                                 <td data-label="Ditolak" class="desk:text-right {{ (float) $line->rejected_quantity > 0 ? 'text-bad' : 'text-muted' }}">{{ IndonesianNumber::format($line->rejected_quantity) }} {{ $unit }}</td>
                                 @if ($canSeePrices)
-                                    <td data-label="Nilai masuk stok" class="desk:text-right">{{ $line->total_cost === null ? '' : IndonesianNumber::rupiah($line->total_cost) }}</td>
+                                    <td data-label="Nilai barang" class="desk:text-right">{{ $line->total_cost === null ? '' : IndonesianNumber::rupiah($line->total_cost) }}</td>
                                 @endif
                             </tr>
                         @endforeach
@@ -97,7 +97,7 @@
         <x-dialog name="cancel" title="Batalkan {{ $isDirect ? 'pembelian' : 'penerimaan' }} ini?">
             <form novalidate wire:submit="cancel">
                 <div class="grid gap-4 p-[18px]">
-                    <p class="text-muted">{{ $isDirect ? 'Pembelian tunai dan penerimaannya dibatalkan bersama.' : 'PO kembali menunggu barang ini.' }} Stok dikurangi dengan catatan baru bertanggal hari ini. Tidak bisa dibatalkan bila barangnya sudah dipakai.</p>
+                    <p class="text-muted">{{ $isDirect ? 'Pembelian tunai dan penerimaannya dibatalkan bersama.' : 'PO kembali menunggu barang ini.' }} Stok dikurangi dengan catatan baru bertanggal hari ini. Tidak bisa dibatalkan bila barangnya sudah dipakai.{{ $hasUnits ? ' Alat yang masuk daftar alat ikut batal, selama belum dipindahkan atau dipakai.' : '' }}</p>
                     <x-input label="Alasan" name="cancel_reason" wire:model="cancel_reason" maxlength="300" placeholder="Salah hitung jumlah yang datang" />
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">

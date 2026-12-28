@@ -10,6 +10,8 @@ use App\Models\User;
 use App\Modules\Inventory\Contracts\StockReceipt;
 use App\Modules\Inventory\Contracts\StockReceiptLine;
 use App\Modules\Inventory\Contracts\StockRecorder;
+use App\Modules\Procurement\Events\GoodsReceived;
+use App\Modules\Procurement\Events\ReceivedUnits;
 use App\Modules\Procurement\GoodsReceiptStatus;
 use App\Modules\Procurement\LineCosts;
 use App\Modules\Procurement\Models\GoodsReceipt;
@@ -20,8 +22,9 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
 /**
- * Lets a receipt take effect: the goods enter the stock with their cost, and the purchase and its
- * requests move on. The caller has checked permissions and locked the purchase.
+ * Lets a receipt take effect: the goods enter the stock with their cost, units that are followed one by
+ * one are announced to whoever keeps them, and the purchase and its requests move on. The caller has
+ * checked permissions and locked the purchase.
  */
 final class PostGoodsReceipt
 {
@@ -36,6 +39,7 @@ final class PostGoodsReceipt
         $order->load('items.item.unit', 'items.unit', 'items.requisitionItem');
         $costs = LineCosts::of($order, (bool) $this->settings->get('procurement.tax.in_cost', on: $order->ordered_on));
         $entering = [];
+        $units = [];
 
         foreach ($receipt->items()->with('item')->get() as $line) {
             $ordered = $order->items->find($line->purchase_order_item_id) ?? throw new BusinessRuleViolation('Isi pembelian ini sudah berubah. Catat penerimaannya dari awal.');
@@ -46,13 +50,22 @@ final class PostGoodsReceipt
             $line->update(['total_cost' => (string) $value]);
             $ordered->forceFill(['received_quantity' => (string) BigDecimal::of($ordered->received_quantity)->plus($line->base_quantity)])->save();
 
-            if ($line->item->tracking === ItemTracking::Quantity && BigDecimal::of($line->base_quantity)->isPositive()) {
-                $entering[] = new StockReceiptLine($line->item_id, $line->base_quantity, (string) $value);
+            if (BigDecimal::of($line->base_quantity)->isPositive()) {
+                if ($line->item->tracking === ItemTracking::Quantity) {
+                    $entering[] = new StockReceiptLine($line->item_id, $line->base_quantity, (string) $value);
+                } else {
+                    $units[] = new ReceivedUnits($line->id, $line->item_id, $line->base_quantity, (string) $value);
+                }
             }
         }
 
         $receipt->update(['status' => GoodsReceiptStatus::Final]);
         $this->stock->receive($actor, $receipt, new StockReceipt($order->project, $receipt->warehouse_id, $receipt->number, $receipt->received_on, $order->vendor_id, $entering));
+
+        if ($units !== []) {
+            event(new GoodsReceived($actor, $order->project, $receipt->number, $receipt->received_on, $units));
+        }
+
         $this->updateOrder($order);
     }
 

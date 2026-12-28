@@ -79,18 +79,27 @@ final readonly class ReportFilter
         $query->whereDate("{$table}.occurred_on", '>=', $this->from)->whereDate("{$table}.occurred_on", '<=', $this->until);
 
         if ($this->categoryId !== null || $this->words() !== []) {
-            $query->whereIn("{$table}.item_id", function (Builder $items): void {
-                $items->from('items')->select('id');
-
-                if ($this->categoryId !== null) {
-                    $items->where('item_category_id', $this->categoryId);
-                }
-
-                $this->matching($items);
-            });
+            $query->whereIn("{$table}.item_id", fn (Builder $items) => $this->amongItems($items->from('items')->select('id')));
         }
 
         return $query;
+    }
+
+    /**
+     * Keep only the items that the report covers.
+     *
+     * @template TQuery of Builder|EloquentBuilder<*>
+     *
+     * @param  TQuery  $items
+     * @return TQuery
+     */
+    public function amongItems(Builder|EloquentBuilder $items): Builder|EloquentBuilder
+    {
+        if ($this->categoryId !== null) {
+            $items->where('item_category_id', $this->categoryId);
+        }
+
+        return $this->matching($items);
     }
 
     /**

@@ -4,6 +4,7 @@ import dateField from './date-field';
 import fileField from './file-field';
 import itemPicker from './item-picker';
 import lineItems from './line-items';
+import usageSheet from './usage-sheet';
 import workerPicker from './worker-picker';
 
 Alpine.data('attendanceSheet', attendanceSheet);
@@ -11,6 +12,7 @@ Alpine.data('dateField', dateField);
 Alpine.data('fileField', fileField);
 Alpine.data('itemPicker', itemPicker);
 Alpine.data('lineItems', lineItems);
+Alpine.data('usageSheet', usageSheet);
 Alpine.data('workerPicker', workerPicker);
 
 /**

@@ -12,6 +12,7 @@ use App\Core\Support\Rules\IndonesianDecimal;
 use App\Modules\Procurement\Actions\ChangeRequisition;
 use App\Modules\Procurement\Models\PurchaseOrder;
 use App\Modules\Procurement\Models\Requisition;
+use App\Modules\Procurement\Models\RequisitionFulfilment;
 use App\Modules\Procurement\Models\RequisitionItem;
 use App\Modules\Procurement\Queries\RequisitionProgress;
 use App\Modules\Procurement\RequisitionItemStatus;
@@ -119,6 +120,7 @@ class RequisitionShow extends Component
             'orders' => $canSeeOrders
                 ? PurchaseOrder::query()->whereRelation('items.requisitionItem', 'requisition_id', $this->requisition->id)->with('vendor')->latest('id')->get()
                 : null,
+            'fulfilments' => RequisitionFulfilment::query()->whereIn('requisition_item_id', $lines->modelKeys())->with('source')->orderBy('id')->get()->groupBy(fn (RequisitionFulfilment $fulfilment): string => "{$fulfilment->source_type}-{$fulfilment->source_id}"),
             'isDecided' => ! $status->isEditable() && $status !== RequisitionStatus::Pending,
         ])->title($this->requisition->number);
     }

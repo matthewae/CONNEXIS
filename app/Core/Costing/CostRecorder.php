@@ -53,11 +53,15 @@ final class CostRecorder
     }
 
     /**
-     * Take back everything a transaction has cost, on the date of the cancellation.
+     * Take back everything a transaction still costs, on the date of the cancellation. What it took back
+     * itself, because someone corrected it earlier, stays as it is.
      */
     public function reverse(User $actor, Model $source, DateTimeInterface $on): void
     {
-        foreach ($this->entriesOf($source) as $entry) {
+        $entries = $this->entriesOf($source);
+        $settled = $entries->whereIn('reverses_id', $entries->modelKeys());
+
+        foreach ($entries->except([...$settled->modelKeys(), ...$settled->pluck('reverses_id')->all()]) as $entry) {
             $this->record($actor, $entry->project, $entry->module, $source, $on, [new CostLine(
                 description: "Batal: {$entry->description}",
                 quantity: (string) BigDecimal::of($entry->quantity)->negated(),

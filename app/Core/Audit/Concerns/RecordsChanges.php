@@ -54,8 +54,9 @@ trait RecordsChanges
     /**
      * @param  array<string, mixed>  $before
      * @param  array<string, mixed>  $after
+     * @param  ?string  $visibleWith  permission needed to read this entry, when it is not the usual one
      */
-    public function recordAudit(string $action, array $before = [], array $after = [], ?string $note = null): void
+    public function recordAudit(string $action, array $before = [], array $after = [], ?string $note = null, ?string $visibleWith = null): void
     {
         app(AuditTrail::class)->record(
             $action,
@@ -66,7 +67,7 @@ trait RecordsChanges
             $after,
             $this->auditProjectId(),
             $note,
-            $this->auditVisibleWith(),
+            $visibleWith ?? $this->auditVisibleWith(),
         );
     }
 

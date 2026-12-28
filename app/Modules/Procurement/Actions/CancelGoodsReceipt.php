@@ -6,6 +6,7 @@ use App\Core\Access\AccessControl;
 use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
 use App\Modules\Inventory\Contracts\StockRecorder;
+use App\Modules\Procurement\Events\GoodsReceiptCancelled;
 use App\Modules\Procurement\GoodsReceiptStatus;
 use App\Modules\Procurement\Models\GoodsReceipt;
 use App\Modules\Procurement\Models\PurchaseOrder;
@@ -47,6 +48,7 @@ final class CancelGoodsReceipt
             }
 
             $this->stock->reverse($actor, $receipt);
+            event(new GoodsReceiptCancelled($actor, $order->project, array_values($receipt->items->modelKeys()), $reason));
             $receipt->update(['status' => GoodsReceiptStatus::Cancelled]);
             $receipt->recordAudit('voided', note: $reason);
 

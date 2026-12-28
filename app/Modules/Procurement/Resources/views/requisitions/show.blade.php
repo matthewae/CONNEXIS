@@ -109,6 +109,27 @@
                 </x-panel>
             @endif
 
+            @if ($fulfilments->isNotEmpty())
+                <x-panel title="Dipenuhi tanpa pembelian">
+                    <ul class="rows">
+                        @foreach ($fulfilments as $group)
+                            @php($source = $group->first()->source)
+                            <li class="min-w-0">
+                                @if ($source?->canBeOpenedBy(auth()->user()))
+                                    <a href="{{ $source->fulfilmentUrl() }}" class="link">{{ $source->fulfilmentLabel() }}</a>
+                                @else
+                                    <span style="font-weight: 600">{{ $source?->fulfilmentLabel() }}</span>
+                                @endif
+                                @foreach ($group as $fulfilment)
+                                    @php($line = $lines->find($fulfilment->requisition_item_id))
+                                    <p class="text-sm break-words text-muted">{{ $line->item->name }}: {{ IndonesianNumber::format($fulfilment->fulfilled_quantity) }} dari {{ IndonesianNumber::format($fulfilment->planned_quantity) }} {{ $line->item->unit->symbol }} sudah datang</p>
+                                @endforeach
+                            </li>
+                        @endforeach
+                    </ul>
+                </x-panel>
+            @endif
+
             @if ($canCancel)
                 <p><button type="button" class="link" x-on:click="$dispatch('open-dialog', { name: 'cancel' })">Batalkan permintaan ini</button></p>
             @endif

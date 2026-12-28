@@ -13,8 +13,8 @@ use App\Core\Support\Livewire\ShowsBusinessRules;
 use App\Core\Support\Rules\IndonesianDecimal;
 use App\Modules\Inventory\Contracts\WarehouseDirectory;
 use App\Modules\Procurement\Actions\RecordDirectPurchase;
+use App\Modules\Procurement\Contracts\TaxMode;
 use App\Modules\Procurement\Queries\PurchaseOptions;
-use App\Modules\Procurement\TaxMode;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -95,7 +95,7 @@ class DirectPurchaseForm extends Component
             'notes' => null,
         ], array_values($data['lines'])), $data['file'] ?? null);
 
-        session()->flash('toast', "{$order->number} dicatat. Barangnya sudah masuk stok.");
+        session()->flash('toast', "{$order->number} dicatat. {$order->receipts()->firstOrFail()->arrivalNote()}");
         $this->redirectRoute('procurement.orders.show', [$this->project, $order]);
     }
 

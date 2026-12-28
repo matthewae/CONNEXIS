@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Modules\Procurement;
+namespace App\Modules\Procurement\Contracts;
 
 /**
  * How value added tax (PPN) relates to the prices of the vendor.

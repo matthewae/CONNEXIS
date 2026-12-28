@@ -1,6 +1,7 @@
+import { keepDraft } from './sheet-draft';
+
 const AT_WORK = ['present', 'half_day'];
 const HALF_DAY_ENDS = '12.00';
-const DRAFT_LIFETIME = 3 * 24 * 60 * 60 * 1000;
 
 /**
  * The attendance of one day. Rows stay in the browser until they are saved, so filling them in needs no
@@ -17,6 +18,7 @@ export default ({ source, draft }) => ({
     reasonError: '',
     isBusy: false,
     isRestored: false,
+    storage: keepDraft(draft),
 
     init() {
         this.groups = JSON.parse(document.getElementById(source).textContent).map((group) => ({
@@ -25,8 +27,8 @@ export default ({ source, draft }) => ({
             until: group.until.replace(':', '.'),
             rows: group.rows.map((row) => ({ ...row, ...fields(row.saved), error: '', showsNote: Boolean(row.saved?.note) })),
         }));
-        this.restore();
-        this.$watch('groups', () => this.remember());
+        this.isRestored = this.storage.restore(this.rows, isSame, (row, entry) => Object.assign(row, fields(entry), { showsNote: Boolean(entry?.note) }));
+        this.$watch('groups', () => this.storage.remember(this.pending()));
     },
 
     get rows() {
@@ -35,6 +37,10 @@ export default ({ source, draft }) => ({
 
     get changed() {
         return this.rows.filter((row) => !isSame(entryOf(row), row.saved));
+    },
+
+    pending() {
+        return this.changed.map((row) => ({ id: row.id, before: row.saved, after: entryOf(row) }));
     },
 
     get saveLabel() {
@@ -96,7 +102,7 @@ export default ({ source, draft }) => ({
     },
 
     async submit(send) {
-        const sent = this.changed.map((row) => ({ id: row.id, before: row.saved, after: entryOf(row) }));
+        const sent = this.pending();
 
         if (!sent.length || this.isBusy) {
             return;
@@ -118,7 +124,7 @@ export default ({ source, draft }) => ({
             if (!this.reasonError && !this.rows.some((row) => row.error)) {
                 sent.forEach(({ id, after }) => (this.rows.find((row) => row.id === id).saved = after));
                 this.isRestored = false;
-                localStorage.removeItem(draft);
+                this.storage.forget();
             } else {
                 this.showProblem();
             }
@@ -142,41 +148,9 @@ export default ({ source, draft }) => ({
         return this.submit((rows) => this.$wire.requestCorrection(rows, this.reason));
     },
 
-    /** Bring back what was typed on this device, unless someone else has saved that worker since. */
-    restore() {
-        const stored = JSON.parse(localStorage.getItem(draft) ?? 'null');
-
-        if (!stored || Date.now() - stored.at > DRAFT_LIFETIME) {
-            return localStorage.removeItem(draft);
-        }
-
-        for (const row of this.rows) {
-            const own = stored.rows[row.id];
-
-            if (own && isSame(own.before, row.saved)) {
-                Object.assign(row, fields(own.after), { showsNote: Boolean(own.after?.note) });
-                this.isRestored = true;
-            }
-        }
-    },
-
     discard() {
         this.rows.forEach((row) => Object.assign(row, fields(row.saved), { error: '', showsNote: Boolean(row.saved?.note) }));
         this.isRestored = false;
-    },
-
-    remember() {
-        const rows = Object.fromEntries(this.changed.map((row) => [row.id, { before: row.saved, after: entryOf(row) }]));
-
-        try {
-            if (Object.keys(rows).length) {
-                localStorage.setItem(draft, JSON.stringify({ at: Date.now(), rows }));
-            } else {
-                localStorage.removeItem(draft);
-            }
-        } catch {
-            // Private windows may refuse storage. Saving still works.
-        }
     },
 });
 

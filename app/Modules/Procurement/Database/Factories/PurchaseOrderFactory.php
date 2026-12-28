@@ -5,11 +5,11 @@ namespace App\Modules\Procurement\Database\Factories;
 use App\Core\Catalog\Models\Vendor;
 use App\Core\Projects\Models\Project;
 use App\Models\User;
+use App\Modules\Procurement\Contracts\TaxMode;
 use App\Modules\Procurement\Models\PurchaseOrder;
 use App\Modules\Procurement\Models\RequisitionItem;
 use App\Modules\Procurement\PurchaseOrderStatus;
 use App\Modules\Procurement\PurchaseOrderType;
-use App\Modules\Procurement\TaxMode;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Factories\Factory;
 

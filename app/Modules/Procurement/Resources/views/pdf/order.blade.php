@@ -1,6 +1,6 @@
 @php
     use App\Core\Support\IndonesianNumber;
-    use App\Modules\Procurement\TaxMode;
+    use App\Modules\Procurement\Contracts\TaxMode;
 @endphp
 
 @extends('pdf.layout')

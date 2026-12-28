@@ -457,7 +457,7 @@
 
     /* A row of radio buttons drawn as one control. */
     .choices {
-        @apply grid auto-cols-fr grid-flow-col rounded-control border border-line-strong bg-white;
+        @apply grid auto-cols-[minmax(min-content,1fr)] grid-flow-col rounded-control border border-line-strong bg-white;
 
         label {
             @apply relative grid min-h-10 place-items-center border-l border-line px-1 text-center text-sm leading-tight;

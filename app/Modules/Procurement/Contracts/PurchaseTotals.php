@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Modules\Procurement;
+namespace App\Modules\Procurement\Contracts;
 
 use Brick\Math\BigDecimal;
 use Brick\Math\BigRational;
 use Brick\Math\RoundingMode;
 
 /**
- * The amounts of a purchase. The form shows the same calculation while typing, see resources/js/line-items.js.
+ * The amounts of a purchase or a rental. The form shows the same calculation while typing, see resources/js/line-items.js.
  *
  * Every line is rounded to two decimals, and tax to whole rupiah.
  */

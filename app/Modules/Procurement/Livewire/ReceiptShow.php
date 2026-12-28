@@ -31,7 +31,7 @@ class ReceiptShow extends Component
     {
         $save->finalize(auth()->user(), $this->receipt);
 
-        $this->reload('Penerimaan difinalkan. Barangnya sudah masuk stok.');
+        $this->reload("Penerimaan difinalkan. {$this->receipt->arrivalNote()}");
     }
 
     public function discard(SaveGoodsReceipt $save): void
@@ -47,7 +47,7 @@ class ReceiptShow extends Component
 
         $cancel->handle(auth()->user(), $this->receipt, $data['cancel_reason']);
 
-        $this->reload('Penerimaan dibatalkan. Barangnya sudah keluar dari stok.');
+        $this->reload('Penerimaan dibatalkan. Stok dan daftar alat sudah disesuaikan.');
     }
 
     public function render(Settings $settings, WarehouseDirectory $warehouses): View
@@ -61,6 +61,7 @@ class ReceiptShow extends Component
 
         return view('procurement::receipts.show', [
             'lines' => $this->receipt->items()->with('item.unit', 'orderItem.unit')->get(),
+            'hasUnits' => $this->receipt->bringsUnits(),
             'warehouse' => $warehouses->name($this->receipt->warehouse_id),
             'canOpenOrder' => $user->can('procurement.orders.view', $this->project),
             'canSeePrices' => $user->can('internal-prices.view', $this->project) && $this->receipt->status === GoodsReceiptStatus::Final,

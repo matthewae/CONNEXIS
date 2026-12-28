@@ -109,7 +109,7 @@ class ReceiptForm extends Component
             'notes' => $data['notes'] ?: null,
         ], $this->delivered($data['lines']), $data['file'] ?? null, $finalize);
 
-        session()->flash('toast', $finalize ? 'Penerimaan difinalkan. Barangnya sudah masuk stok.' : "{$receipt->number} disimpan, belum masuk stok.");
+        session()->flash('toast', $finalize ? "Penerimaan difinalkan. {$receipt->arrivalNote()}" : "{$receipt->number} disimpan, belum masuk stok.");
         $this->redirectRoute('procurement.receipts.show', [$this->project, $receipt]);
     }
 
