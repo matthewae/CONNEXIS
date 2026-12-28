@@ -64,6 +64,7 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 38 | Upah satu minggu yang melewati pergantian bulan masuk ke rekap biaya bulan mana? | Bulan yang memuat hari terakhir minggu itu, sama seperti rekap upah |
 | 39 | Apakah selisih dihitung setelah biaya yang ditanggung perusahaan, misalnya barang hilang, tambahan upah, dan sakit yang dibayar? | Ya. Selisih adalah harga klien dikurangi seluruh biaya. Jumlah yang ditanggung perusahaan ditampilkan terpisah |
 | 40 | Berapa margin untuk tenaga kerja? | Belum diatur. Selama kosong, PDF rekap biaya untuk klien ditolak. Angka 12% di data contoh hanya contoh |
+| 41 | Tenaga kerja di rekap biaya untuk klien: semua pekerja, atau hanya golongan *Eksternal* seperti di rekap kehadiran (nomor 1)? | Semua pekerja, dijumlahkan per jabatan tanpa nama. Akibatnya jumlah harinya bisa lebih besar daripada rekap kehadiran untuk klien |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
