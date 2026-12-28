@@ -17,6 +17,9 @@ final class ApprovalCatalog
     /** @var array<string, ApprovalType>|null */
     private ?array $types = null;
 
+    /** @var array<string, string> module by approval type */
+    private array $owners = [];
+
     public function __construct(private readonly ModuleRegistry $modules) {}
 
     /**
@@ -30,13 +33,26 @@ final class ApprovalCatalog
 
         $this->types = [];
 
-        foreach ([$this->coreTypes(), ...array_map(fn ($module): array => $module->approvalTypes(), array_values($this->modules->all()))] as $types) {
-            foreach ($types as $type) {
+        foreach ($this->coreTypes() as $type) {
+            $this->types[$type->key] = $type;
+        }
+
+        foreach ($this->modules->all() as $key => $module) {
+            foreach ($module->approvalTypes() as $type) {
                 $this->types[$type->key] = $type;
+                $this->owners[$type->key] = $key;
             }
         }
 
         return $this->types;
+    }
+
+    /**
+     * The module that this type belongs to, or null when it belongs to Core.
+     */
+    public function moduleOf(ApprovalType $type): ?string
+    {
+        return $this->owners[$type->key] ?? null;
     }
 
     public function get(string $key): ApprovalType

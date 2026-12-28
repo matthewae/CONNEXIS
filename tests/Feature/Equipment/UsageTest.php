@@ -215,6 +215,11 @@ class UsageTest extends TestCase
         $this->assertSame(0, EquipmentUsage::query()->count());
     }
 
+    public function test_an_approver_changes_a_recent_day_too(): void
+    {
+        $this->assertSame(1, $this->record(new UsageEntry(UsageState::Used), user: $this->memberOf($this->project, DefaultRole::ProjectManager), on: today()->subDay()));
+    }
+
     public function test_after_a_week_only_an_approver_changes_a_day(): void
     {
         $day = today()->subDays(8);

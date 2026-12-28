@@ -10,6 +10,7 @@ use App\Models\User;
 use Database\Seeders\AccessSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Testing\TestResponse;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -37,5 +38,14 @@ abstract class TestCase extends BaseTestCase
             ->create(['role_id' => Role::fromDefault($role)->id]);
 
         return $user;
+    }
+
+    /**
+     * Reads only what the page shows. Its scripts and attributes hold random tokens, which now and then
+     * contain "Rp" too.
+     */
+    protected function assertShowsNoAmount(TestResponse $page): void
+    {
+        $this->assertStringNotContainsString('Rp', strip_tags((string) preg_replace('/<script\b.*?<\/script>/s', '', (string) $page->getContent())));
     }
 }

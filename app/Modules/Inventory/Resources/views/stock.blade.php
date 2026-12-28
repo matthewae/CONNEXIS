@@ -46,7 +46,7 @@
                     <x-slot:actions><button type="button" class="btn" wire:click="clearFilters">Tampilkan semua</button></x-slot:actions>
                 @else
                     Stok bertambah saat barang pembelian diterima. Barang yang sudah ada sebelumnya dicatat sebagai stok awal.
-                    @if ($canManage)
+                    @if ($canManage && $project->status->isOpen())
                         <x-slot:actions><a href="{{ route('inventory.documents.create', [$project, 'stok-awal']) }}" class="btn">Catat stok awal</a></x-slot:actions>
                     @endif
                 @endif

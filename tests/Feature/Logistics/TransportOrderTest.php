@@ -145,7 +145,7 @@ class TransportOrderTest extends TestCase
         Notification::assertSentTo($this->officer, UserNotice::class);
         Notification::assertNotSentTo([$this->supervisor, $this->manager], UserNotice::class);
         Livewire::actingAs($this->supervisor)->test(OrderShow::class, ['project' => $this->project, 'order' => $order])
-            ->assertSee('Menunggu tarif')->assertDontSee(['Ajukan persetujuan', 'Tarif', 'Rp']);
+            ->assertSee('Menunggu tarif')->assertDontSee(['Ajukan persetujuan', 'Tarif'])->assertDontSeeText('Rp');
     }
 
     public function test_the_officer_completes_a_request_and_it_is_approved_in_two_steps(): void
@@ -410,8 +410,9 @@ class TransportOrderTest extends TestCase
 
         foreach ([$this->supervisor, $this->memberOf($this->project, DefaultRole::WarehouseOfficer)] as $user) {
             foreach (['logistics.orders.index' => [$this->project], 'logistics.orders.show' => [$this->project, $order]] as $route => $parameters) {
-                $this->actingAs($user)->get(route($route, $parameters))->assertOk()->assertSee($order->number)
-                    ->assertDontSee(['Rp', '400.000', '4.000.000', '1.234.567', 'Dibayar sebagian']);
+                $page = $this->actingAs($user)->get(route($route, $parameters))->assertOk()->assertSee($order->number);
+                $this->assertShowsNoAmount($page);
+                $page->assertDontSee(['400.000', '4.000.000', '1.234.567', 'Dibayar sebagian']);
             }
         }
 

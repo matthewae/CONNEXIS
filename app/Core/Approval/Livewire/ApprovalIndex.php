@@ -19,6 +19,7 @@ class ApprovalIndex extends Component
     public function render(ApprovalAuthority $authority, ApprovalCatalog $catalog): View
     {
         return view('approvals.index', [
+            'authority' => $authority,
             'catalog' => $catalog,
             'waiting' => $authority->waitingFor(auth()->user()),
             'submitted' => ApprovalRequest::query()

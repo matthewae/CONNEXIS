@@ -70,6 +70,7 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 43 | Siapa yang menyetujui order angkutan? | Manajer Proyek, lalu Keuangan. Tidak ada batas nilai, jadi order kecil pun melewati keduanya |
 | 44 | Apakah klien perlu melihat rute, pelaksana, dan nomor kendaraan? | Tidak. Klien melihat tanggal, jenis, muatan, volume, dan harga |
 | 45 | Angkutan yang berlangsung berhari-hari dicatat bagaimana? | Satu order per minggu atau per hari. Satu order punya satu tanggal selesai, dan seluruh biayanya masuk di tanggal itu |
+| 46 | Transaksi stok yang dibatalkan mengurangi rekap bulan mana? | Bulan saat dibatalkan, supaya Buku Material yang sudah dicetak tetap cocok. Upah, sewa, dan angkutan memakai tanggal asalnya, karena bisa dihitung ulang untuk tanggal yang sama |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 

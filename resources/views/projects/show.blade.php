@@ -102,13 +102,12 @@
                     </li>
                 @endforeach
             </ul>
-            <p class="border-t border-line-soft px-[18px] py-3 text-sm text-muted">
-                @php($supporting = collect($activeModules)->filter->isSupporting()->map->name())
-                @if ($supporting->isNotEmpty())
+            @php($supporting = collect($activeModules)->filter->isSupporting()->map->name())
+            @if ($supporting->isNotEmpty())
+                <p class="border-t border-line-soft px-[18px] py-3 text-sm text-muted">
                     {{ $supporting->join(' dan ') }} ikut aktif karena dibutuhkan modul di atas.
-                @endif
-                Halaman setiap modul muncul di menu setelah modulnya selesai dibangun.
-            </p>
+                </p>
+            @endif
         </x-panel>
     </div>
 </div>

@@ -42,7 +42,7 @@ class OrderIndex extends Component
 
         $user = auth()->user();
         $canSeePrices = $user->can('internal-prices.view', $this->project);
-        $canManage = $canSeePrices && $user->can('procurement.orders.manage', $this->project);
+        $canManage = $this->project->status->isOpen() && $canSeePrices && $user->can('procurement.orders.manage', $this->project);
         $search = '%'.addcslashes(trim($this->search), '%_\\').'%';
 
         return view('procurement::orders.index', [

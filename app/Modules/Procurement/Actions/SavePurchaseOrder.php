@@ -39,6 +39,10 @@ final class SavePurchaseOrder
             throw new AuthorizationException;
         }
 
+        if (! $project->status->isOpen()) {
+            throw new BusinessRuleViolation('Proyek ini sudah selesai atau dibatalkan, jadi tidak menerima pembelian baru.');
+        }
+
         return DB::transaction(function () use ($actor, $project, $order, $data, $lines, $submit): PurchaseOrder {
             if ($order !== null) {
                 $order = PurchaseOrder::query()->whereBelongsTo($project)->lockForUpdate()->findOrFail($order->id);

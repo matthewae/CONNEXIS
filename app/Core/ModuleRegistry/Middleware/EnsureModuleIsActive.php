@@ -3,6 +3,8 @@
 namespace App\Core\ModuleRegistry\Middleware;
 
 use App\Core\ModuleRegistry\ModuleActivation;
+use App\Core\ModuleRegistry\ModuleIsInactive;
+use App\Core\ModuleRegistry\ModuleRegistry;
 use App\Core\Projects\CurrentProject;
 use Closure;
 use Illuminate\Http\Request;
@@ -12,6 +14,7 @@ class EnsureModuleIsActive
 {
     public function __construct(
         private readonly ModuleActivation $activation,
+        private readonly ModuleRegistry $registry,
         private readonly CurrentProject $currentProject,
     ) {}
 
@@ -22,7 +25,11 @@ class EnsureModuleIsActive
     {
         $project = $this->currentProject->get();
 
-        abort_if($project === null || ! $this->activation->isActive($key, $project), 404);
+        abort_if($project === null, 404);
+
+        if (! $this->activation->isActive($key, $project)) {
+            throw new ModuleIsInactive($this->registry->get($key)->name(), $project);
+        }
 
         return $next($request);
     }

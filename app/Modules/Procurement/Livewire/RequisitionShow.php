@@ -116,7 +116,7 @@ class RequisitionShow extends Component
             'canAdjust' => $pending !== null && $authority->canDecide($user, $pending),
             'canClose' => ($canManage || $canBuy) && $status->isPurchasable(),
             'canCancel' => $canManage && ($status->isEditable() || $status === RequisitionStatus::Approved),
-            'canOrder' => $canBuy && $user->can('internal-prices.view', $this->project) && $status->isPurchasable() && $hasUnordered,
+            'canOrder' => $this->project->status->isOpen() && $canBuy && $user->can('internal-prices.view', $this->project) && $status->isPurchasable() && $hasUnordered,
             'orders' => $canSeeOrders
                 ? PurchaseOrder::query()->whereRelation('items.requisitionItem', 'requisition_id', $this->requisition->id)->with('vendor')->latest('id')->get()
                 : null,

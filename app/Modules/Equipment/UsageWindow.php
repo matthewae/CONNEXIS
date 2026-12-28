@@ -27,6 +27,7 @@ final class UsageWindow
     {
         return $project->status->isOpen()
             && ! $date->isAfter(today())
-            && $this->access->holds($user, $this->lastDay($project, $date)->gte(today()) ? EquipmentAccess::MANAGE : EquipmentAccess::APPROVE, $project);
+            && ($this->access->holds($user, EquipmentAccess::APPROVE, $project)
+                || ($this->lastDay($project, $date)->gte(today()) && $this->access->holds($user, EquipmentAccess::MANAGE, $project)));
     }
 }

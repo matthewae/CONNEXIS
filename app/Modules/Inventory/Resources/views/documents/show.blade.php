@@ -151,7 +151,7 @@
         <x-dialog name="cancel" title="Batalkan transaksi ini?">
             <form novalidate wire:submit="cancel">
                 <div class="grid gap-4 p-[18px]">
-                    <p class="text-muted">Stok dan biaya dikembalikan dengan catatan baru bertanggal hari ini. Transaksi yang salah tetap terlihat di Buku Material sebagai riwayat.</p>
+                    <p class="text-muted">Stok dan biaya dikembalikan dengan catatan baru bertanggal hari ini. Transaksi yang salah tetap terlihat di Buku Material sebagai riwayat. Bila Anda mencatat ulang yang benar, pakai tanggal hari ini juga, supaya rekap periode yang lama tidak menghitungnya dua kali.</p>
                     <x-input label="Alasan" name="cancel_reason" wire:model="cancel_reason" maxlength="300" placeholder="Salah pilih barang" />
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">

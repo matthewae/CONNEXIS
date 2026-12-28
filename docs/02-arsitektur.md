@@ -200,7 +200,11 @@ final class LogisticsModule extends ModuleDefinition
 - Tabel `modules` dan `project_modules` menentukan modul yang **aktif** untuk
   perusahaan dan per proyek.
 - Menu dibentuk dari modul aktif dikalikan izin pengguna.
-- Rute modul nonaktif menjawab 404. Datanya tetap tersimpan.
+- Rute modul nonaktif menjawab 404, dengan halaman yang menyebutkan modul mana yang dimatikan.
+  Datanya tetap tersimpan.
+- Persetujuan dokumen milik modul nonaktif tidak tampil dan tidak bisa diputuskan. Semuanya kembali
+  begitu modulnya diaktifkan. Modul tidak perlu mengurus ini sendiri, karena `ApprovalAuthority`
+  mengenali pemilik setiap jenis dokumen dari `approvalTypes()`.
 - Selain izin dan menu, modul dapat mendeklarasikan:
 
   | Metode | Isinya |
@@ -228,7 +232,7 @@ final class LogisticsModule extends ModuleDefinition
 | Riwayat perubahan | Trait `RecordsChanges` pada model. Isi `auditVisibleWith()` bila memuat harga atau data pribadi. Ubah model satu per satu, karena perubahan massal lewat query tidak tercatat |
 | Persetujuan | Model mengimplementasikan `Approvable`, didaftarkan di morph map, lalu `SubmitForApproval`. Status dokumen diubah modul sendiri saat menerima event `ApprovalCompleted`. Panelnya: `<livewire:approvals::approval-panel :subject="$model" />` |
 | Kabar ke karyawan | `UserNotice`, dikirim setelah transaksi berhasil. Jangan memuat nominal atau data pribadi |
-| Biaya proyek (`CostRecorder`) | `$costs->record($user, $project, 'material', $dokumen, $tanggal, $baris)` di dalam transaksi yang menimbulkan biaya. Harga klien langsung dihitung bila marginnya ada. Pembatalan memakai `reverse()`, bukan menghapus |
+| Biaya proyek (`CostRecorder`) | `$costs->record($user, $project, 'material', $dokumen, $tanggal, $baris)` di dalam transaksi yang menimbulkan biaya. Harga klien langsung dihitung bila marginnya ada. Pembatalan memakai `reverse()`, bukan menghapus. Tanggal pembaliknya harus tanggal biaya asalnya bila catatan itu bisa dihitung ulang untuk tanggal yang sama. Kalau tidak, rekap periode lama menghitungnya dua kali |
 | Lampiran, misalnya bon | Model mengimplementasikan `Attachable`, lalu `ManageAttachments`. Berkasnya menjadi dokumen proyek, jadi aturan aksesnya sama |
 | Berkas milik seseorang, misalnya KTP | `PersonalFiles`. Berkasnya selalu terenkripsi dan tidak masuk daftar dokumen proyek. Modul yang memutuskan siapa yang boleh membuka |
 | Laporan dua versi | Turunan `Report` dengan dua query terpisah: `internal()` dan `external()`. Yang kedua hanya boleh membaca volume dan `charge_entries` |
@@ -365,7 +369,8 @@ barang, atau baru dicatat belakangan, modul itu menambahkan `costSource()`.
   di tengah periode. Harga satuan ada di Excel dan di rekap setiap bidang.
 - Saringan kategori dan nama tidak tersedia, karena upah tidak punya kategori barang dan akan hilang
   dari jumlahnya tanpa ada yang menyadari.
-- Biaya modul yang sudah dimatikan tetap dihitung.
+- Biaya modul yang sudah dimatikan tetap dihitung, dan yang belum selesai dicatat di modul itu tetap
+  menahan PDF eksternal. Halamannya meminta modul itu diaktifkan dulu.
 - PDF eksternal ditolak selama ada upah yang belum disetujui, biaya sewa atau volume angkutan yang
   belum dicatat, hari pakai alat tanpa tarif, atau biaya tanpa harga klien. Versi internal tetap bisa dibuka dan
   menyebutkan apa yang belum masuk.
@@ -396,7 +401,7 @@ atau mengirim event yang didengar lapisan di atasnya.
 | Barang keluar | Inventory memanggil `CostRecorder` milik Core | Biaya material tercatat |
 | Barang dikembalikan ke gudang | Inventory memanggil `CostRecorder` | Biaya material berkurang dengan nilai yang sama |
 | Upah disetujui | Workforce memanggil `CostRecorder` per jabatan, tanpa nama pekerja | Biaya tenaga kerja tercatat pada hari terakhir periodenya |
-| Upah yang disetujui dibatalkan sebelum dibayar | Workforce memanggil `reverse()` | Biaya dan potongan kasbon dibalik |
+| Upah yang disetujui dibatalkan sebelum dibayar | Workforce memanggil `reverse()` | Biaya dan potongan kasbon dibalik di hari terakhir minggu itu |
 | Pemakaian alat milik sendiri dicatat | Equipment memanggil `CostRecorder` | Biaya tercatat pada hari itu. Perubahan membalik yang lama |
 | Biaya sewa dicatat | Equipment memanggil `CostRecorder` | Biaya tercatat pada hari terakhir periodenya |
 | Volume angkutan dicatat | Logistics memanggil `CostRecorder` per muatan | Biaya tercatat pada hari selesainya, menurut volume aktual |
@@ -474,6 +479,7 @@ berjalan di hosting.
 | Unit | Rumus upah, lembur, markup, rata-rata bergerak, pembulatan |
 | Feature | Setiap Action, alur persetujuan, dan izin per peran |
 | Integritas | Pembatalan, potongan ganda, saldo dibanding pergerakan. Seluruh tes dijalankan di SQLite, MySQL, dan MariaDB |
+| Lintas modul | `tests/Feature/Integration`: satu bulan proyek melewati semua modul dengan peran yang berbeda, dibandingkan dengan hitungan tangan. Termasuk pembatalan seluruhnya, modul yang dimatikan, proyek yang sudah selesai, dan akses setiap peran ke setiap halaman dan lampiran |
 | Banyak orang bersamaan | Belasan proses mencatat stok, permintaan, laporan, absensi, lembur, kasbon, dan upah pada saat yang sama di MySQL dan MariaDB. Dijalankan terpisah sebelum tahap dikirim, karena tes otomatis hanya memakai satu koneksi |
 | Data pribadi | NIK dan KTP tidak terbaca di database, berkas, riwayat, dan halaman, sampai dibuka oleh orang yang berhak |
 | Kebocoran harga | Setiap PDF eksternal dibuat dari data contoh, lalu teksnya diperiksa tidak memuat biaya, upah, vendor, atau margin |

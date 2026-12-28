@@ -21,6 +21,11 @@ Aturan yang tidak bisa dilanggar lewat pengaturan:
 - Tidak ada yang bisa mengubah peran atau menonaktifkan akunnya sendiri.
 - Manajer proyek tidak bisa mengubah perannya sendiri di proyek itu.
 
+Setelah proyek selesai atau dibatalkan, semua modul menolak pekerjaan baru: permintaan, PO, barang
+keluar, absensi, lembur, kasbon, sewa, pemakaian alat, dan angkutan. Yang masih berjalan tetap bisa
+diselesaikan, misalnya menerima barang yang sudah dipesan, memindahkan sisa stok, membayar upah,
+mengembalikan alat, dan mencetak laporan.
+
 Akun baru mendapat kata sandi sementara yang hanya tampil sekali dan wajib diganti
 saat pertama masuk.
 
@@ -180,7 +185,9 @@ flowchart TD
   selisih dan baru mengubah stok setelah disetujui. Kekurangannya menjadi biaya proyek yang
   tidak ditagihkan ke klien.
 - Transaksi yang salah dibatalkan dengan transaksi pembalik. Hanya peran dengan izin
-  menyetujui stok yang bisa membatalkan, dan alasannya tercatat.
+  menyetujui stok yang bisa membatalkan, dan alasannya tercatat. Pembaliknya bertanggal hari
+  pembatalan, supaya Buku Material periode lama tidak berubah. Karena itu catatan penggantinya
+  juga memakai tanggal hari ini.
 - Gudang pusat dipakai beberapa proyek. Nomor dan persetujuan dokumennya mengikuti proyek
   tempat transaksi dicatat.
 - Setelah proyek selesai, sisa barang hanya bisa dipindahkan atau dicocokkan.
@@ -318,7 +325,7 @@ flowchart TD
 - **Kasbon** yang paling lama dilunasi lebih dulu. Yang ikut dipotong hanya kasbon yang uangnya sudah
   diberikan sampai hari pembayaran upah.
 - **Setelah disetujui** periode hanya bisa dibatalkan oleh penyetuju, dan hanya selama belum ada yang
-  dibayar. Biaya dan potongannya dibalik, bukan dihapus. Setelah ada yang dibayar, kesalahan
+  dibayar. Biaya dan potongannya dibalik di hari terakhir minggu itu, bukan dihapus. Setelah ada yang dibayar, kesalahan
   diperbaiki lewat penyesuaian di minggu berikutnya.
 - **Biaya proyek** dicatat per jabatan: hari kerja, jam lembur, dan jam kerja di hari libur, tanpa
   nama pekerja. Potongan kasbon tidak mengurangi biaya, karena upahnya tetap dibayar penuh.

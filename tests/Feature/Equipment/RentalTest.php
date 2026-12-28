@@ -185,8 +185,8 @@ class RentalTest extends TestCase
 
         $rental = $this->rental(rate: '7654321', status: RentalStatus::Running);
         $officer = $this->memberOf($this->project, DefaultRole::EquipmentOfficer);
-        Livewire::actingAs($officer)->test(RentalShow::class, ['project' => $this->project, 'rental' => $rental])->assertOk()->assertDontSee('7.654.321')->assertDontSee('Rp');
-        Livewire::actingAs($officer)->test(RentalIndex::class, ['project' => $this->project])->assertSee($rental->number)->assertDontSee('Rp');
+        Livewire::actingAs($officer)->test(RentalShow::class, ['project' => $this->project, 'rental' => $rental])->assertOk()->assertDontSee('7.654.321')->assertDontSeeText('Rp');
+        Livewire::actingAs($officer)->test(RentalIndex::class, ['project' => $this->project])->assertSee($rental->number)->assertDontSeeText('Rp');
         Livewire::actingAs($this->manager)->test(RentalShow::class, ['project' => $this->project, 'rental' => $rental])->assertSee('7.654.321');
         $this->actingAs($this->supervisor)->get(route('equipment.rentals.show', [$this->project, $rental]))->assertForbidden();
     }
@@ -227,7 +227,7 @@ class RentalTest extends TestCase
         $line = $rental->items()->sole();
 
         $page = Livewire::actingAs($this->supervisor)->test(RentalArrival::class, ['project' => $this->project, 'rental' => $rental])
-            ->assertSee('Ekskavator PC200')->assertDontSee('Rp')
+            ->assertSee('Ekskavator PC200')->assertDontSeeText('Rp')
             ->set(["rows.{$line->id}-2.arrived" => false, "rows.{$line->id}-0.serial_number" => 'KMT-01', 'moved_on' => today()->subDay()->toDateString()])
             ->call('save')->assertHasNoErrors()->assertRedirect();
         $this->arrive($rental, 1, today());

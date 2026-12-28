@@ -50,7 +50,8 @@ final class CostSources
     }
 
     /**
-     * What is still missing from the costs of a project.
+     * What is still missing from the costs of a project. Switching off a module does not finish its work,
+     * so that work is missing as well.
      *
      * @return list<string>
      */
@@ -58,8 +59,14 @@ final class CostSources
     {
         $gaps = [];
 
-        foreach (array_keys($this->modules->activeModules($project)) as $module) {
-            $gaps = [...$gaps, ...$this->sourceOf($module)?->gaps($project, $filter) ?? []];
+        foreach ($this->keys() as $module) {
+            $missing = $this->sourceOf($module)?->gaps($project, $filter) ?? [];
+
+            if ($missing !== [] && ! $this->modules->isActive($module, $project)) {
+                $missing[] = "Modul {$this->nameOf($module)} sedang dimatikan, jadi aktifkan dulu untuk menyelesaikannya.";
+            }
+
+            $gaps = [...$gaps, ...$missing];
         }
 
         return $gaps;

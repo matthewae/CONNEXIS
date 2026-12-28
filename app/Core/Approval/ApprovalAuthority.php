@@ -5,6 +5,7 @@ namespace App\Core\Approval;
 use App\Core\Access\AccessControl;
 use App\Core\Access\DefaultRole;
 use App\Core\Approval\Models\ApprovalRequest;
+use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\Projects\Models\Project;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,13 +17,26 @@ use Illuminate\Database\Eloquent\Model;
  *
  * An approver holds the role of the step, for the company or in this project, and may read the
  * document. A super administrator may take any step. Nobody ever approves their own submission.
+ *
+ * While a module is switched off its pages are closed, so its requests wait until it returns.
  */
 final class ApprovalAuthority
 {
     public function __construct(
         private readonly AccessControl $access,
         private readonly ApprovalCatalog $catalog,
+        private readonly ModuleActivation $modules,
     ) {}
+
+    /**
+     * Whether the project still uses the module of this request.
+     */
+    public function isOpen(ApprovalRequest $request): bool
+    {
+        $module = $this->catalog->moduleOf($this->catalog->get($request->document_type));
+
+        return $module === null || $this->modules->isActive($module, $request->project);
+    }
 
     public function canDecide(User $user, ApprovalRequest $request): bool
     {
@@ -76,7 +90,8 @@ final class ApprovalAuthority
 
     private function mayReview(User $user, ApprovalRequest $request): bool
     {
-        return $this->access->allows($user, $this->catalog->get($request->document_type)->permission, $request->project)
+        return $this->isOpen($request)
+            && $this->access->allows($user, $this->catalog->get($request->document_type)->permission, $request->project)
             && $request->approvable->canBeOpenedBy($user);
     }
 

@@ -21,7 +21,7 @@
             @endforeach
         </ul>
         <p class="border-t border-line-soft px-[18px] py-3 text-sm text-muted">
-            Halaman setiap modul muncul di menu setelah modulnya selesai dibangun. Modul untuk satu proyek diatur dari halaman proyek itu.
+            Modul untuk satu proyek diatur dari halaman proyek itu.
         </p>
     </x-panel>
 </div>

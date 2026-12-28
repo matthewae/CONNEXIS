@@ -56,11 +56,12 @@ final class PayrollWriter
     }
 
     /**
-     * Takes back an approved period. Its payslips stay, so that people can see what was cancelled.
+     * Takes back an approved period. Its payslips stay, so that people can see what was cancelled. The
+     * costs go on the day on which they came, because the same week is calculated again on that day.
      */
     public function reverse(User $actor, PayrollPeriod $period): void
     {
-        $this->costs->reverse($actor, $period, today());
+        $this->costs->reverse($actor, $period, $period->ends_on);
         $this->release($period);
         CashAdvanceRepayment::query()
             ->whereIn('payslip_id', $period->payslips()->select('id'))

@@ -98,10 +98,10 @@ class MaterialFlowTest extends TestCase
         ], [[...$line, 'quantity' => '70']]);
         app(RecordReturn::class)->handle($this->staff['keeper'], $issue, '2026-06-18', [$issue->items()->firstOrFail()->id => '10'], null);
 
-        $this->actingAs($this->staff['keeper'])->get(route('material.ledger', $this->project))
+        $ledger = $this->actingAs($this->staff['keeper'])->get(route('material.ledger', $this->project))
             ->assertOk()
-            ->assertSeeTextInOrder(['12 Jun 2026', '60', '14 Jun 2026', '40', '100', '15 Jun 2026', '70', '30', '18 Jun 2026', '10', '40'])
-            ->assertDontSeeText('Rp');
+            ->assertSeeTextInOrder(['12 Jun 2026', '60', '14 Jun 2026', '40', '100', '15 Jun 2026', '70', '30', '18 Jun 2026', '10', '40']);
+        $this->assertShowsNoAmount($ledger);
 
         $report = app(MaterialUsageReport::class);
         $filter = new ReportFilter(CarbonImmutable::parse('2026-06-01'), CarbonImmutable::parse('2026-06-30'));
