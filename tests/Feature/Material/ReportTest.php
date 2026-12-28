@@ -126,15 +126,21 @@ class ReportTest extends TestCase
     }
 
     /**
-     * No word starts with these. A made-up name such as "Narpati" may still contain "rp".
-     *
      * @param  list<string>  $words
      */
     private function assertLacks(array $words, string $text): void
     {
         foreach ($words as $word) {
-            $this->assertDoesNotMatchRegularExpression('/\b'.preg_quote($word, '/').'/i', $text);
+            $this->assertStringNotContainsStringIgnoringCase($word, $text);
         }
+    }
+
+    /**
+     * Looks at the start of words only, because a made-up name such as "Narpati" contains "rp" too.
+     */
+    private function assertLacksAmounts(string $text): void
+    {
+        $this->assertDoesNotMatchRegularExpression('/\bRp/i', $text);
     }
 
     public function test_both_versions_of_the_usage_report_show_the_same_volume_but_only_one_shows_the_cost(): void
@@ -174,7 +180,8 @@ class ReportTest extends TestCase
             $this->assertStringContainsString($secret, $internal);
         }
 
-        $this->assertLacks(['Rp', 'rahasia', 'Barang keluar', 'bukti', 'nilai', 'internal'], $external);
+        $this->assertLacksAmounts($external);
+        $this->assertLacks(['rahasia', 'Barang keluar', 'bukti', 'nilai', 'internal'], $external);
     }
 
     public function test_the_external_versions_never_even_ask_the_database_for_costs(): void
@@ -349,7 +356,8 @@ class ReportTest extends TestCase
         $text = $this->pdf('buku-material', 'internal', $this->keeper);
 
         $this->assertStringContainsString('Catatan rahasia', $text);
-        $this->assertLacks(['Rp', 'Nilai'], $text);
+        $this->assertLacksAmounts($text);
+        $this->assertLacks(['Nilai'], $text);
         $headings = $this->sheet('buku-material', $this->keeper)->rangeToArray('A5:O5')[0];
         $this->assertContains('Vendor', $headings);
         $this->assertNotContains('Nilai barang', $headings);
