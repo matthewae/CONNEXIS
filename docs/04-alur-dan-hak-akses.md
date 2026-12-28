@@ -204,28 +204,42 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Tentukan tanggal, jam, dan jumlah orang"] --> B{"Cara memilih"}
-    B -->|"acak"| C["Sistem menyaring yang hadir dan memenuhi syarat"]
+    A["Tentukan pekerjaan dan jam selesai"] --> B{"Cara memilih"}
+    B -->|"undian"| C["Sistem menyaring yang memenuhi syarat"]
     C --> D["Undian, yang jarang lembur lebih berpeluang"]
-    B -->|"manual"| E["Pilih dari yang memenuhi syarat"]
-    D --> F["Hasil ditampilkan untuk ditinjau"]
+    B -->|"pilih langsung"| E["Pilih dari yang memenuhi syarat"]
+    D --> F["Kesediaan setiap orang dicatat"]
     E --> F
-    F --> G["Persetujuan pekerja dicatat"]
-    G --> H["Disetujui atasan"]
-    H --> I["Jam selesai aktual dicatat"]
+    F -->|"ada yang tidak ikut"| G["Diganti cadangan atau orang lain"]
+    G --> F
+    F -->|"semua bersedia"| H{"Manajer Proyek"}
+    H -->|"ditolak"| F
+    H -->|"disetujui"| I["Jam selesai aktual dicatat"]
     I --> J["Masuk perhitungan upah"]
 ```
 
-- **Penugasan adalah rencana, bukan bukti kerja.** Yang dibayar hanya jam aktual
-  yang dicatat setelah lembur selesai.
-- Peluang undian = 1 / (1 + jumlah lembur dalam 14 hari terakhir). Jumlah hari
-  dapat diatur.
-- Daftar calon, peluang, dan angka acak disimpan, sehingga hasil undian dapat
-  diperiksa ulang.
-- Pekerja yang tidak bersedia dapat diganti, dan penggantiannya tercatat.
-- Lembur dihitung sejak jam kerja golongannya selesai: pukul 17.00 untuk Internal
-  dan 16.00 untuk Eksternal, sampai paling lambat 18.00.
-- Sistem menolak lembur yang melewati batas per hari dan per minggu.
+- **Rencana bukan bukti kerja.** Yang dibayar hanya jam aktual yang dicatat setelah lembur. Jam itu
+  tidak bisa melewati jam yang disetujui, dan tidak bisa diisi sebelum waktunya lewat.
+- **Yang memenuhi syarat**: tercatat hadir seharian, tidak pulang sebelum jam kerjanya selesai, belum
+  ikut lembur lain pada tanggal itu, dan belum melewati batas per hari dan per minggu. Yang tidak
+  memenuhi syarat tetap terlihat beserta alasannya.
+- **Undian** hanya untuk hari yang sama. Bobotnya 1 / (1 + jumlah lembur dalam 14 hari sebelumnya, di
+  semua proyek). Jumlah hari bisa diatur, dan 0 berarti peluang semua orang sama.
+- Hasil undian tidak bisa diubah dengan tangan. Bila seseorang tidak ikut, penggantinya cadangan
+  berikutnya di urutan undian. Orang itu tidak diundi lagi pada tanggal yang sama.
+- Nomor undian, semua peserta, dan angkanya disimpan. Sistem mengundi ulang setiap kali halamannya
+  dibuka dan menampilkan apakah hasilnya masih cocok.
+- Mengundi ulang hanya bisa dengan membatalkan dan membuat lembur baru. Undian yang dibatalkan tetap
+  tersimpan dan terlihat oleh penyetuju, beserta alasannya di Riwayat.
+- **Kesediaan** harus tercatat untuk semua orang sebelum lembur diajukan. Bila jam selesainya
+  diperpanjang, kesediaannya ditanyakan lagi.
+- Lembur dihitung sejak jam kerja golongannya selesai: pukul 17.00 untuk Internal dan 16.00 untuk
+  Eksternal, sampai paling lambat 18.00.
+- Lembur hari sebelumnya boleh dicatat dengan pilih langsung, dan tetap perlu disetujui.
+- Pengawas tidak bisa menyetujui lembur yang ia ajukan sendiri.
+- Absensi orang yang ikut lembur tidak bisa diubah menjadi tidak hadir sebelum ia dikeluarkan dari
+  lembur itu atau dicatat tidak jadi lembur.
+- Jam aktual bisa diperbaiki sampai slip upahnya dibuat. Isi lama dan baru tercatat di Riwayat.
 
 ## 5. Kasbon dan upah mingguan
 
@@ -320,6 +334,10 @@ Semua nilai ini diubah lewat menu Pengaturan, tanpa mengubah kode.
 | Jam kerja Internal | 07.00 sampai 17.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Jam kerja Eksternal | 08.00 sampai 16.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Batas akhir lembur | 18.00 | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Batas lembur sehari | 4 jam | Perusahaan | Admin |
+| Batas lembur seminggu | 18 jam | Perusahaan | Admin |
+| Riwayat lembur yang mengurangi peluang undian | 14 hari. 0 berarti peluang sama | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
+| Penyetuju lembur | Manajer Proyek | Perusahaan | Admin |
 | Batas mengubah absensi langsung | 2 hari | Perusahaan atau proyek | Admin, Manajer Proyek untuk proyeknya |
 | Penyetuju koreksi absensi | Manajer Proyek | Perusahaan | Admin |
 | Awal periode upah | Minggu | Perusahaan | Admin |

@@ -508,7 +508,7 @@ Cara kerja Buku Material:
 
 ## 5. Workforce
 
-Tabel pekerja dan absensi sudah dibuat. Tabel lembur, kasbon, dan slip upah masih rancangan
+Tabel pekerja, absensi, dan lembur sudah dibuat. Tabel kasbon dan slip upah masih rancangan
 sampai bagian berikutnya selesai.
 
 ```mermaid
@@ -604,24 +604,32 @@ erDiagram
         json after
     }
     overtime_assignments {
+        string number UK "SPKL"
         bigint project_id FK
         date work_date
-        int requested_count
+        string purpose
+        char planned_end
         string method "random, manual"
-        string random_seed
-        time planned_start
-        time planned_end
-        string status
+        int requested_count
+        bigint draw_seed "nomor undian"
+        int lookback_days
+        string status "draft, pending, rejected, approved, completed, cancelled"
+        bigint created_by FK
     }
     overtime_candidates {
+        bigint overtime_assignment_id FK
         bigint worker_id FK
-        int recent_overtime_count
-        decimal draw_weight
-        string status "candidate, selected, accepted, declined, replaced"
+        string worker_class "salinan"
+        char starts_at
+        int recent_count
+        int draw_number
+        int draw_rank
+        string status "reserve, selected, accepted, declined"
+        string note
         bigint replaced_by_id FK
         datetime responded_at
-        decimal realized_hours
-        bigint payslip_id FK
+        char ended_at
+        int minutes
     }
     cash_advances {
         string number UK
@@ -678,6 +686,19 @@ Pekerja dan absensi:
 - **NIK** dicocokkan lewat HMAC dengan kunci aplikasi. Hash biasa bisa ditebak dengan mencoba semua
   kemungkinan 16 angka.
 
+Lembur:
+
+- **`overtime_candidates`** memuat semua yang ikut undian, bukan hanya yang terpilih. Bersama
+  `draw_seed` dan `recent_count`, hasilnya bisa diundi ulang dan harus sama. Halaman lembur
+  melakukannya setiap kali dibuka, sehingga perubahan langsung di database terlihat.
+- **`starts_at`** adalah jam pulang golongannya saat lembur dibuat. Jam kerja yang diubah kemudian
+  tidak menggeser lembur lama.
+- **`minutes`** baru terisi setelah lembur selesai. Kosong berarti belum dicatat, nol berarti tidak
+  jadi lembur. Hanya kolom ini yang akan masuk hitungan upah.
+- Seseorang paling banyak ikut satu lembur per tanggal di semua proyek. Aturan ini dijaga dengan
+  mengunci baris pekerjanya, karena lembur yang dibatalkan tetap tersimpan.
+- Lembur melewati tengah malam belum didukung.
+
 Satu pekerja menerima **satu slip per periode**, walaupun bekerja di dua proyek.
 Dengan begitu batas potongan dihitung dari seluruh upah yang dibayarkan. Setiap
 baris slip mencatat proyeknya, sehingga biaya tetap terbagi dengan benar. Tabel
@@ -688,7 +709,7 @@ Pencegahan bayar ganda dan potong ganda:
 - `attendances` unik per pekerja, proyek, dan tanggal. Total `day_fraction`
   seorang pekerja di semua proyek tidak boleh lebih dari 1 per hari.
 - Absensi dan lembur yang sudah masuk slip dikunci lewat `payslip_id`, yang ditambahkan ke
-  `attendances` bersama tabel slip.
+  `attendances` dan `overtime_candidates` bersama tabel slip.
 - `cash_advance_deductions` unik per kasbon dan slip. Sisa kasbon dihitung dari
   nilai kasbon dikurangi seluruh potongan yang sah, bukan disimpan sebagai angka
   yang bisa diubah.

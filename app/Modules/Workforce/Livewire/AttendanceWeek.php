@@ -14,6 +14,7 @@ use App\Modules\Workforce\Models\ProjectWorker;
 use App\Modules\Workforce\Queries\CrewAttendance;
 use App\Modules\Workforce\WorkDate;
 use App\Modules\Workforce\WorkerAccess;
+use App\Modules\Workforce\WorkWeek;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -36,7 +37,7 @@ class AttendanceWeek extends Component
 
     public function render(CrewAttendance $attendance, AttendanceWindow $window, WorkerAccess $access, Settings $settings): View
     {
-        $from = $this->firstDay((int) $settings->get('workforce.payroll.week_start'));
+        $from = WorkWeek::firstDay(WorkDate::parse($this->week) ?? today(), (int) $settings->get('workforce.payroll.week_start'));
         $until = $from->copy()->addDays(6);
         $records = $attendance->records($this->project, $from, $until);
         $crew = ProjectWorker::query()->whereBelongsTo($this->project)->during($from, $until)->get();
@@ -60,13 +61,6 @@ class AttendanceWeek extends Component
             'statuses' => AttendanceStatus::cases(),
             'canManage' => $this->project->status->isOpen() && $access->holds(auth()->user(), WorkerAccess::MANAGE, $this->project),
         ])->title('Absensi');
-    }
-
-    private function firstDay(int $weekStart): Carbon
-    {
-        $day = WorkDate::parse($this->week) ?? today();
-
-        return $day->subDays(($day->dayOfWeekIso - $weekStart + 7) % 7);
     }
 
     /**

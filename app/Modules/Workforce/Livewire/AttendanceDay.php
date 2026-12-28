@@ -14,6 +14,7 @@ use App\Modules\Workforce\AttendanceWindow;
 use App\Modules\Workforce\Models\Attendance;
 use App\Modules\Workforce\Models\AttendanceCorrection;
 use App\Modules\Workforce\Models\AttendanceSheet;
+use App\Modules\Workforce\Models\OvertimeAssignment;
 use App\Modules\Workforce\Models\Worker;
 use App\Modules\Workforce\Queries\CrewAttendance;
 use App\Modules\Workforce\WorkDate;
@@ -112,6 +113,10 @@ class AttendanceDay extends Component
                 'draft' => "absensi.{$user->id}.{$this->project->id}.{$this->date}",
             ],
             'statuses' => AttendanceStatus::cases(),
+            'overtimes' => $access->holds($user, WorkerAccess::SEE_OVERTIME, $this->project)
+                ? OvertimeAssignment::query()->whereBelongsTo($this->project)->where('work_date', $day)->withCount('crew')->orderBy('id')->get()
+                : null,
+            'canPlanOvertime' => $this->project->status->isOpen() && $access->holds($user, WorkerAccess::MANAGE_OVERTIME, $this->project),
         ])->title('Absensi '.$day->translatedFormat('j F Y'));
     }
 

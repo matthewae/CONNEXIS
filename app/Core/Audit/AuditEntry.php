@@ -58,8 +58,9 @@ final readonly class AuditEntry
         return match (true) {
             $value === null, $value === '', $value === [] => __('audit.empty'),
             is_bool($value) => $value ? __('audit.yes') : __('audit.no'),
-            is_array($value) => implode($field === 'attendance' ? '; ' : ', ', array_map(strval(...), $value)),
+            is_array($value) => implode(in_array($field, ['attendance', 'overtime_hours'], true) ? '; ' : ', ', array_map(strval(...), $value)),
             is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 => Carbon::parse($value)->translatedFormat('j M Y'),
+            is_string($value) && preg_match('/^\d{2}:\d{2}$/', $value) === 1 => str_replace(':', '.', $value),
             is_string($value) && preg_match('/^-?\d+\.\d+$/', $value) === 1 => in_array($field, ['price', 'daily_rate'], true) ? IndonesianNumber::rupiah($value) : IndonesianNumber::format($value),
             default => (string) $value,
         };

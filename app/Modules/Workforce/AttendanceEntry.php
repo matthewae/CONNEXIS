@@ -36,6 +36,23 @@ final readonly class AttendanceEntry
     }
 
     /**
+     * Why someone with this record cannot stay for overtime, or null when they can. Overtime comes after
+     * a whole day of work.
+     *
+     * @param  float  $elsewhere  the part of the day that was spent on other projects
+     * @param  string  $workEnds  end of the normal working hours
+     */
+    public function overtimeProblem(float $elsewhere, string $workEnds): ?string
+    {
+        return match (true) {
+            ! $this->status->isAtWork() => $this->status->label(),
+            (float) $this->status->dayFraction() + $elsewhere < 1 => 'Hadir setengah hari',
+            $this->checkedOutAt !== null && $this->checkedOutAt < $workEnds => 'Pulang '.ClockTime::write($this->checkedOutAt),
+            default => null,
+        };
+    }
+
+    /**
      * For example "Hadir, 07.00 sampai 17.00 (lembur dibayar terpisah)".
      */
     public function describe(): string

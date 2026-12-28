@@ -280,6 +280,8 @@ cukup konfigurasi antrean dan cache.
 - Absensi mengunci pekerjanya, urut `id`. Dengan begitu dua proyek yang mencatat orang yang
   sama pada hari yang sama tetap tidak bisa melebihi satu hari kerja. Halaman juga mengirim isi
   sebelum diubah, jadi pengawas kedua diberi tahu, bukan menimpa isian pengawas pertama.
+- Lembur mengunci pekerja yang sama. Karena itu satu orang tidak bisa masuk dua lembur, dan
+  absensinya tidak bisa dihapus saat ia sedang dipilih.
 
 ## 9. Dokumen dua versi
 

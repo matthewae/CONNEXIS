@@ -22,6 +22,7 @@
         'menu' => '<path d="M4 7h16M4 12h16M4 17h16"/>',
         'close' => '<path d="M6 6l12 12M18 6L6 18"/>',
         'calendar' => '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>',
+        'clock' => '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
         'search' => '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
         'exit' => '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
         'copy' => '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>',

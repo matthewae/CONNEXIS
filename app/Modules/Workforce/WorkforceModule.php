@@ -11,8 +11,10 @@ use App\Core\ModuleRegistry\NavItem;
 use App\Core\Settings\SettingDefinition;
 use App\Core\Settings\SettingType;
 use App\Modules\Workforce\Listeners\ApplyCorrection;
+use App\Modules\Workforce\Listeners\ApplyOvertimeDecision;
 use App\Modules\Workforce\Models\AttendanceCorrection;
 use App\Modules\Workforce\Models\AttendanceSheet;
+use App\Modules\Workforce\Models\OvertimeAssignment;
 use App\Modules\Workforce\Models\Worker;
 
 final class WorkforceModule extends ModuleDefinition
@@ -102,6 +104,7 @@ final class WorkforceModule extends ModuleDefinition
     {
         return [
             new ApprovalType(AttendanceCorrection::APPROVAL_TYPE, 'Koreksi absensi', 'workforce.attendance.approve', [DefaultRole::ProjectManager]),
+            new ApprovalType(OvertimeAssignment::APPROVAL_TYPE, 'Lembur', 'workforce.overtime.approve', [DefaultRole::ProjectManager]),
         ];
     }
 
@@ -145,6 +148,42 @@ final class WorkforceModule extends ModuleDefinition
                 perProject: true,
             ),
             new SettingDefinition(
+                key: 'workforce.overtime.daily_limit',
+                group: 'Jam kerja dan lembur',
+                label: 'Lembur paling lama sehari',
+                type: SettingType::WholeNumber,
+                default: 4,
+                min: 1,
+                max: 12,
+                unit: 'jam',
+                warnAbove: 4,
+                warning: 'PP 35/2021 membatasi lembur paling lama 4 jam sehari.',
+            ),
+            new SettingDefinition(
+                key: 'workforce.overtime.weekly_limit',
+                group: 'Jam kerja dan lembur',
+                label: 'Lembur paling lama seminggu',
+                type: SettingType::WholeNumber,
+                default: 18,
+                hint: 'Dihitung per pekerja dari semua proyek, dalam satu periode upah.',
+                min: 1,
+                max: 84,
+                unit: 'jam',
+                warnAbove: 18,
+                warning: 'PP 35/2021 membatasi lembur paling lama 18 jam seminggu.',
+            ),
+            new SettingDefinition(
+                key: 'workforce.overtime.lookback_days',
+                group: 'Jam kerja dan lembur',
+                label: 'Masa hitung undian lembur',
+                type: SettingType::WholeNumber,
+                default: 14,
+                hint: 'Orang yang lebih jarang lembur selama masa ini lebih berpeluang terpilih. Isi 0 supaya peluang semua orang sama.',
+                perProject: true,
+                max: 90,
+                unit: 'hari',
+            ),
+            new SettingDefinition(
                 key: 'workforce.payroll.week_start',
                 group: 'Upah mingguan',
                 label: 'Hari pertama periode upah',
@@ -178,6 +217,7 @@ final class WorkforceModule extends ModuleDefinition
     {
         return [
             new NavItem('Absensi', 'workforce.attendance.index', WorkerAccess::VIEW, 'calendar', ['workforce.attendance.*', 'workforce.corrections.*']),
+            new NavItem('Lembur', 'workforce.overtime.index', WorkerAccess::SEE_OVERTIME, 'clock', ['workforce.overtime.*']),
             new NavItem('Pekerja proyek', 'workforce.crew.index', WorkerAccess::VIEW, 'hard-hat'),
         ];
     }
@@ -189,12 +229,12 @@ final class WorkforceModule extends ModuleDefinition
 
     public function morphMap(): array
     {
-        return ['worker' => Worker::class, 'attendance_sheet' => AttendanceSheet::class, 'attendance_correction' => AttendanceCorrection::class];
+        return ['worker' => Worker::class, 'attendance_sheet' => AttendanceSheet::class, 'attendance_correction' => AttendanceCorrection::class, 'overtime_assignment' => OvertimeAssignment::class];
     }
 
     public function listeners(): array
     {
-        return [[ApprovalCompleted::class, ApplyCorrection::class]];
+        return [[ApprovalCompleted::class, ApplyCorrection::class], [ApprovalCompleted::class, ApplyOvertimeDecision::class]];
     }
 
     public function nightlyChecks(): array

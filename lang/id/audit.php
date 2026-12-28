@@ -40,6 +40,7 @@ return [
         'personal_file' => 'berkas pribadi',
         'attendance_sheet' => 'absensi',
         'attendance_correction' => 'koreksi absensi',
+        'overtime_assignment' => 'lembur',
     ],
 
     'actions' => [
@@ -77,6 +78,12 @@ return [
         'minimum_changed' => 'Mengatur batas stok di :subject',
         'recorded' => 'Mengisi :subject',
         'corrected' => 'Mengoreksi :subject',
+        'drawn' => 'Mengundi :subject',
+        'picked' => 'Memilih pekerja untuk :subject',
+        'accepted' => 'Mencatat pekerja yang bersedia :subject',
+        'declined' => 'Mengeluarkan pekerja dari :subject',
+        'worker_added' => 'Menambah pekerja ke :subject',
+        'hours_recorded' => 'Mengisi jam :subject',
     ],
 
     'fields' => [
@@ -160,6 +167,12 @@ return [
         'joined_on' => 'Mulai bekerja',
         'left_on' => 'Hari terakhir',
         'attendance' => 'Absensi',
+        'overtime_work' => 'Pekerjaan lembur',
+        'planned_end' => 'Paling lambat sampai',
+        'workers' => 'Pekerja',
+        'pool' => 'Peserta undian',
+        'draw_seed' => 'Nomor undian',
+        'overtime_hours' => 'Jam lembur',
     ],
 
     'yes' => 'Ya',

@@ -5,9 +5,13 @@ namespace Database\Seeders;
 use App\Core\Approval\Actions\DecideApproval;
 use App\Core\Approval\Models\ApprovalRequest;
 use App\Core\Projects\Models\Project;
+use App\Core\Support\BusinessRuleViolation;
 use App\Models\User;
 use App\Modules\Workforce\Actions\ChangeCrew;
+use App\Modules\Workforce\Actions\ChangeOvertime;
+use App\Modules\Workforce\Actions\PlanOvertime;
 use App\Modules\Workforce\Actions\RecordAttendance;
+use App\Modules\Workforce\Actions\RecordOvertimeHours;
 use App\Modules\Workforce\Actions\RequestCorrection;
 use App\Modules\Workforce\Actions\SaveWorker;
 use App\Modules\Workforce\Actions\SetWorkerRate;
@@ -17,16 +21,20 @@ use App\Modules\Workforce\AttendanceEntry;
 use App\Modules\Workforce\AttendanceStatus;
 use App\Modules\Workforce\Models\Attendance;
 use App\Modules\Workforce\Models\AttendanceCorrection;
+use App\Modules\Workforce\Models\AttendanceSheet;
+use App\Modules\Workforce\Models\OvertimeAssignment;
 use App\Modules\Workforce\Models\Position;
 use App\Modules\Workforce\Models\Worker;
+use App\Modules\Workforce\OvertimePlan;
 use App\Modules\Workforce\WorkerClass;
 use App\Modules\Workforce\WorkerFileKind;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Sample workers with two weeks of attendance. Everyone is made up, and the identity numbers start with
+ * Sample workers with two weeks of attendance and some overtime. Everyone is made up, and the identity numbers start with
  * 99, which is not a province.
  */
 class WorkforceDemoSeeder extends Seeder
@@ -71,14 +79,17 @@ class WorkforceDemoSeeder extends Seeder
 
     public function run(): void
     {
-        if (Worker::query()->exists()) {
-            return;
-        }
-
         $this->project = Project::query()->where('code', 'RUKO-TS')->firstOrFail();
         $this->administrator = $this->user('hrd');
         $this->supervisor = $this->user('pengawas');
         $this->manager = $this->user('manajer');
+
+        if (Worker::query()->exists()) {
+            $this->addOvertimeToEarlierSamples();
+
+            return;
+        }
+
         $crew = $this->workers();
 
         $days = array_values(array_filter(
@@ -90,6 +101,7 @@ class WorkforceDemoSeeder extends Seeder
             foreach (array_reverse($days, preserve_keys: true) as $index => $day) {
                 $this->attendance($crew, $day, $index + 1);
             }
+            $this->overtime($crew, array_slice($days, 0, 4));
         } finally {
             Carbon::setTestNow();
         }
@@ -172,6 +184,94 @@ class WorkforceDemoSeeder extends Seeder
         return app(RequestCorrection::class)->handle($this->supervisor, $this->project, $record->work_date, [
             new AttendanceChange($worker->id, $record->entry(), $this->entry($worker, AttendanceStatus::Present)),
         ], $reason);
+    }
+
+    /**
+     * Samples that were made before overtime existed get it too, unless people have changed them in the meantime.
+     */
+    private function addOvertimeToEarlierSamples(): void
+    {
+        $workers = Worker::query()->whereIn('name', array_column(self::CREW, 0))->get()->keyBy('name');
+        $days = AttendanceSheet::query()->whereBelongsTo($this->project)->orderByDesc('work_date')->limit(4)->get()->map(fn (AttendanceSheet $sheet): Carbon => $sheet->work_date)->values()->all();
+
+        if (OvertimeAssignment::query()->exists() || $workers->count() !== count(self::CREW) || count($days) < 4) {
+            return;
+        }
+
+        try {
+            DB::transaction(fn () => $this->overtime(array_map(fn (array $row): Worker => $workers[$row[0]], self::CREW), $days));
+        } catch (BusinessRuleViolation $e) {
+            $this->command->warn("Contoh lembur dilewati: {$e->getMessage()}");
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    /**
+     * Three finished overtimes that give some people more turns than others, and one that waits for its hours.
+     *
+     * @param  list<Worker>  $crew
+     * @param  list<Carbon>  $days  latest first
+     */
+    private function overtime(array $crew, array $days): void
+    {
+        $this->pickedOvertime($days[3], 'Pengecoran kolom lantai 2', [$crew[0], $crew[5], $crew[7]], '18:00', [2 => '17:15']);
+        $this->pickedOvertime($days[2], 'Pasang bekisting balok', [$crew[7], $crew[8]], '17:30', []);
+        $this->drawnOvertime($days[1], 'Pengecoran balok lantai 2', 4, records: true);
+        $this->drawnOvertime($days[0], 'Menurunkan besi dan semen', 3, records: false);
+    }
+
+    /**
+     * @param  list<Worker>  $workers
+     * @param  array<int, string>  $earlier  who stopped before the planned end, by place in the list
+     */
+    private function pickedOvertime(Carbon $day, string $purpose, array $workers, string $until, array $earlier): void
+    {
+        Carbon::setTestNow($day->copy()->setTime(17, 20));
+        $overtime = app(PlanOvertime::class)->pick($this->supervisor, $this->project, $day, new OvertimePlan($purpose, $until), array_map(fn (Worker $worker): int => $worker->id, $workers));
+        $this->approve($overtime);
+        $this->recordHours($overtime, $earlier);
+    }
+
+    /**
+     * A draw in which one person does not join, so the next reserve takes the place.
+     */
+    private function drawnOvertime(Carbon $day, string $purpose, int $count, bool $records): void
+    {
+        Carbon::setTestNow($day->copy()->setTime(17, 20));
+        $overtime = app(PlanOvertime::class)->draw($this->supervisor, $this->project, $day, new OvertimePlan($purpose, '18:00'), $count);
+
+        if ($records) {
+            app(ChangeOvertime::class)->decline($this->supervisor, $overtime, $overtime->crew()->firstOrFail()->id, 'Ada acara keluarga');
+        }
+
+        $this->approve($overtime);
+
+        if ($records) {
+            $this->recordHours($overtime, []);
+        }
+    }
+
+    private function approve(OvertimeAssignment $overtime): void
+    {
+        app(ChangeOvertime::class)->accept($this->supervisor, $overtime);
+        app(ChangeOvertime::class)->submit($this->supervisor, $overtime);
+        app(DecideApproval::class)->approve($this->manager, ApprovalRequest::query()->whereMorphedTo('approvable', $overtime)->firstOrFail()->id, 1);
+    }
+
+    /**
+     * @param  array<int, string>  $earlier
+     */
+    private function recordHours(OvertimeAssignment $overtime, array $earlier): void
+    {
+        Carbon::setTestNow($overtime->work_date->copy()->setTime(18, 10));
+        $ends = [];
+
+        foreach ($overtime->crew()->get() as $index => $candidate) {
+            $ends[$candidate->id] = $earlier[$index] ?? $overtime->planned_end;
+        }
+
+        app(RecordOvertimeHours::class)->handle($this->supervisor, $overtime, $ends);
     }
 
     private function picture(): UploadedFile

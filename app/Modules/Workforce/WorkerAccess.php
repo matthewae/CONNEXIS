@@ -25,6 +25,10 @@ final class WorkerAccess
 
     public const SET_WAGES = 'workforce.payroll.manage';
 
+    public const SEE_OVERTIME = 'workforce.overtime.view';
+
+    public const MANAGE_OVERTIME = 'workforce.overtime.manage';
+
     public const SEE_PERSONAL_DATA = 'personal-data.view';
 
     public function __construct(private readonly AccessControl $access) {}

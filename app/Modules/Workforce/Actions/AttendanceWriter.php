@@ -11,9 +11,11 @@ use App\Modules\Workforce\AttendanceChange;
 use App\Modules\Workforce\AttendanceEntry;
 use App\Modules\Workforce\Models\Attendance;
 use App\Modules\Workforce\Models\AttendanceSheet;
+use App\Modules\Workforce\Models\OvertimeCandidate;
 use App\Modules\Workforce\Models\ProjectWorker;
 use App\Modules\Workforce\Models\Worker;
 use App\Modules\Workforce\Queries\CrewAttendance;
+use App\Modules\Workforce\Queries\OvertimeLoad;
 use App\Modules\Workforce\WorkerAccess;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -29,6 +31,7 @@ final class AttendanceWriter
     public function __construct(
         private readonly AuditTrail $audit,
         private readonly CrewAttendance $attendance,
+        private readonly OvertimeLoad $overtime,
     ) {}
 
     /**
@@ -48,6 +51,7 @@ final class AttendanceWriter
         $recorded = $this->recorded($project, $date, $workers);
         $elsewhere = $this->attendance->fractionsElsewhere($project, $date, array_values($workers->modelKeys()));
         $crew = ProjectWorker::query()->whereBelongsTo($project)->whereIn('worker_id', $workers->modelKeys())->during($date)->pluck('worker_id');
+        $overtime = $this->overtime->on(array_values($workers->modelKeys()), $date);
         $accepted = [];
 
         foreach ($changes as $change) {
@@ -68,6 +72,7 @@ final class AttendanceWriter
             }
 
             $this->ensureWholeDayAtMost($worker, $change->after, $elsewhere[$worker->id] ?? 0.0);
+            $this->ensureOvertimeStays($worker, $change->after, $elsewhere[$worker->id] ?? 0.0, $overtime->get($worker->id), $project);
             $accepted[$worker->id] = [$worker, $change, $attendance];
         }
 
@@ -135,6 +140,20 @@ final class AttendanceWriter
     {
         if ((float) $entry?->status->dayFraction() + $elsewhere > 1) {
             throw new BusinessRuleViolation("{$worker->name} sudah tercatat ".IndonesianNumber::format($elsewhere, 2).' hari di proyek lain pada tanggal ini. Jumlahnya tidak bisa lebih dari 1 hari.');
+        }
+    }
+
+    /**
+     * Overtime follows a whole day of work, so the record may not take that day away.
+     */
+    private function ensureOvertimeStays(Worker $worker, ?AttendanceEntry $entry, float $elsewhere, ?OvertimeCandidate $overtime, Project $project): void
+    {
+        if ($overtime === null || $overtime->assignment->project_id !== $project->id) {
+            return;
+        }
+
+        if ($entry === null || $entry->overtimeProblem($elsewhere, $overtime->starts_at) !== null) {
+            throw new BusinessRuleViolation("{$worker->name} ikut lembur {$overtime->assignment->number} pada tanggal ini. Catat dulu di halaman lembur itu bahwa ia tidak ikut, baru ubah absensinya.");
         }
     }
 

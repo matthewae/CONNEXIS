@@ -156,7 +156,28 @@
         </div>
 
         @if ($sheet)
-            <div class="min-w-0"><livewire:documents::attachment-panel :subject="$sheet" wire:key="files-{{ $sheet->id }}" /></div>
+            <div class="grid min-w-0 gap-5">
+                @if ($overtimes?->isNotEmpty() || ($overtimes !== null && $canPlanOvertime))
+                    <x-panel title="Lembur">
+                        @if ($canPlanOvertime)
+                            <x-slot:aside><a href="{{ route('workforce.overtime.create', [$project, 'tanggal' => $date]) }}" class="btn btn-small">Atur lembur</a></x-slot:aside>
+                        @endif
+                        @if ($overtimes->isEmpty())
+                            <p class="px-[18px] py-3.5 text-sm text-muted">Belum ada lembur pada tanggal ini. Orangnya dipilih dari yang hadir seharian.</p>
+                        @else
+                            <ul class="rows">
+                                @foreach ($overtimes as $overtime)
+                                    <li>
+                                        <a href="{{ route('workforce.overtime.show', [$project, $overtime]) }}" class="link">{{ $overtime->purpose }}</a>
+                                        <p class="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-muted">{{ $overtime->crew_count }} orang <x-tag :tone="$overtime->status->tone()">{{ $overtime->status->label() }}</x-tag></p>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </x-panel>
+                @endif
+                <livewire:documents::attachment-panel :subject="$sheet" wire:key="files-{{ $sheet->id }}" />
+            </div>
         @endif
     </div>
 </div>

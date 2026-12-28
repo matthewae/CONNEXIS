@@ -47,6 +47,8 @@ Asumsi di bawah dipakai sampai dikonfirmasi. Semuanya dibuat dapat diatur.
 | 21 | Berapa hari absensi boleh diubah tanpa persetujuan? | 2 hari, sehingga absensi Sabtu bisa dilengkapi hari Senin |
 | 22 | Apakah izin dan sakit tetap dibayar? | Tidak. Hanya hari hadir dan setengah hari yang dihitung. Diputuskan bersama aturan upah di bagian 3 tahap 3b |
 | 23 | Siapa yang boleh melihat tarif harian? | Peran dengan izin kasbon dan upah. Pengawas Lapangan melihat tarif pekerja di proyeknya |
+| 24 | Bolehkah pekerja yang hadir setengah hari ikut lembur? | Tidak. Hanya yang hadir seharian |
+| 25 | Berapa hari riwayat lembur yang dihitung dalam undian? | 14 hari, dari semua proyek |
 
 ## 2. Hal pada spesifikasi yang perlu perhatian
 
@@ -63,7 +65,10 @@ dan pada `government_swakelola` markup nonaktif sampai diizinkan admin.
 
 **Lembur yang dipilih acak.** Lembur membutuhkan persetujuan pekerja. Pemilihan
 acak aman dipakai untuk membagi giliran, tetapi tidak bisa menggantikan
-persetujuan dan bukti jam kerja aktual. Alur lembur sudah memuat keduanya.
+persetujuan dan bukti jam kerja aktual. Sistem mencatat keduanya: kesediaan setiap orang sebelum
+lembur diajukan, dan jam selesai setelah lembur berakhir. Kesediaan dicatat oleh pengawas, karena
+pekerja tidak memiliki akun. Untuk bukti tertulis, foto atau pindaian surat lembur yang
+ditandatangani pekerja bisa dilampirkan.
 
 ## 3. Rujukan regulasi
 
