@@ -28,9 +28,21 @@ final class DatabaseRestore
     public function run(Connection $connection, string $path): void
     {
         [$file, $separator] = $this->open($path);
-        $statement = '';
+        $schema = $connection->getSchemaBuilder();
+        $schema->dropAllTables();
 
-        $connection->getSchemaBuilder()->dropAllTables();
+        // Tables come in no particular order, so rows can arrive before the rows that they refer to.
+        $schema->withoutForeignKeyConstraints(fn () => $this->execute($connection, $file, $separator));
+
+        fclose($file);
+    }
+
+    /**
+     * @param  resource  $file
+     */
+    private function execute(Connection $connection, $file, string $separator): void
+    {
+        $statement = '';
 
         while (($line = fgets($file)) !== false) {
             if ($line !== $separator) {
@@ -42,8 +54,6 @@ final class DatabaseRestore
             $connection->unprepared($statement);
             $statement = '';
         }
-
-        fclose($file);
     }
 
     /**
