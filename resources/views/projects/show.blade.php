@@ -7,6 +7,7 @@
 
     <dl class="panel mb-5 grid grid-cols-2 gap-x-5 gap-y-3 p-[18px] desk:flex desk:flex-wrap desk:gap-x-10">
         @foreach ([
+            'Folder' => $project->folder?->name,
             'Kode' => $project->code,
             'Pemberi kerja' => $project->client->name,
             'Jenis kontrak' => $project->contract_context->label(),

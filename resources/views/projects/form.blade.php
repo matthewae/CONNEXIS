@@ -19,8 +19,23 @@
     @else
         <form novalidate wire:submit="save" class="panel">
             <div class="grid gap-4 p-[18px] desk:grid-cols-6">
-                <x-input label="Nama proyek" name="name" wire:model="name" maxlength="150" field-class="desk:col-span-4" required />
+                <x-input label="Nama proyek" name="name" wire:model="name" maxlength="150" hint="Tulis lengkap, karena nama ini tercetak di surat dan laporan." field-class="desk:col-span-4" required />
                 <x-input label="Kode proyek" name="code" wire:model="code" maxlength="20" hint="Contoh: RUKO-2027" class="uppercase placeholder:normal-case" field-class="desk:col-span-2" required />
+
+                @if ($folders !== null)
+                    <div class="grid items-start gap-4 desk:col-span-6 desk:grid-cols-2" x-data>
+                        <x-select label="Folder" name="folder" wire:model="folder" hint="Untuk menyatukan proyek yang berkaitan, misalnya SD dan SMP dari satu sekolah." optional>
+                            <option value="">Tanpa folder</option>
+                            @foreach ($folders as $option)
+                                <option value="{{ $option->id }}">{{ $option->name }}</option>
+                            @endforeach
+                            <option value="{{ App\Core\Projects\Livewire\ProjectForm::NEW_FOLDER }}">Buat folder baru</option>
+                        </x-select>
+                        <div x-cloak x-show="$wire.folder === @js(App\Core\Projects\Livewire\ProjectForm::NEW_FOLDER)">
+                            <x-input label="Nama folder baru" name="folder_name" wire:model="folder_name" maxlength="150" hint="Contoh: Revitalisasi Sekolah Alam" />
+                        </div>
+                    </div>
+                @endif
 
                 <x-select label="Pemberi kerja" name="client_id" wire:model="client_id" field-class="desk:col-span-3" required>
                     <option value="">Pilih pemberi kerja</option>

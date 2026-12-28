@@ -22,6 +22,7 @@ use Illuminate\Support\Str;
  * @property int $id
  * @property string $code
  * @property string $name
+ * @property ?int $project_folder_id
  * @property int $client_id
  * @property ContractContext $contract_context
  * @property ?string $contract_number
@@ -30,8 +31,9 @@ use Illuminate\Support\Str;
  * @property ?Carbon $ends_on
  * @property ProjectStatus $status
  * @property-read Client $client
+ * @property-read ?ProjectFolder $folder
  */
-#[Fillable(['code', 'name', 'client_id', 'contract_context', 'contract_number', 'location', 'starts_on', 'ends_on', 'status'])]
+#[Fillable(['code', 'name', 'project_folder_id', 'client_id', 'contract_context', 'contract_number', 'location', 'starts_on', 'ends_on', 'status'])]
 #[UseFactory(ProjectFactory::class)]
 class Project extends Model
 {
@@ -81,6 +83,14 @@ class Project extends Model
     }
 
     /**
+     * @return BelongsTo<ProjectFolder, $this>
+     */
+    public function folder(): BelongsTo
+    {
+        return $this->belongsTo(ProjectFolder::class, 'project_folder_id');
+    }
+
+    /**
      * @return HasMany<ProjectMember, $this>
      */
     public function members(): HasMany
@@ -103,7 +113,11 @@ class Project extends Model
     #[Scope]
     protected function search(Builder $query, string $term): void
     {
-        $query->whereAny(['code', 'name', 'location'], 'like', '%'.addcslashes($term, '%_\\').'%');
+        $pattern = '%'.addcslashes($term, '%_\\').'%';
+
+        $query->where(fn (Builder $query) => $query
+            ->whereAny(['code', 'name', 'location'], 'like', $pattern)
+            ->orWhereHas('folder', fn (Builder $folder) => $folder->where('name', 'like', $pattern)));
     }
 
     public function auditLabel(): string
@@ -121,6 +135,6 @@ class Project extends Model
      */
     protected function auditReferences(): array
     {
-        return ['client_id' => [Client::class, 'name']];
+        return ['client_id' => [Client::class, 'name'], 'project_folder_id' => [ProjectFolder::class, 'name']];
     }
 }

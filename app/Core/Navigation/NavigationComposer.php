@@ -18,7 +18,7 @@ final class NavigationComposer
             return;
         }
 
-        $project = $this->navigation->currentProject($user);
+        $project = $this->navigation->currentProject($user)?->loadMissing('folder');
         $companyLinks = $this->navigation->companyLinks($user);
 
         $view->with([

@@ -26,6 +26,7 @@ use App\Core\Projects\ClientType;
 use App\Core\Projects\ContractContext;
 use App\Core\Projects\Models\Client;
 use App\Core\Projects\Models\Project;
+use App\Core\Projects\Models\ProjectFolder;
 use App\Core\Projects\Models\ProjectMember;
 use App\Core\Projects\ProjectStatus;
 use App\Models\User;
@@ -69,7 +70,15 @@ class DemoSeeder extends Seeder
             Client::query()->firstOrCreate(['name' => 'CV Contoh Niaga'], ['type' => ClientType::Private]),
             ['location' => 'Cikarang', 'starts_on' => today()->addWeeks(3), 'ends_on' => null, 'status' => ProjectStatus::Planned]);
 
+        $folder = ProjectFolder::query()->firstOrCreate(['name' => 'Revitalisasi Sekolah Alam Contoh']);
+        $foundation = Client::query()->firstOrCreate(['name' => 'Yayasan Sekolah Alam Contoh'], ['type' => ClientType::Private, 'contact_name' => 'Ibu Laras']);
+        $primary = $this->project($owner, 'ALAM-SD', 'Revitalisasi SD Sekolah Alam Contoh', ContractContext::Private, $foundation,
+            ['project_folder_id' => $folder->id, 'location' => 'Bogor', 'starts_on' => today()->subMonth()->startOfMonth(), 'ends_on' => today()->addMonths(3)->endOfMonth(), 'status' => ProjectStatus::Active]);
+        $this->project($owner, 'ALAM-SMP', 'Revitalisasi SMP Sekolah Alam Contoh', ContractContext::Private, $foundation,
+            ['project_folder_id' => $folder->id, 'location' => 'Bogor', 'starts_on' => today()->addMonth()->startOfMonth(), 'ends_on' => today()->addMonths(6)->endOfMonth(), 'status' => ProjectStatus::Planned]);
+
         foreach ([
+            [$primary, $manager, DefaultRole::ProjectManager],
             [$shophouses, $manager, DefaultRole::ProjectManager],
             [$shophouses, $supervisor, DefaultRole::SiteSupervisor],
             [$shophouses, $warehouse, DefaultRole::WarehouseOfficer],
@@ -83,7 +92,7 @@ class DemoSeeder extends Seeder
             ]);
         }
 
-        Project::query()->whereIn('code', ['RUKO-TS', 'SDN-04', 'GDG-CKR'])->get()->each($modules->activateDefaults(...));
+        Project::query()->whereIn('code', ['RUKO-TS', 'SDN-04', 'GDG-CKR', 'ALAM-SD', 'ALAM-SMP'])->get()->each($modules->activateDefaults(...));
 
         if (Item::query()->doesntExist()) {
             $this->catalog($owner, $shophouses);

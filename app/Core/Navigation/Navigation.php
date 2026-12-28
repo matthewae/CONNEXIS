@@ -7,10 +7,12 @@ use App\Core\Approval\ApprovalAuthority;
 use App\Core\ModuleRegistry\ModuleActivation;
 use App\Core\Projects\CurrentProject;
 use App\Core\Projects\Models\Project;
+use App\Core\Projects\ProjectGroup;
 use App\Core\Reporting\ReportCatalog;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Builds the menu from the active modules and the permissions of the user.
@@ -34,11 +36,15 @@ final class Navigation
     }
 
     /**
-     * @return Collection<int, Project>
+     * @return Collection<int, ProjectGroup> by name
      */
     public function switcherProjects(User $user): Collection
     {
-        return $this->access->visibleProjects($user)->open()->orderBy('name')->limit(self::SWITCHER_LIMIT)->get();
+        $projects = $this->access->visibleProjects($user)->open()->with('folder')->orderBy('name')->limit(self::SWITCHER_LIMIT)->get();
+
+        return ProjectGroup::from($projects)
+            ->sortBy(fn (ProjectGroup $group): string => Str::lower($group->folder->name ?? $group->projects->firstOrFail()->name))
+            ->values();
     }
 
     /**

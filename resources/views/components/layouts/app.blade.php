@@ -21,7 +21,7 @@
                     <button type="button" class="flex min-h-11 min-w-0 items-center gap-2 text-left" x-data x-on:click="$dispatch('open-dialog', { name: 'switcher' })">
                         <span class="min-w-0 leading-tight" style="font-weight: 640">
                             <span class="block truncate">{{ $navProject->name }}</span>
-                            <small class="block text-sm font-normal text-muted">{{ $navProject->code }}</small>
+                            <small class="block truncate text-sm font-normal text-muted">{{ collect([$navProject->code, $navProject->folder?->name])->filter()->join(', ') }}</small>
                         </span>
                         <x-icon name="updown" class="text-muted" />
                         <span class="sr-only">Ganti proyek</span>
@@ -54,18 +54,23 @@
 
     <x-dialog name="switcher" title="Pilih proyek">
         <ul class="rows">
-            @foreach ($navProjects as $project)
-                <li class="p-0!">
-                    <a href="{{ route('projects.show', $project) }}" class="flex items-center gap-3 px-[18px] py-3 text-ink no-underline hover:bg-petrol-50" @if ($navProject?->is($project)) aria-current="true" @endif>
-                        <span class="min-w-0 flex-1">
-                            <span class="block" style="font-weight: 600">{{ $project->name }}</span>
-                            <small class="text-sm text-muted">{{ $project->code }}</small>
-                        </span>
-                        @if ($navProject?->is($project))
-                            <x-icon name="check" class="text-petrol-600" />
-                        @endif
-                    </a>
-                </li>
+            @foreach ($navProjects as $group)
+                @if ($group->folder)
+                    <li class="flex items-center gap-2.5 bg-[#f7f9f9] py-2! text-sm text-muted" style="font-weight: 600"><x-icon name="folder" size="17" /> <span class="min-w-0 break-words">{{ $group->folder->name }}</span></li>
+                @endif
+                @foreach ($group->projects as $project)
+                    <li class="p-0!">
+                        <a href="{{ route('projects.show', $project) }}" @class(['flex items-center gap-3 py-3 pr-[18px] text-ink no-underline hover:bg-petrol-50', $group->folder ? 'pl-[45px]' : 'pl-[18px]']) @if ($navProject?->is($project)) aria-current="true" @endif>
+                            <span class="min-w-0 flex-1">
+                                <span class="block" style="font-weight: 600">{{ $project->name }}</span>
+                                <small class="text-sm text-muted">{{ $project->code }}</small>
+                            </span>
+                            @if ($navProject?->is($project))
+                                <x-icon name="check" class="text-petrol-600" />
+                            @endif
+                        </a>
+                    </li>
+                @endforeach
             @endforeach
         </ul>
         <div class="border-t border-line-soft px-[18px] py-3">

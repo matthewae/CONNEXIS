@@ -9,7 +9,7 @@
     <span class="min-w-0 flex-1">
         <span class="line-clamp-2">{{ $project?->name ?? 'Pilih proyek' }}</span>
         @if ($project)
-            <small class="mt-0.5 block text-xs text-[#a9c4c1]">{{ $project->code }}</small>
+            <small class="mt-0.5 line-clamp-2 text-xs text-[#a9c4c1]">{{ collect([$project->code, $project->folder?->name])->filter()->join(', ') }}</small>
         @endif
     </span>
     <span class="sr-only">Ganti proyek</span>

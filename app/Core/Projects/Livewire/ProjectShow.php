@@ -68,6 +68,8 @@ class ProjectShow extends Component
     {
         $canManage = auth()->user()->can('projects.manage', $this->project);
 
+        $this->project->loadMissing('client', 'folder');
+
         return view('projects.show', [
             'canManage' => $canManage,
             'canManageCompany' => auth()->user()->can('projects.manage'),
