@@ -31,6 +31,8 @@ final class PrivateFiles
 
     public const FOLDER = 'documents';
 
+    private const DISK_IS_FULL = 'Berkas gagal disimpan di server. Ruang penyimpanan mungkin penuh. Hubungi administrator.';
+
     /** First line of a sealed file. Every next line is one encrypted part of the content. */
     private const SEAL = 'CONNEXIS-TERENKRIPSI-1';
 
@@ -54,11 +56,7 @@ final class PrivateFiles
             ?? throw new BusinessRuleViolation('Jenis berkas ini tidak bisa disimpan.');
 
         $folder = self::FOLDER.($subfolder === '' ? '' : "/{$subfolder}").'/'.now()->format('Y/m');
-        $path = $file->storeAs($folder, Str::lower((string) Str::ulid()).'.'.$type->value, self::DISK);
-
-        if ($path === false) {
-            throw new BusinessRuleViolation('Berkas gagal disimpan di server. Ruang penyimpanan mungkin penuh. Hubungi administrator.');
-        }
+        $path = $this->write($file, $folder, Str::lower((string) Str::ulid()).'.'.$type->value);
 
         try {
             $result = DB::transaction(function () use ($file, $work, $type, $path): mixed {
@@ -106,10 +104,10 @@ final class PrivateFiles
         $sealed = $this->open($draft, 'wb');
 
         try {
-            $this->write($sealed, self::SEAL."\n");
+            $this->append($sealed, self::SEAL."\n");
 
             while (($part = fread($source, self::PART_BYTES)) !== false && $part !== '') {
-                $this->write($sealed, $this->encrypter->encryptString($part)."\n");
+                $this->append($sealed, $this->encrypter->encryptString($part)."\n");
             }
         } catch (Throwable $exception) {
             fclose($sealed);
@@ -193,6 +191,25 @@ final class PrivateFiles
         return $contents;
     }
 
+    /**
+     * When the disk is full, the framework may leave the first part of a file and still answer that all
+     * went well. Only a copy as large as the original counts.
+     */
+    private function write(UploadedFile $file, string $folder, string $name): string
+    {
+        $path = "{$folder}/{$name}";
+        $original = filesize((string) $file->getRealPath());
+        $isStored = $file->storeAs($folder, $name, self::DISK) !== false && Storage::disk(self::DISK)->exists($path);
+
+        if (! $isStored || $original === false || Storage::disk(self::DISK)->size($path) !== $original) {
+            $this->delete($path);
+
+            throw new BusinessRuleViolation(self::DISK_IS_FULL);
+        }
+
+        return $path;
+    }
+
     private function deleteTemporary(TemporaryUploadedFile $file): void
     {
         $path = FileUploadConfiguration::path($file->getFilename(), false);
@@ -216,10 +233,10 @@ final class PrivateFiles
     /**
      * @param  resource  $file
      */
-    private function write($file, string $text): void
+    private function append($file, string $text): void
     {
         if (fwrite($file, $text) !== strlen($text)) {
-            throw new BusinessRuleViolation('Berkas gagal disimpan di server. Ruang penyimpanan mungkin penuh. Hubungi administrator.');
+            throw new BusinessRuleViolation(self::DISK_IS_FULL);
         }
     }
 }

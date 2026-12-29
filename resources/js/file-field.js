@@ -1,6 +1,7 @@
 const MAX_IMAGE_SIDE = 2200;
 const JPEG_QUALITY = 0.82;
 const SMALL_ENOUGH = 700 * 1024;
+const NOTHING_CHOSEN = 'Belum ada berkas';
 
 /**
  * Uploads a chosen file at once and shows the progress. Photos from a phone are made smaller first,
@@ -10,8 +11,11 @@ const SMALL_ENOUGH = 700 * 1024;
 export default (property, maxBytes) => ({
     state: 'idle',
     progress: 0,
-    label: 'Belum ada berkas',
+    label: NOTHING_CHOSEN,
     problem: '',
+
+    /** The file that the server has, and that is saved when a later one does not arrive. */
+    received: NOTHING_CHOSEN,
 
     get isBusy() {
         return this.state === 'preparing' || this.state === 'uploading';
@@ -31,10 +35,7 @@ export default (property, maxBytes) => ({
         const file = await shrink(chosen);
 
         if (file.size > maxBytes) {
-            this.fail(`Berkas ini ${megabytes(file.size)}. Paling besar ${megabytes(maxBytes)}.`);
-            event.target.value = '';
-
-            return;
+            return this.fail(`Berkas ini ${megabytes(file.size)}. Paling besar ${megabytes(maxBytes)}.`);
         }
 
         this.label = `${file.name}, ${megabytes(file.size)}`;
@@ -42,15 +43,33 @@ export default (property, maxBytes) => ({
         this.$wire.$upload(
             property,
             file,
-            () => this.set('done'),
-            () => this.fail('Berkas gagal diunggah. Periksa koneksi, lalu pilih berkasnya lagi.'),
+            () => {
+                this.received = this.label;
+                this.set('done');
+            },
+            () => this.failToArrive(),
             (progress) => (this.progress = progress.detail.progress),
         );
     },
 
+    /** Livewire keeps waiting for an upload when one of its own requests fails, so end it here. */
+    lose() {
+        if (this.state === 'uploading') {
+            this.$wire.$cancelUpload(property);
+            this.failToArrive();
+        }
+    },
+
+    failToArrive() {
+        this.fail('Berkas gagal diunggah. Periksa koneksi, lalu pilih berkasnya lagi.');
+    },
+
     fail(message) {
         this.problem = message;
-        this.set('idle');
+        this.label = this.received;
+        // Without this the browser stays silent when the same file is chosen again.
+        this.$refs.chooser.value = '';
+        this.set(this.received === NOTHING_CHOSEN ? 'idle' : 'done');
     },
 
     set(state) {

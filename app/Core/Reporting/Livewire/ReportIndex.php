@@ -57,7 +57,8 @@ class ReportIndex extends Component
         $reports = $catalog->for(auth()->user(), $this->project);
         abort_if($reports === [], 404);
 
-        $this->report = $request->string('laporan')->toString();
+        $asked = $request->query('laporan');
+        $this->report = is_string($asked) ? $asked : '';
         $filter = isset($reports[$this->report]) ? $reports[$this->report]->filter($request->query()) : ReportFilter::fromQuery($request->query());
         $this->from = $filter?->from->toDateString() ?? today()->startOfMonth()->toDateString();
         $this->until = $filter?->until->toDateString() ?? today()->toDateString();

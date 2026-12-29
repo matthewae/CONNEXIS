@@ -92,7 +92,7 @@
 
             <div class="flex flex-wrap items-center justify-end gap-2 max-desk:*:flex-1">
                 <a href="{{ $cancel }}" class="btn">Batal</a>
-                <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save">{{ $isCount ? 'Simpan hasil hitung' : 'Simpan' }}</button>
+                <button type="submit" class="btn btn-main">{{ $isCount ? 'Simpan hasil hitung' : 'Simpan' }}</button>
             </div>
         </form>
     @endif

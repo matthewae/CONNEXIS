@@ -76,7 +76,7 @@
             @unless ($worker)
                 <button type="button" class="btn" wire:click="save(true)" wire:loading.attr="disabled" wire:target="save">Simpan dan tambah lagi</button>
             @endunless
-            <button type="submit" class="btn btn-main max-desk:basis-full" wire:loading.attr="disabled" wire:target="save">{{ $worker ? 'Simpan perubahan' : 'Daftarkan pekerja' }}</button>
+            <button type="submit" class="btn btn-main max-desk:basis-full">{{ $worker ? 'Simpan perubahan' : 'Daftarkan pekerja' }}</button>
         </footer>
     </form>
 </div>

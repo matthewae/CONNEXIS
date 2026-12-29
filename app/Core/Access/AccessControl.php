@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  */
 final class AccessControl
 {
-    /** @var array<int, Collection<int, ProjectMember>> */
+    /** @var array<int, Collection<int, Collection<int, ProjectMember>>> by user, then by project */
     private array $memberships = [];
 
     public function allows(User $user, string $permission, ?Project $project = null): bool
@@ -28,9 +28,7 @@ final class AccessControl
             return true;
         }
 
-        return $project !== null && $this->membershipsOf($user)
-            ->where('project_id', $project->id)
-            ->contains(fn (ProjectMember $member): bool => $member->role->checkPermissionTo($permission));
+        return $project !== null && $this->holds($this->membershipsOf($user)->get($project->id), $permission);
     }
 
     /**
@@ -40,7 +38,7 @@ final class AccessControl
     public function allowsAnywhere(User $user, string $permission): bool
     {
         return $this->allows($user, $permission) || ($user->is_active && $this->membershipsOf($user)
-            ->contains(fn (ProjectMember $member): bool => $member->role->checkPermissionTo($permission)));
+            ->contains(fn (Collection $members): bool => $this->holds($members, $permission)));
     }
 
     /**
@@ -63,9 +61,8 @@ final class AccessControl
         }
 
         $projectIds = ! $user->is_active ? [] : $this->membershipsOf($user)
-            ->filter(fn (ProjectMember $member): bool => $member->role->checkPermissionTo($permission))
-            ->pluck('project_id')
-            ->unique()
+            ->filter(fn (Collection $members): bool => $this->holds($members, $permission))
+            ->keys()
             ->all();
 
         return Project::query()->whereKey($projectIds);
@@ -80,13 +77,23 @@ final class AccessControl
     }
 
     /**
-     * @return Collection<int, ProjectMember>
+     * @param  Collection<int, ProjectMember>|null  $members
+     */
+    private function holds(?Collection $members, string $permission): bool
+    {
+        return $members !== null && $members->contains(fn (ProjectMember $member): bool => $member->role->checkPermissionTo($permission));
+    }
+
+    /**
+     * @return Collection<int, Collection<int, ProjectMember>> by project
      */
     private function membershipsOf(User $user): Collection
     {
         return $this->memberships[$user->id] ??= ProjectMember::query()
             ->whereBelongsTo($user)
             ->with('role.permissions')
-            ->get();
+            ->get()
+            ->toBase()
+            ->groupBy('project_id');
     }
 }

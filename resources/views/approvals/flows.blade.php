@@ -31,7 +31,7 @@
                         @else
                             <span></span>
                         @endif
-                        <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save">Simpan</button>
+                        <button type="submit" class="btn btn-main">Simpan</button>
                     </footer>
                 </form>
             </x-panel>

@@ -36,7 +36,7 @@
                         <span class="absolute top-0.5 right-0 rounded-full bg-petrol-600 px-1.5 text-xs leading-5 text-white" style="font-weight: 700" aria-hidden="true">{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
                     @endif
                 </a>
-                <a href="{{ route('account') }}" class="grid size-11 shrink-0 place-items-center rounded-full bg-petrol-100 text-petrol-900 no-underline" style="font-weight: 700" aria-label="Akun saya">{{ $navUser->initials() }}</a>
+                <a href="{{ route('account') }}" class="grid size-11 shrink-0 place-items-center rounded-full bg-petrol-100 text-petrol-900 no-underline" style="font-weight: 700" aria-label="Akun saya ({{ $navUser->initials() }})">{{ $navUser->initials() }}</a>
             </div>
 
             {{ $slot }}

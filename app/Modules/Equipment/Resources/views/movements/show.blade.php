@@ -90,7 +90,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancel">Batalkan catatan</button>
+                    <button type="submit" class="btn btn-danger">Batalkan catatan</button>
                 </footer>
             </form>
         </x-dialog>

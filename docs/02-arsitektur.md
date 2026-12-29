@@ -251,6 +251,7 @@ final class LogisticsModule extends ModuleDefinition
 | Ukuran laporan | PDF paling banyak 750 baris, Excel 10.000 baris, supaya tetap di bawah memori 256 MB. Bila lebih, pengguna diminta memperpendek periode atau memilih satu kategori |
 | Session dan cache | Database. Tidak bergantung pada Redis |
 | Aset tampilan | Dibangun sebelum deploy. Server tidak membutuhkan Node.js |
+| Pengaman browser | Halaman tidak bisa ditampilkan di dalam situs lain, dan halaman yang sudah dibuka tidak disimpan browser. Setelah keluar, tombol Kembali hanya menampilkan halaman masuk |
 | Lampiran | Disimpan di `storage/app/private`, di luar `public_html`, dan hanya dikirim lewat pemeriksaan izin. Foto diperkecil di browser sebelum diunggah |
 | Data pribadi | NIK, alamat, KTP, dan dokumen bertingkat Data pribadi dienkripsi dengan `APP_KEY`. Berkas dienkripsi per potongan supaya hemat memori. Siapa pun yang mendapat salinan database atau folder berkas tanpa kunci itu tidak bisa membacanya |
 | Batas unggah | Mengikuti yang terkecil antara pengaturan perusahaan dan `upload_max_filesize` server. Naikkan nilai PHP itu lewat cPanel |
@@ -291,6 +292,20 @@ cukup konfigurasi antrean dan cache.
   ulang setelah itu. Absensi, jam lembur, dan kasbon mengunci pekerja yang sama lebih dulu, jadi
   tidak ada yang berubah di antara perhitungan dan slip. Halaman mengirim sidik jari angka yang
   dilihat pengguna. Bila angkanya sudah lain, pengajuannya ditolak.
+
+### Bila sesuatu gagal
+
+- **Sinyal putus atau server terganggu.** Isian tetap di layar, pesannya muncul di atas dialog, dan
+  tombolnya bisa ditekan lagi. Livewire sudah mematikan tombol kirim sendiri selama menyimpan. Jangan
+  menambahkan `wire:loading.attr="disabled"` pada tombol `type="submit"`, karena tombolnya akan tetap
+  mati setelah permintaan gagal. Ada tes yang menjaganya.
+- **Unggahan putus.** Pengunggahan dihentikan dan berkas yang sama bisa dipilih lagi. Berkas yang
+  sudah diterima server sebelumnya tetap dipakai, dan namanya yang tampil.
+- **Ruang disk habis.** Berkas dianggap tersimpan hanya bila ukurannya sama dengan aslinya. Bila
+  tidak, sisanya dihapus dan datanya tidak dicatat. Cadangan yang tidak muat juga dilaporkan gagal.
+- **Alamat rusak.** Tanggal, daftar, atau huruf yang salah di alamat membuat halaman terbuka tanpa
+  saringan itu, bukan galat.
+- **Halaman galat** berbahasa Indonesia dan tidak memuat rincian teknis. Rinciannya di `storage/logs`.
 
 ## 9. Dokumen dua versi
 
@@ -484,7 +499,9 @@ berjalan di hosting.
 | Data pribadi | NIK dan KTP tidak terbaca di database, berkas, riwayat, dan halaman, sampai dibuka oleh orang yang berhak |
 | Kebocoran harga | Setiap PDF eksternal dibuat dari data contoh, lalu teksnya diperiksa tidak memuat biaya, upah, vendor, atau margin |
 | Kesamaan volume | Volume pada versi internal dan eksternal harus sama persis |
-| Akses | Semua rute kecuali login menolak pengunjung yang belum masuk |
+| Akses | Semua rute kecuali login menolak pengunjung yang belum masuk. Setiap formulir menolak gudang, pekerja, alat, dan permintaan milik proyek lain |
+| Kegagalan | Alamat rusak, berkas yang tersimpan sebagian, dan halaman galat. Sinyal putus, klik ganda, sesi berakhir, database mati, dan disk penuh dicoba di Chromium sebelum tahap dikirim |
+| Ukuran laporan | Setiap laporan menghitung semua baris yang akan ditulisnya, supaya batas 10.000 baris Excel berlaku |
 | Batas modul | Deptrac pada setiap perubahan |
 | Kecocokan hosting | Tidak ada fungsi PHP yang diblokir Rumahweb di kode aplikasi |
 | Cadangan | Data yang dipulihkan sama persis, dan cadangan rusak ditolak sebelum ada yang dihapus |

@@ -20,7 +20,7 @@ class RouteProtectionTest extends TestCase
     {
         $open = collect(Router::getRoutes()->getRoutes())
             ->reject(fn (Route $route): bool => in_array($route->getName(), self::PUBLIC_ROUTES, true))
-            ->reject(fn (Route $route): bool => $route->uri() === 'up' || str_contains($route->uri(), 'livewire'))
+            ->reject(fn (Route $route): bool => str_contains($route->uri(), 'livewire'))
             ->reject(fn (Route $route): bool => collect($route->gatherMiddleware())->contains(
                 fn (mixed $middleware): bool => is_string($middleware) && preg_match('/^auth(:|$)/', $middleware) === 1,
             ))

@@ -4,6 +4,7 @@ const pad = (number) => String(number).padStart(2, '0');
 /**
  * Browsers draw date inputs in the language of the device. This field always reads day/month/year
  * and gives Livewire the ISO value. Text that is not a date is passed on, so the server can reject it.
+ * A year such as 0226 or 2206 is a slip of the finger, and a transaction in it would be in no report.
  */
 export default (initial = '') => ({
     value: initial,
@@ -43,7 +44,7 @@ export default (initial = '') => ({
     },
 
     parse(text) {
-        const parts = /^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s](\d{4})$/.exec(text.trim());
+        const parts = /^(\d{1,2})[/.\-\s](\d{1,2})[/.\-\s]((?:19|20)\d{2})$/.exec(text.trim());
 
         if (!parts) {
             return text.trim();

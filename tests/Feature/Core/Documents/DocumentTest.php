@@ -12,6 +12,7 @@ use App\Core\Documents\Livewire\DocumentForm;
 use App\Core\Documents\Livewire\DocumentIndex;
 use App\Core\Documents\Livewire\DocumentShow;
 use App\Core\Documents\Models\Document;
+use App\Core\Documents\Rules\AllowedDocumentFile;
 use App\Core\Documents\UploadLimit;
 use App\Core\Projects\Models\Project;
 use App\Core\Settings\Models\Setting;
@@ -20,9 +21,11 @@ use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use Mockery;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\TestCase;
@@ -90,6 +93,24 @@ class DocumentTest extends TestCase
         $form->set('file', $this->pdf(kilobytes: 1100))->call('save')->assertHasErrors('file');
 
         $this->assertDatabaseEmpty(Document::class);
+    }
+
+    /**
+     * A fake upload is recognized by its name, so these are real files on the disk.
+     */
+    #[TestWith(['foto.jpg', '<?php echo 1;'])]
+    #[TestWith(['foto.png', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"/>'])]
+    #[TestWith(['kontrak.pdf', '<html><script>alert(1)</script></html>'])]
+    #[TestWith(['foto.php', "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"])]
+    public function test_a_file_that_is_not_what_its_name_says_is_refused(string $name, string $content): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'connexis');
+        file_put_contents($path, $content);
+        $this->beforeApplicationDestroyed(fn () => unlink($path));
+
+        $validator = Validator::make(['file' => new UploadedFile($path, $name, test: true)], ['file' => new AllowedDocumentFile]);
+
+        $this->assertTrue($validator->fails());
     }
 
     public function test_the_size_limit_never_promises_more_than_the_server_accepts(): void
@@ -314,6 +335,24 @@ class DocumentTest extends TestCase
             ->set('search', 'AR-01')->call('filter')->assertSee('Denah lantai 1')->assertDontSee('Surat pesanan besi')
             ->call('clearFilters')->set('category', 'letter')->call('filter')->assertSee('Surat pesanan besi')->assertDontSee('Denah lantai 1')
             ->set('category', 'photo')->call('filter')->assertSee('Tidak ada dokumen yang cocok');
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function test_a_file_that_does_not_fit_on_the_disk_is_not_kept(bool $startsToFit): void
+    {
+        $disk = Storage::disk('local');
+        $form = $this->form($this->memberOf($this->project, DefaultRole::SiteSupervisor))->set('file', UploadedFile::fake()->createWithContent('surat.pdf', '%PDF-1.4 '.str_repeat('isi ', 500)))
+            ->set(['title' => 'Surat', 'category' => 'letter']);
+
+        $full = Mockery::mock($disk)->makePartial();
+        $full->shouldReceive('put')->andReturnUsing(fn (string $path): bool => $startsToFit && $disk->put($path, '%PDF') && false);
+        Storage::set('local', $full);
+
+        $form->call('save')->assertDispatched('toast', type: 'error');
+
+        $this->assertSame([], $disk->allFiles('documents'));
+        $this->assertDatabaseEmpty(Document::class);
     }
 
     public function test_the_file_is_removed_when_the_document_cannot_be_registered(): void

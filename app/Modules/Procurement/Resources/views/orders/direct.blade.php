@@ -52,7 +52,7 @@
 
         <div class="flex flex-wrap items-center justify-end gap-2 max-desk:*:flex-1">
             <a href="{{ route('procurement.orders.index', $project) }}" class="btn">Batal</a>
-            <button type="submit" class="btn btn-main" x-bind:disabled="busy" wire:loading.attr="disabled" wire:target="save">Simpan dan masukkan stok</button>
+            <button type="submit" class="btn btn-main" x-bind:disabled="busy">Simpan dan masukkan stok</button>
         </div>
     </form>
 </div>

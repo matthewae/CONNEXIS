@@ -4,5 +4,5 @@
     @if ($cancel)
         <a href="{{ $cancel }}" class="btn">Batal</a>
     @endif
-    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save">{{ $label }}</button>
+    <button type="submit" class="btn btn-main">{{ $label }}</button>
 </footer>

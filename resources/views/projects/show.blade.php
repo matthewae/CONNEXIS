@@ -44,7 +44,7 @@
                             <option value="{{ $role->id }}">{{ $role->label }}</option>
                         @endforeach
                     </x-select>
-                    <button type="submit" class="btn btn-main desk:mt-[25px]" wire:loading.attr="disabled" wire:target="assign">Tugaskan</button>
+                    <button type="submit" class="btn btn-main desk:mt-[25px]">Tugaskan</button>
                 </form>
             @endif
 

@@ -222,7 +222,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled">Catat biaya</button>
+                    <button type="submit" class="btn btn-main">Catat biaya</button>
                 </footer>
             </form>
         </x-dialog>
@@ -237,7 +237,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="voidCharge">Batalkan biaya</button>
+                    <button type="submit" class="btn btn-danger">Batalkan biaya</button>
                 </footer>
             </form>
         </x-dialog>
@@ -253,7 +253,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="extend">Perpanjang</button>
+                    <button type="submit" class="btn btn-main">Perpanjang</button>
                 </footer>
             </form>
         </x-dialog>
@@ -268,7 +268,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancel">Batalkan sewa</button>
+                    <button type="submit" class="btn btn-danger">Batalkan sewa</button>
                 </footer>
             </form>
         </x-dialog>

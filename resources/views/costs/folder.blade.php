@@ -34,7 +34,7 @@
         <form novalidate wire:submit="show" class="grid grid-cols-2 items-start gap-x-3 gap-y-4 border-b border-line-soft px-[18px] py-3.5 desk:flex desk:flex-wrap">
             <x-date-input label="Dari tanggal" name="from" wire:model="from" field-class="desk:w-[148px]" />
             <x-date-input label="Sampai tanggal" name="until" wire:model="until" field-class="desk:w-[148px]" />
-            <button type="submit" class="btn max-desk:col-span-2 desk:mt-[23px]" wire:loading.attr="disabled" wire:target="show">Tampilkan</button>
+            <button type="submit" class="btn max-desk:col-span-2 desk:mt-[23px]">Tampilkan</button>
         </form>
 
         @if ($recap === null)

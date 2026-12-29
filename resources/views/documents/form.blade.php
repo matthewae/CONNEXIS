@@ -27,7 +27,7 @@
         </div>
         <footer class="flex flex-wrap justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
             <a href="{{ $document ? route('projects.documents.show', [$project, $document]) : route('projects.documents.index', $project) }}" class="btn">Batal</a>
-            <button type="submit" class="btn btn-main" x-bind:disabled="busy" wire:loading.attr="disabled" wire:target="save">Simpan dokumen</button>
+            <button type="submit" class="btn btn-main" x-bind:disabled="busy">Simpan dokumen</button>
         </footer>
     </form>
 </div>

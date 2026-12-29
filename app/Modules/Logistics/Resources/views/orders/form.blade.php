@@ -101,9 +101,9 @@
             <a href="{{ $cancel }}" class="btn">Batal</a>
             @if ($canSeeRates)
                 <button type="button" class="btn" wire:click="save(false)" wire:loading.attr="disabled" wire:target="save">Simpan dulu</button>
-                <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save">Simpan dan ajukan</button>
+                <button type="submit" class="btn btn-main">Simpan dan ajukan</button>
             @else
-                <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save">{{ $order ? 'Simpan' : 'Kirim permintaan' }}</button>
+                <button type="submit" class="btn btn-main">{{ $order ? 'Simpan' : 'Kirim permintaan' }}</button>
             @endif
         </div>
     </form>

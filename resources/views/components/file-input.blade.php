@@ -4,9 +4,9 @@
 @php($limit = App\Core\Support\IndonesianNumber::fileSize($maxBytes))
 
 <x-field :$label :$name :hint="trim($hint.' Paling besar '.$limit.'. Foto diperkecil dengan sendirinya.')" :class="$fieldClass">
-    <div x-data="fileField(@js($name), {{ $maxBytes }})" wire:ignore>
+    <div x-data="fileField(@js($name), {{ $maxBytes }})" x-on:request-failed.window="lose()" wire:ignore>
         {{-- Browsers label their own file button in the language of the device, so it is hidden behind this one. --}}
-        <input id="{{ $name }}" type="file" accept="{{ $accept }}" aria-describedby="{{ $name }}-note" x-on:change="choose($event)" class="peer sr-only">
+        <input id="{{ $name }}" type="file" x-ref="chooser" accept="{{ $accept }}" aria-describedby="{{ $name }}-note" x-on:change="choose($event)" class="peer sr-only">
         <div class="flex items-center gap-3 rounded-control border border-dashed border-line-strong bg-petrol-50 p-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-petrol-600">
             <label for="{{ $name }}" class="btn shrink-0 cursor-pointer"><x-icon name="upload" /> Pilih berkas</label>
             <span class="min-w-0 text-sm break-words" :class="state === 'done' ? 'text-good' : 'text-muted'" x-text="label"></span>

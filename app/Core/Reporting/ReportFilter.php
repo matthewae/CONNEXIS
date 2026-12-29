@@ -122,7 +122,7 @@ final readonly class ReportFilter
 
     private static function date(string $value): ?CarbonImmutable
     {
-        return CarbonImmutable::hasFormatWithModifiers($value, 'Y-m-d') ? CarbonImmutable::createFromFormat('!Y-m-d', $value) : null;
+        return CarbonImmutable::canBeCreatedFromFormat($value, 'Y-m-d') ? CarbonImmutable::createFromFormat('!Y-m-d', $value) : null;
     }
 
     /**

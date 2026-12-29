@@ -8,7 +8,7 @@
             <form novalidate wire:submit="save" class="grid items-start gap-3 border-b border-line-soft bg-petrol-50 px-[18px] py-3.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)_auto]">
                 <x-date-input label="Tanggal" name="holiday_on" wire:model="holiday_on" />
                 <x-input label="Nama hari libur" name="name" wire:model="name" maxlength="80" placeholder="Hari Kemerdekaan" />
-                <button type="submit" class="btn btn-main desk:mt-[23px]" wire:loading.attr="disabled" wire:target="save">Tambah</button>
+                <button type="submit" class="btn btn-main desk:mt-[23px]">Tambah</button>
             </form>
         @endif
 

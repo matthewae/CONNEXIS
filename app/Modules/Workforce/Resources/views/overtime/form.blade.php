@@ -99,7 +99,7 @@
         <footer class="sticky bottom-[calc(58px+env(safe-area-inset-bottom))] z-[5] flex flex-wrap items-center justify-end gap-2 rounded-panel border border-line bg-white px-[18px] py-3 shadow-[0_-8px_20px_rgb(10_43_43/0.06)] max-desk:*:flex-1 desk:bottom-3 wide:col-span-2">
             <p class="mr-auto text-sm max-desk:hidden" x-cloak x-show="$wire.method === 'manual'" aria-live="polite" x-text="$wire.picked.length ? `${$wire.picked.length} orang dipilih` : 'Belum ada yang dipilih'"></p>
             <a href="{{ route('workforce.overtime.index', $project) }}" class="btn">Batal</a>
-            <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save" @disabled($able->isEmpty()) x-text="$wire.method === 'random' ? 'Undi sekarang' : 'Simpan daftar'">Simpan</button>
+            <button type="submit" class="btn btn-main" @disabled($able->isEmpty()) x-text="$wire.method === 'random' ? 'Undi sekarang' : 'Simpan daftar'">Simpan</button>
         </footer>
     </form>
 </div>

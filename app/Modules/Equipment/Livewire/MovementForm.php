@@ -66,8 +66,9 @@ class MovementForm extends Component
         $this->suggestPeople($chosen);
 
         if ($this->movementType === MovementType::Transfer) {
-            $this->destination = request()->string('ke')->toString() ?: ($this->project === null ? '' : UnitIndex::STORE);
-            $this->requisition_id = request()->string('permintaan')->toString();
+            [$destination, $requisition] = [request()->query('ke'), request()->query('permintaan')];
+            $this->destination = is_scalar($destination) && $destination !== '' ? (string) $destination : ($this->project === null ? '' : UnitIndex::STORE);
+            $this->requisition_id = is_scalar($requisition) ? (string) $requisition : '';
         }
     }
 

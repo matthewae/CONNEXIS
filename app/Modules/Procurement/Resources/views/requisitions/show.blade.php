@@ -157,7 +157,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="adjust">Simpan jumlah</button>
+                    <button type="submit" class="btn btn-main">Simpan jumlah</button>
                 </footer>
             </form>
         </x-dialog>
@@ -172,7 +172,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="closeLine">Tutup barang</button>
+                    <button type="submit" class="btn btn-main">Tutup barang</button>
                 </footer>
             </form>
         </x-dialog>
@@ -187,7 +187,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancel">Batalkan permintaan</button>
+                    <button type="submit" class="btn btn-danger">Batalkan permintaan</button>
                 </footer>
             </form>
         </x-dialog>

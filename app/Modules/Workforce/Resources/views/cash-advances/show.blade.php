@@ -120,7 +120,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="pay">Simpan</button>
+                    <button type="submit" class="btn btn-main">Simpan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -139,7 +139,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="repay">Simpan</button>
+                    <button type="submit" class="btn btn-main">Simpan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -152,7 +152,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancelRepayment">Batalkan pengembalian</button>
+                    <button type="submit" class="btn btn-danger">Batalkan pengembalian</button>
                 </footer>
             </form>
         </x-dialog>
@@ -167,7 +167,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancel">Batalkan kasbon</button>
+                    <button type="submit" class="btn btn-danger">Batalkan kasbon</button>
                 </footer>
             </form>
         </x-dialog>

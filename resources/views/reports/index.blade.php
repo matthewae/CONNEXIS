@@ -30,7 +30,7 @@
             <div class="max-desk:col-span-2 desk:flex-[1.2_1_140px]" x-show="$wire.report === '' || bySearch.includes($wire.report)" @style(['display: none' => $report !== '' && ! in_array($report, $bySearch, true)])>
                 <x-input label="Nama atau kode" name="search" type="search" wire:model="search" maxlength="100" placeholder="Semua" />
             </div>
-            <button type="submit" class="btn btn-main max-desk:col-span-2 desk:mt-[23px]" wire:loading.attr="disabled" wire:target="prepare">Siapkan laporan</button>
+            <button type="submit" class="btn btn-main max-desk:col-span-2 desk:mt-[23px]">Siapkan laporan</button>
         </form>
     </x-panel>
 

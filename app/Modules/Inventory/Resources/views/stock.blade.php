@@ -79,7 +79,7 @@
                             <td data-label="Stok" class="desk:text-right"><span @class(['flag' => $balance->isLow()]) style="font-weight: 640">{{ IndonesianNumber::format($balance->quantity) }} {{ $balance->item->unit->symbol }}</span></td>
                             <td data-label="Batas paling sedikit" class="desk:text-right">
                                 @if (in_array($balance->warehouse_id, $manageable, true))
-                                    <button type="button" class="link" wire:click="editMinimum({{ $balance->id }})" aria-label="Atur batas paling sedikit {{ $balance->item->name }}">{{ $balance->minimum_quantity === null ? 'Atur' : IndonesianNumber::format($balance->minimum_quantity).' '.$balance->item->unit->symbol }}</button>
+                                    <button type="button" class="link" wire:click="editMinimum({{ $balance->id }})">{{ $balance->minimum_quantity === null ? 'Atur' : IndonesianNumber::format($balance->minimum_quantity).' '.$balance->item->unit->symbol }}<span class="sr-only">, atur batas paling sedikit {{ $balance->item->name }}</span></button>
                                 @else
                                     {{ $balance->minimum_quantity === null ? '' : IndonesianNumber::format($balance->minimum_quantity).' '.$balance->item->unit->symbol }}
                                 @endif
@@ -106,7 +106,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="saveMinimum">Simpan batas</button>
+                    <button type="submit" class="btn btn-main">Simpan batas</button>
                 </footer>
             </form>
         </x-dialog>
@@ -141,7 +141,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="saveWarehouse">Simpan gudang</button>
+                    <button type="submit" class="btn btn-main">Simpan gudang</button>
                 </footer>
             </form>
         </x-dialog>

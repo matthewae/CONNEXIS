@@ -71,6 +71,7 @@ class AuditIndex extends Component
             ->when($this->type !== '', fn ($query) => $query->where('subject_type', $this->type))
             ->when($this->date($this->from), fn ($query, Carbon $date) => $query->where('created_at', '>=', $date))
             ->when($this->date($this->until), fn ($query, Carbon $date) => $query->where('created_at', '<', $date->addDay()))
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->simplePaginate(30);
 

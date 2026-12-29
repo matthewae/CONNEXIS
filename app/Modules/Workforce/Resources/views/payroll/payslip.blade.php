@@ -151,7 +151,7 @@
                             </x-field>
                             <x-input label="Jumlah" name="amount" wire:model="amount" inputmode="numeric" maxlength="16" placeholder="50.000" />
                             <x-input label="Keterangan" name="note" wire:model="note" maxlength="200" placeholder="Uang makan lembur Jumat" />
-                            <button type="submit" class="btn btn-main justify-self-start max-desk:w-full" wire:loading.attr="disabled" wire:target="adjust">Tambahkan</button>
+                            <button type="submit" class="btn btn-main justify-self-start max-desk:w-full">Tambahkan</button>
                         </form>
                     @endif
                 </x-panel>
@@ -188,7 +188,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="undoPayment">Batalkan catatan</button>
+                    <button type="submit" class="btn btn-danger">Batalkan catatan</button>
                 </footer>
             </form>
         </x-dialog>

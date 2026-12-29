@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Core\Access\DefaultRole;
 use App\Core\Catalog\Actions\SetItemPrice;
 use App\Core\Catalog\Models\Item;
 use App\Core\Costing\Actions\CalculatePrices;
@@ -13,6 +14,7 @@ use App\Core\Costing\ProjectCosts;
 use App\Core\Pricing\Actions\SetPricingRule;
 use App\Core\Pricing\PricingMethod;
 use App\Core\Pricing\PricingTarget;
+use App\Core\Reporting\ReportCatalog;
 use App\Core\Reporting\ReportFilter;
 use App\Core\Reporting\ReportPrinter;
 use App\Core\Reporting\ReportVersion;
@@ -163,6 +165,24 @@ class ProjectMonthTest extends TestCase
         }
 
         $this->assertSame(self::PER_MODULE['logistics'][0], $this->sum(app(TransportRecapReport::class)->sheet($finance, $this->project, $this->june())->rows, 'total'));
+    }
+
+    /**
+     * The limit on the size of an Excel file only works when every report counts what it is going to write.
+     */
+    public function test_every_report_counts_the_rows_it_writes_to_excel(): void
+    {
+        $administrator = $this->userWithRole(DefaultRole::SuperAdministrator);
+        $reports = app(ReportCatalog::class)->for($administrator, $this->project);
+        $written = [];
+
+        foreach ($reports as $key => $report) {
+            $written[$key] = collect($report->sheet($administrator, $this->project, $this->june())->rows)->count();
+
+            $this->assertGreaterThanOrEqual($written[$key], $report->countSheetRows($this->project, $this->june()), $key);
+        }
+
+        $this->assertCount(10, array_filter($written));
     }
 
     public function test_one_purchase_fills_the_store_and_the_list_of_equipment(): void

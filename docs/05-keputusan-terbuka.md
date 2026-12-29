@@ -103,6 +103,14 @@ lembur diajukan, dan jam selesai setelah lembur berakhir. Kesediaan dicatat oleh
 pekerja tidak memiliki akun. Untuk bukti tertulis, foto atau pindaian surat lembur yang
 ditandatangani pekerja bisa dilampirkan.
 
+**Kategori kehadiran.** Spesifikasi meminta kategori yang bisa diatur. Yang tersedia tetap lima: hadir,
+setengah hari, izin, sakit, dan alpa. Yang bisa diatur adalah dibayar atau tidaknya izin dan sakit.
+Setiap kategori menentukan upah, lembur, dan rekap klien, jadi kategori baru perlu aturan hitungnya
+lebih dulu.
+
+**Jenis berkas dan kategori dokumen.** Keduanya tetap di dalam aplikasi: PDF, foto, Word, Excel, dan DWG.
+Jenis berkas dibatasi demi keamanan, karena isi setiap berkas diperiksa sebelum disimpan.
+
 ## 3. Rujukan regulasi
 
 Ini bahan untuk merancang sistem, bukan nasihat hukum. Nilainya disimpan sebagai

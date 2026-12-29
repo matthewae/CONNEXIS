@@ -66,7 +66,7 @@
                                 @endforeach
                             </x-select>
                             <x-date-input label="Mulai berlaku" name="effective_from" wire:model="effective_from" />
-                            <button type="submit" class="btn btn-main desk:mt-[25px]" wire:loading.attr="disabled" wire:target="saveRate">Simpan tarif</button>
+                            <button type="submit" class="btn btn-main desk:mt-[25px]">Simpan tarif</button>
                         </form>
                     @endif
 
@@ -243,7 +243,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="saveIdentity">Simpan</button>
+                    <button type="submit" class="btn btn-main">Simpan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -261,7 +261,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" x-bind:disabled="busy" wire:loading.attr="disabled" wire:target="addFile">Simpan berkas</button>
+                    <button type="submit" class="btn btn-main" x-bind:disabled="busy">Simpan berkas</button>
                 </footer>
             </form>
         </x-dialog>
@@ -275,7 +275,7 @@
                     </div>
                     <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                         <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                        <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="removeFile">Hapus berkas</button>
+                        <button type="submit" class="btn btn-danger">Hapus berkas</button>
                     </footer>
                 </form>
             </x-dialog>

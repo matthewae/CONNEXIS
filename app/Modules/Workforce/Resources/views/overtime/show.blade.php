@@ -87,7 +87,7 @@
                         </ul>
                         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                             <button type="button" class="btn" x-on:click="$wire.ends = Object.fromEntries(Object.entries($wire.ends).map(([id, end]) => [id, end || @js($plannedEnd)]))">Isi sisanya {{ $plannedEnd }}</button>
-                            <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="saveHours">Simpan jam</button>
+                            <button type="submit" class="btn btn-main">Simpan jam</button>
                         </footer>
                     </form>
                 @else
@@ -213,7 +213,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="reschedule">Simpan</button>
+                    <button type="submit" class="btn btn-main">Simpan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -235,7 +235,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="decline">{{ $overtime->isDrawn() && $nextReserve ? 'Ganti orangnya' : 'Keluarkan' }}</button>
+                    <button type="submit" class="btn btn-main">{{ $overtime->isDrawn() && $nextReserve ? 'Ganti orangnya' : 'Keluarkan' }}</button>
                 </footer>
             </form>
         </x-dialog>
@@ -254,7 +254,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="addWorker">Tambahkan</button>
+                    <button type="submit" class="btn btn-main">Tambahkan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -269,7 +269,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancel">Batalkan lembur</button>
+                    <button type="submit" class="btn btn-danger">Batalkan lembur</button>
                 </footer>
             </form>
         </x-dialog>

@@ -65,7 +65,7 @@
 
             <div class="flex justify-end gap-2 max-desk:*:flex-1">
                 <a href="{{ route('equipment.units.index') }}" class="btn">Batal</a>
-                <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save">Simpan</button>
+                <button type="submit" class="btn btn-main">Simpan</button>
             </div>
         </form>
     @endif

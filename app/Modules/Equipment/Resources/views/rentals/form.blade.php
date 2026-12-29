@@ -70,7 +70,7 @@
         <div class="flex flex-wrap items-center justify-end gap-2 max-desk:*:flex-1">
             <a href="{{ $cancel }}" class="btn">Batal</a>
             <button type="button" class="btn" wire:click="save(false)" wire:loading.attr="disabled" wire:target="save">Simpan dulu</button>
-            <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="save">Simpan dan ajukan</button>
+            <button type="submit" class="btn btn-main">Simpan dan ajukan</button>
         </div>
     </form>
 </div>

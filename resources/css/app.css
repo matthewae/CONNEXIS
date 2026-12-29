@@ -168,6 +168,14 @@
         text-underline-offset: 3px;
     }
 
+    /* A finger needs more height than a line of text. The margin gives the space back, so nothing moves. */
+    button.link {
+        @media (pointer: coarse) {
+            padding-block: 10px;
+            margin-block: -10px;
+        }
+    }
+
     .control {
         @apply min-h-10 w-full rounded-control border border-line-strong bg-white px-2.5 py-2 text-base text-ink;
         font-weight: 400;

@@ -173,7 +173,7 @@
                                     <span class="block text-lg" style="font-weight: 680" x-text="'Rp' + total().toLocaleString('id-ID')">{{ IndonesianNumber::rupiah($unpaid->netPay()) }}</span>
                                 </p>
                                 <x-date-input label="Tanggal pembayaran" name="paid_on" wire:model="paid_on" bare />
-                                <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="pay" x-bind:disabled="$wire.selected.length === 0">Catat sudah dibayar</button>
+                                <button type="submit" class="btn btn-main" x-bind:disabled="$wire.selected.length === 0">Catat sudah dibayar</button>
                                 @foreach (['selected', 'paid_on'] as $field)
                                     @error($field)
                                         <p class="text-sm text-bad desk:col-span-3" style="font-weight: 560" @if ($field === 'paid_on') id="paid_on-note" @endif>{{ $message }}</p>
@@ -219,7 +219,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancel">Batalkan periode</button>
+                    <button type="submit" class="btn btn-danger">Batalkan periode</button>
                 </footer>
             </form>
         </x-dialog>

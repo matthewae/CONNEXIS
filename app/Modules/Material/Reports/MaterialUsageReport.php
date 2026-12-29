@@ -74,6 +74,11 @@ final class MaterialUsageReport extends Report
             : $this->internal->chargeable($project, $filter)->getCountForPagination();
     }
 
+    public function countSheetRows(Project $project, ReportFilter $filter): int
+    {
+        return $this->internal->entries($project, $filter)->count();
+    }
+
     public function internal(User $reader, Project $project, ReportFilter $filter): ReportContent
     {
         [$charged, $carried] = $this->internal->rows($project, $filter)->get()->partition(fn (object $row): bool => (bool) $row->is_chargeable);

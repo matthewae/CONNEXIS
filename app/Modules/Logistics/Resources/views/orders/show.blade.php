@@ -208,7 +208,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="complete">Simpan volume</button>
+                    <button type="submit" class="btn btn-main">Simpan volume</button>
                 </footer>
             </form>
         </x-dialog>
@@ -240,7 +240,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="recordPayment">Simpan</button>
+                    <button type="submit" class="btn btn-main">Simpan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -255,7 +255,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancelPayment">Batalkan catatan</button>
+                    <button type="submit" class="btn btn-danger">Batalkan catatan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -270,7 +270,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="reopen">Batalkan volume</button>
+                    <button type="submit" class="btn btn-danger">Batalkan volume</button>
                 </footer>
             </form>
         </x-dialog>
@@ -285,7 +285,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-danger" wire:loading.attr="disabled" wire:target="cancel">Batalkan angkutan</button>
+                    <button type="submit" class="btn btn-danger">Batalkan angkutan</button>
                 </footer>
             </form>
         </x-dialog>

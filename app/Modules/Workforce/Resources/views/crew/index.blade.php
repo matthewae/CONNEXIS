@@ -100,7 +100,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Batal</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="add">Tambahkan</button>
+                    <button type="submit" class="btn btn-main">Tambahkan</button>
                 </footer>
             </form>
         </x-dialog>
@@ -113,7 +113,7 @@
                 </div>
                 <footer class="flex justify-end gap-2 border-t border-line-soft px-[18px] py-3.5 max-desk:*:flex-1">
                     <button type="button" class="btn" x-on:click="$el.closest('dialog').close()">Kembali</button>
-                    <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="leave">Keluarkan</button>
+                    <button type="submit" class="btn btn-main">Keluarkan</button>
                 </footer>
             </form>
         </x-dialog>

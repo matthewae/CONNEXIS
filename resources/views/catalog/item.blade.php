@@ -47,7 +47,7 @@
                         @endforeach
                     </x-select>
                     <x-date-input label="Mulai berlaku" name="effective_from" wire:model="effective_from" />
-                    <button type="submit" class="btn btn-main wide:mt-[25px]" wire:loading.attr="disabled" wire:target="savePrice">Simpan harga</button>
+                    <button type="submit" class="btn btn-main wide:mt-[25px]">Simpan harga</button>
                 </form>
             @endif
 

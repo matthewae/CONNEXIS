@@ -46,7 +46,7 @@
                                 <span class="block text-lg" style="font-weight: 680" x-text="'Rp' + total().toLocaleString('id-ID')">{{ IndonesianNumber::rupiah($payable->sum('amount')) }}</span>
                             </p>
                             <x-date-input label="Tanggal pembayaran" name="paid_on" wire:model="paid_on" bare />
-                            <button type="submit" class="btn btn-main" wire:loading.attr="disabled" wire:target="pay" x-bind:disabled="$wire.selected.length === 0">Catat sudah dibayar</button>
+                            <button type="submit" class="btn btn-main" x-bind:disabled="$wire.selected.length === 0">Catat sudah dibayar</button>
                             @foreach (['selected', 'paid_on'] as $field)
                                 @error($field)
                                     <p class="text-sm text-bad desk:col-span-3" style="font-weight: 560" @if ($field === 'paid_on') id="paid_on-note" @endif>{{ $message }}</p>
