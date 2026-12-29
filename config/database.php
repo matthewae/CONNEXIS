@@ -44,6 +44,10 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        /*
+         * READ COMMITTED: after waiting for a lock, a transaction must see what the other person has just
+         * stored. The default of MySQL and MariaDB keeps showing the stock of before the wait.
+         */
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
@@ -58,6 +62,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            'isolation_level' => env('DB_ISOLATION_LEVEL', 'READ COMMITTED'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
@@ -78,6 +83,7 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            'isolation_level' => env('DB_ISOLATION_LEVEL', 'READ COMMITTED'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
